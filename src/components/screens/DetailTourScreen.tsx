@@ -46,19 +46,19 @@ export const DetailTourScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-800" style={{ paddingBottom: '140px' }}>
+    <div className="min-h-screen bg-[#FFFFF0] text-[#0F172A]" style={{ paddingBottom: '140px' }}>
       <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
 
-        <div className="flex items-center justify-between pb-2 border-b border-slate-200">
+        <div className="flex items-center justify-between pb-2 border-b border-[#0F172A]/10">
           <button
             onClick={() => setActiveScreen('home')}
-            className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#19324d] hover:underline"
+            className="flex items-center gap-2 text-xs sm:text-sm font-bold text-[#0F172A] hover:text-[#B8860B] transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Kembali ke Beranda</span>
           </button>
-          <h1 className="text-base sm:text-lg font-black text-[#19324d]">Detail Tour</h1>
-          <button onClick={() => void handleShare()} className="p-1.5 rounded-full hover:bg-slate-100 text-slate-600" title="Bagikan">
+          <h1 className="text-base sm:text-lg font-black text-[#0F172A]">Detail Paket Wisata</h1>
+          <button onClick={() => void handleShare()} className="p-1.5 rounded-full hover:bg-black/5 text-[#0F172A]" title="Bagikan">
             <Share2 className="w-4 h-4" />
           </button>
         </div>
@@ -189,7 +189,7 @@ export const DetailTourScreen: React.FC = () => {
           </div>
           <button
             onClick={handleBook}
-            className="px-5 py-2.5 bg-[#19324d] hover:bg-[#122438] text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider rounded-full shadow-md active:scale-95 transition-all"
+            className="px-6 py-3 bg-[#B8860B] hover:bg-[#996F08] text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider rounded-2xl shadow-md active:scale-95 transition-all"
           >
             PESAN SEKARANG
           </button>

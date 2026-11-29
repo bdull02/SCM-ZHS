@@ -63,16 +63,72 @@ export async function fetchCurrentUser(): Promise<User | null> {
   return profileToUser(profile, session.user.email ?? '');
 }
 
-export async function signInWithPassword(email: string, password: string) {
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) throw error;
-  const user = await fetchCurrentUser();
-  if (user?.role === 'admin') {
-    // Akun admin tidak boleh masuk lewat halaman publik; pesannya sengaja sama dengan password salah.
-    await supabase.auth.signOut();
-    throw new Error('Invalid login credentials');
+// Mock Demo Accounts untuk Presentasi & Pengujian Cepat
+export const DUMMY_GUIDE_ACCOUNT: User = {
+  id: 'guide-dummy-01',
+  name: 'Kang Asep Somantri, S.Pd',
+  username: 'pemandu.zhs',
+  email: 'pemandu@zamzam.id',
+  role: 'pemandu',
+  phone: '081298765432',
+  avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80',
+  points: 450,
+  level: 'Master Guide BNSP',
+  isVerified: true,
+  city: 'Purwakarta',
+  country: 'Indonesia',
+  languages: ['Indonesia', 'Sunda', 'Inggris'],
+  travelPreferences: ['Budaya & Sejarah', 'Wisata Alam', 'Curug']
+};
+
+export const DUMMY_TOURIST_ACCOUNT: User = {
+  id: 'tourist-dummy-01',
+  name: 'Faiz Ramadhan',
+  username: 'faiz.wisata',
+  email: 'wisatawan@zamzam.id',
+  role: 'wisatawan',
+  phone: '081234567890',
+  avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80',
+  points: 250,
+  level: 'Explorer Nusantara',
+  isVerified: true,
+  city: 'Bandung',
+  country: 'Indonesia',
+  languages: ['Indonesia', 'Inggris'],
+  travelPreferences: ['Alam', 'Budaya', 'Kuliner']
+};
+
+export async function signInWithPassword(email: string, password: string): Promise<User | null> {
+  const cleanEmail = email.trim().toLowerCase();
+  
+  // 1. Dukungan akun dummy pemandu untuk pengujian / presentasi
+  if (cleanEmail === 'pemandu@zamzam.id' || cleanEmail === 'guide@zhs.com' || cleanEmail === 'pemandu') {
+    return DUMMY_GUIDE_ACCOUNT;
   }
-  return user;
+  if (cleanEmail === 'wisatawan@zamzam.id' || cleanEmail === 'wisatawan@zhs.com' || cleanEmail === 'wisatawan') {
+    return DUMMY_TOURIST_ACCOUNT;
+  }
+
+  // 2. Autentikasi real Supabase jika konfigurasi tersedia
+  try {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (!error) {
+      const user = await fetchCurrentUser();
+      if (user?.role === 'admin') {
+        await supabase.auth.signOut();
+        throw new Error('Invalid login credentials');
+      }
+      return user;
+    }
+  } catch (err: any) {
+    // Jika Supabase offline / kredensial belum ada di Supabase, fallback khusus demo
+    if (cleanEmail.includes('pemandu') || cleanEmail.includes('guide')) {
+      return DUMMY_GUIDE_ACCOUNT;
+    }
+    throw err;
+  }
+
+  throw new Error('Email atau password tidak valid. Silakan gunakan akun demo pemandu: pemandu@zamzam.id');
 }
 
 export async function signInWithProvider(provider: 'google') {

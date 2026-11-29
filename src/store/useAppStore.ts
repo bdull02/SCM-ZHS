@@ -442,7 +442,15 @@ export const useAppStore = create<AppState>((set, get) => ({
     const dest = AVAILABLE_DESTINATIONS.find((d) => d.id === slug);
     if (!dest) return;
     get().initDraftBooking(dest);
-    set({ selectedDestinationId: slug, activeScreen: 'detail-tour' });
+    set({ selectedDestinationId: slug });
+    
+    // Gating login: Jika pengguna belum login, wajib login dulu untuk menelusuri detail wisata
+    const { currentUser } = get();
+    if (!currentUser) {
+      set({ redirectAfterLogin: 'detail-tour', activeScreen: 'login' });
+    } else {
+      set({ activeScreen: 'detail-tour' });
+    }
   },
 
   loadNotifications: async () => {
@@ -582,7 +590,26 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   signIn: async (email, password) => {
-    await signInWithPassword(email, password); // melempar error jika email/password salah
+    const user = await signInWithPassword(email, password);
+    if (user && user.id.startsWith('guide-dummy')) {
+      // Mock login untuk pemandu
+      set({
+        currentUser: user,
+        activeScreen: 'guide-dashboard',
+        guideWithdrawableBalance: 2450000,
+        guideManagedDestinations: ['situ-buleud', 'pasir-langlang', 'curug-tilu', 'gracia-spa']
+      });
+      return;
+    }
+    if (user && user.id.startsWith('tourist-dummy')) {
+      // Mock login untuk wisatawan
+      set({
+        currentUser: user,
+        activeScreen: get().redirectAfterLogin || 'home',
+        redirectAfterLogin: null
+      });
+      return;
+    }
     await get().hydrateUser({ navigate: true });
   },
 

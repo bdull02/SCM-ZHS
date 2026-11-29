@@ -57,15 +57,17 @@ export function App() {
     );
   }
 
-  const isAuthScreen = activeScreen === 'welcome' || activeScreen === 'login' || activeScreen === 'register';
-  const isGuideRegistrationScreen = (
+  // Layar yang berdiri sendiri tanpa navbar utama (login, register, dan verifikasi dokumen)
+  const isDedicatedScreen = (
+    activeScreen === 'login' ||
+    activeScreen === 'register' ||
+    activeScreen === 'direct-chat' ||
     activeScreen === 'guide-register' ||
     activeScreen === 'guide-pending-review' ||
     activeScreen === 'guide-verification-status' ||
     activeScreen === 'guide-verification-approved' ||
     activeScreen === 'guide-fix-documents'
   );
-  const isDedicatedScreen = isAuthScreen || activeScreen === 'direct-chat' || isGuideRegistrationScreen;
 
   const renderScreenContent = () => {
     switch (activeScreen) {

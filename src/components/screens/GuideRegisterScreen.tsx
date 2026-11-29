@@ -274,8 +274,8 @@ export const GuideRegisterScreen: React.FC = () => {
   const prevStep = () => setStep(prev => (prev - 1) as Step);
 
   const inputClass = (field: string) =>
-    `w-full px-4 py-3 bg-slate-50 border rounded-xl text-sm text-slate-800 focus:outline-none transition-colors ${
-      errors[field] ? 'border-red-400 focus:border-red-500' : 'border-slate-300 focus:border-[#19324d]'
+    `w-full px-4 py-3 bg-white border rounded-xl text-sm text-[#0F172A] focus:outline-none transition-colors ${
+      errors[field] ? 'border-red-400 focus:border-red-500' : 'border-slate-300 focus:border-[#B8860B] focus:ring-1 focus:ring-[#B8860B]'
     }`;
 
   if (checkingExisting && currentUser) {
@@ -288,65 +288,135 @@ export const GuideRegisterScreen: React.FC = () => {
 
   if (!currentUser) {
     return (
-      <div className="min-h-screen bg-[#f8fafc] flex items-center justify-center px-4">
-        <div className="max-w-md w-full bg-white border border-slate-200 rounded-3xl p-8 shadow-sm text-center space-y-5">
-          <div className="w-16 h-16 mx-auto rounded-full bg-amber-50 border-2 border-amber-300 flex items-center justify-center">
-            <Lock className="w-8 h-8 text-amber-600" />
+      <div className="min-h-screen bg-[#FFFFF0] text-[#0F172A] flex items-center justify-center p-4 sm:p-6 lg:p-10 selection:bg-[#B8860B] selection:text-white">
+        <div className="w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-slate-200/90 overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[500px]">
+          
+          {/* Left Visual Column */}
+          <div className="lg:col-span-5 relative bg-[#0F172A] text-white p-8 sm:p-10 flex flex-col justify-between overflow-hidden">
+            <img
+              src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80"
+              alt="Mitra Pemandu ZHS"
+              className="absolute inset-0 w-full h-full object-cover object-center opacity-30 scale-105"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0F172A] via-[#0F172A]/70 to-[#0F172A]/40" />
+
+            <div className="relative z-10">
+              <button
+                onClick={() => setActiveScreen('welcome')}
+                className="inline-flex items-center gap-2 text-xs font-bold text-slate-300 hover:text-white transition-colors py-1 px-3 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 mb-6"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Kembali</span>
+              </button>
+              <h3 className="text-xl font-black text-white">PORTAL MITRA PEMANDU</h3>
+              <p className="text-xs text-[#B8860B] font-bold mt-1">#Guided by Knowledge & Insight</p>
+            </div>
+
+            <div className="relative z-10 my-6 space-y-3">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#B8860B]/20 border border-[#B8860B]/40 text-xs font-bold text-[#FFFFF0]">
+                <ShieldCheck className="w-3.5 h-3.5 text-[#B8860B]" />
+                <span>Sertifikasi Resmi BNSP</span>
+              </div>
+              <h4 className="text-2xl font-extrabold text-white leading-tight">
+                Bergabung Bersama Jaringan Pemandu Profesional ZHS
+              </h4>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Nikmati kepastian pembayaran dengan sistem Escrow dan kelola tur cagar budaya di daerah Anda secara terstruktur.
+              </p>
+            </div>
+
+            <div className="relative z-10 pt-4 border-t border-white/10 text-[11px] text-slate-300">
+              Garansi Escrow 100% Aman • Rekening Penampung Resmi ZHS
+            </div>
           </div>
-          <div className="space-y-1.5">
-            <h2 className="text-xl font-black text-[#19324d]">Masuk Dulu untuk Menjadi Pemandu</h2>
-            <p className="text-sm text-slate-500">
-              Pendaftaran pemandu memakai akun ZHS Anda. Buat akun atau masuk, lalu Anda akan kembali ke formulir ini.
+
+          {/* Right Action Column */}
+          <div className="lg:col-span-7 p-8 sm:p-12 flex flex-col justify-center text-center sm:text-left bg-white">
+            <div className="w-16 h-16 rounded-2xl bg-amber-50 border-2 border-amber-300 flex items-center justify-center mb-5 text-[#B8860B]">
+              <Lock className="w-8 h-8 text-[#B8860B]" />
+            </div>
+
+            <h2 className="text-2xl sm:text-3xl font-black text-[#0F172A] tracking-tight">
+              Masuk Dulu untuk Menjadi Pemandu
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500 mt-2 leading-relaxed">
+              Pendaftaran mitra pemandu memerlukan akun ZHS resmi Anda. Silakan buat akun baru atau masuk jika Anda sudah terdaftar, lalu sistem akan langsung mengarahkan Anda ke formulir verifikasi pemandu.
             </p>
+
+            <div className="mt-8 space-y-3">
+              <button
+                onClick={() => { setRedirectAfterLogin('guide-register'); setActiveScreen('register'); }}
+                className="w-full py-3.5 bg-[#B8860B] hover:bg-[#996F08] text-white font-extrabold text-xs uppercase tracking-wider rounded-xl shadow-md transition-all active:scale-98"
+              >
+                Buat Akun Baru (Pemandu)
+              </button>
+
+              <button
+                onClick={() => { setRedirectAfterLogin('guide-register'); setActiveScreen('login'); }}
+                className="w-full py-3.5 bg-white border border-slate-300 hover:bg-slate-50 text-[#0F172A] font-bold text-xs uppercase tracking-wider rounded-xl transition-all"
+              >
+                Saya Sudah Punya Akun (Masuk)
+              </button>
+
+              <div className="pt-3 flex flex-col sm:flex-row items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    alert('Membuka Buku Panduan Resmi Mitra Pemandu ZHS (Format PDF). Silakan pelajari SOP pendampingan, standar etika cagar budaya, dan alur escrow.');
+                  }}
+                  className="text-xs font-extrabold text-[#B8860B] hover:text-[#996F08] hover:underline"
+                >
+                  Baca di sini untuk panduan pemandu →
+                </button>
+
+                <button
+                  onClick={() => setActiveScreen('welcome')}
+                  className="text-xs font-bold text-slate-400 hover:text-[#0F172A] transition-colors"
+                >
+                  ← Kembali ke Beranda
+                </button>
+              </div>
+            </div>
           </div>
-          <div className="space-y-2.5">
-            <button
-              onClick={() => { setRedirectAfterLogin('guide-register'); setActiveScreen('register'); }}
-              className="w-full py-3.5 bg-[#19324d] hover:bg-[#122438] text-white font-extrabold text-sm uppercase tracking-wider rounded-2xl"
-            >
-              Buat Akun
-            </button>
-            <button
-              onClick={() => { setRedirectAfterLogin('guide-register'); setActiveScreen('login'); }}
-              className="w-full py-3.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-sm rounded-2xl"
-            >
-              Saya Sudah Punya Akun
-            </button>
-            <button onClick={() => setActiveScreen('welcome')} className="text-xs text-slate-500 underline">
-              Kembali
-            </button>
-          </div>
+
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-800 pb-24">
+    <div className="min-h-screen bg-[#FFFFF0] text-[#0F172A] pb-24">
       {/* Header */}
-      <div className="bg-white border-b border-slate-200 px-4 py-4 sticky top-0 z-10">
-        <div className="max-w-2xl mx-auto flex items-center gap-3">
-          <button
-            onClick={() => step === 1 ? setActiveScreen('welcome') : prevStep()}
-            className="p-2 rounded-xl hover:bg-slate-100 text-slate-600 transition-colors"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <div>
-            <h1 className="text-base font-black text-[#19324d]">Daftar sebagai Pemandu</h1>
-            <p className="text-xs text-slate-500">Langkah {step} dari 4</p>
+      <div className="bg-white border-b border-slate-200 px-4 py-4 sticky top-0 z-10 shadow-2xs">
+        <div className="max-w-4xl mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => step === 1 ? setActiveScreen('welcome') : prevStep()}
+              className="p-2 rounded-xl hover:bg-slate-100 text-[#0F172A] transition-colors"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <div>
+              <h1 className="text-base sm:text-lg font-black text-[#0F172A]">Daftar sebagai Mitra Pemandu</h1>
+              <p className="text-xs text-slate-500">Langkah {step} dari 4: Verifikasi Lisensi & Keahlian</p>
+            </div>
+          </div>
+
+          <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 bg-amber-50 border border-amber-300 rounded-full text-xs font-bold text-amber-900">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#B8860B]" />
+            <span>Terverifikasi BNSP</span>
           </div>
         </div>
       </div>
 
       {/* Step Indicator */}
       <div className="bg-white border-b border-slate-100 px-4 py-3">
-        <div className="max-w-2xl mx-auto">
+        <div className="max-w-4xl mx-auto">
           <div className="flex items-center justify-between relative">
             {/* Progress line */}
             <div className="absolute top-4 left-0 right-0 h-0.5 bg-slate-200 mx-8">
               <div
-                className="h-full bg-[#19324d] transition-all duration-500"
+                className="h-full bg-[#B8860B] transition-all duration-500"
                 style={{ width: `${((step - 1) / 3) * 100}%` }}
               />
             </div>
@@ -354,15 +424,15 @@ export const GuideRegisterScreen: React.FC = () => {
               <div key={s.num} className="flex flex-col items-center gap-1 z-10">
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold border-2 transition-all ${
                   step > s.num
-                    ? 'bg-[#19324d] border-[#19324d] text-white'
+                    ? 'bg-[#B8860B] border-[#B8860B] text-white'
                     : step === s.num
-                    ? 'bg-white border-[#19324d] text-[#19324d]'
+                    ? 'bg-white border-[#B8860B] text-[#B8860B]'
                     : 'bg-white border-slate-300 text-slate-400'
                 }`}>
                   {step > s.num ? <CheckCircle2 className="w-4 h-4" /> : s.num}
                 </div>
-                <span className={`text-[10px] font-semibold whitespace-nowrap ${
-                  step >= s.num ? 'text-[#19324d]' : 'text-slate-400'
+                <span className={`text-[10px] font-bold whitespace-nowrap ${
+                  step >= s.num ? 'text-[#0F172A]' : 'text-slate-400'
                 }`}>{s.label}</span>
               </div>
             ))}
@@ -370,7 +440,7 @@ export const GuideRegisterScreen: React.FC = () => {
         </div>
       </div>
 
-      <div className="max-w-2xl mx-auto px-4 pt-6 space-y-6">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
 
         {/* ===== STEP 1: DATA DIRI ===== */}
         {step === 1 && (

@@ -6,7 +6,7 @@ import {
   TrendingUp, CheckCircle2, MessageSquare, QrCode, 
   AlertCircle, Users, MapPin, Clock, ArrowRight,
   Settings, Star, Check, X, Wallet, ChevronRight, RefreshCw,
-  Compass, CheckSquare, Square
+  Compass, CheckSquare, Square, Download, FileText
 } from 'lucide-react';
 
 export const GuideDashboard: React.FC = () => {
@@ -157,16 +157,29 @@ export const GuideDashboard: React.FC = () => {
                 </span>
               </div>
 
-              <button
-                onClick={toggleGuideAvailability}
-                className={`px-4 py-2 rounded-xl text-xs font-extrabold transition-all shadow-sm ${
-                  guideAvailability
-                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                    : 'bg-slate-200 hover:bg-slate-300 text-slate-700'
-                }`}
-              >
-                {guideAvailability ? 'Online' : 'Ubah ke Online'}
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => {
+                    alert('Mengunduh Buku Panduan Mitra Pemandu ZHS (Format PDF). Dokumen berisi SOP pendampingan, standar etika cagar budaya, dan alur pencairan escrow.');
+                  }}
+                  className="px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-xs bg-white border border-[#B8860B]/40 hover:bg-[#B8860B]/10 text-[#0F172A] flex items-center gap-1.5"
+                  title="Unduh Buku Panduan Resmi Pemandu"
+                >
+                  <Download className="w-3.5 h-3.5 text-[#B8860B]" />
+                  <span className="hidden sm:inline">Guide Book (PDF)</span>
+                </button>
+
+                <button
+                  onClick={toggleGuideAvailability}
+                  className={`px-4 py-2 rounded-xl text-xs font-extrabold transition-all shadow-sm ${
+                    guideAvailability
+                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                      : 'bg-slate-200 hover:bg-slate-300 text-slate-700'
+                  }`}
+                >
+                  {guideAvailability ? 'Online' : 'Ubah ke Online'}
+                </button>
+              </div>
             </div>
 
           </div>

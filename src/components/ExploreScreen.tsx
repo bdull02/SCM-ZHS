@@ -81,43 +81,39 @@ export const ExploreScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-800 pb-24 md:pb-16">
+    <div className="min-h-screen bg-[#FFFFF0] text-[#0F172A] pb-24 md:pb-16">
       
       <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
         
-        {/* Mode Toggle: Katalog Wisata vs Smart Search AI */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-slate-200">
+        {/* Mode Toggle: Header and Single Smart Search AI Button */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-[#0F172A]/10">
           <div>
-            <h1 className="text-xl sm:text-2xl font-black text-[#19324d] tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-black text-[#0F172A] tracking-tight">
               Eksplorasi Wisata Nusantara
             </h1>
             <p className="text-xs text-slate-500">
-              Pilih mode penjelajahan katalog atau pencocokan otomatis dengan AI
+              Temukan paket tur terkurasi atau gunakan rekomendasi pintar AI berbasis minat dan lokasi
             </p>
           </div>
 
-          <div className="flex items-center p-1 bg-slate-100 border border-slate-200 rounded-2xl self-start sm:self-auto shadow-2xs">
-            <button
-              onClick={() => setExploreMode('catalog')}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-                exploreMode === 'catalog'
-                  ? 'bg-[#19324d] text-white shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <span>🧭 Katalog Wisata</span>
-            </button>
-            <button
-              onClick={() => setExploreMode('smart-search')}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-                exploreMode === 'smart-search'
-                  ? 'bg-[#19324d] text-white shadow-sm'
-                  : 'text-amber-900 bg-amber-100 hover:bg-amber-200'
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-              <span>Smart Search AI</span>
-            </button>
+          <div className="flex items-center gap-2 self-start sm:self-auto">
+            {exploreMode === 'smart-search' ? (
+              <button
+                onClick={() => setExploreMode('catalog')}
+                className="px-4 py-2.5 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 bg-[#0F172A] text-white shadow-sm hover:bg-[#1E293B]"
+              >
+                <Compass className="w-4 h-4 text-[#B8860B]" />
+                <span>Kembali ke Katalog Wisata</span>
+              </button>
+            ) : (
+              <button
+                onClick={() => setExploreMode('smart-search')}
+                className="px-4 py-2.5 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 bg-gradient-to-r from-[#B8860B] to-[#996F08] text-white shadow-md hover:brightness-105 active:scale-95"
+              >
+                <Sparkles className="w-4 h-4 text-white animate-pulse" />
+                <span>Gunakan Smart Search AI</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -130,58 +126,32 @@ export const ExploreScreen: React.FC = () => {
               
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                  <span className="text-[11px] font-bold text-sky-700 uppercase tracking-wider block">
+                  <span className="text-[11px] font-bold text-[#B8860B] uppercase tracking-wider block">
                     ZAM ZAM HIDDEN SPOT EXPLORER
                   </span>
-                  <h2 className="text-xl sm:text-2xl font-black text-[#19324d]">
+                  <h2 className="text-xl sm:text-2xl font-black text-[#0F172A]">
                     Temukan Spot Wisata & Pemandu Resmi
                   </h2>
                 </div>
 
                 {/* GPS anchor badge */}
-                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sky-50 border border-sky-200 text-xs font-semibold text-sky-900 w-fit">
-                  <MapPin className="w-3.5 h-3.5 text-sky-600" />
+                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-50 border border-slate-200 text-xs font-semibold text-[#0F172A] w-fit">
+                  <MapPin className="w-3.5 h-3.5 text-[#B8860B]" />
                   <span>Area: <strong>Purwakarta & Jawa Barat</strong></span>
                 </div>
-              </div>
-
-              {/* PROMINENT SMART SEARCH AI BANNER / TOMBOL */}
-              <div className="p-4 bg-gradient-to-r from-amber-50/90 to-orange-50/90 border border-amber-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-amber-500 to-orange-500 text-slate-950 flex items-center justify-center shrink-0 font-bold shadow-xs">
-                    <Sparkles className="w-5 h-5 text-white" />
-                  </div>
-                  <div>
-                    <strong className="text-xs sm:text-sm font-extrabold text-[#19324d] block">
-                      Butuh Rekomendasi Instan? Gunakan Smart Search AI
-                    </strong>
-                    <span className="text-[11px] text-slate-600 leading-relaxed block">
-                      Algoritma demand-supply mencocokkan minat, budget, dan lokasi Anda dengan pemandu resmi terbaik (6 bobot penilaian 100%).
-                    </span>
-                  </div>
-                </div>
-
-                <button
-                  onClick={() => setExploreMode('smart-search')}
-                  className="px-4 py-2.5 bg-[#19324d] hover:bg-[#122438] text-white text-xs font-bold rounded-xl shadow-xs transition-transform active:scale-95 flex items-center justify-center gap-1.5 shrink-0"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-cyan-300" />
-                  <span>Jalankan Smart Search</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
               </div>
 
               {/* Search Input Box */}
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                  <Search className="w-4 h-4 text-slate-400" />
+                  <Search className="w-4 h-4 text-[#B8860B]" />
                 </div>
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Cari cagar budaya, curug, air panas, atau nama pemandu..."
-                  className="w-full pl-10 pr-4 py-3 bg-[#f8fafc] border border-slate-300 rounded-2xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#19324d] focus:bg-white transition-all shadow-inner"
+                  className="w-full pl-10 pr-4 py-3 bg-[#FFFFF0] border border-slate-300 rounded-2xl text-xs sm:text-sm text-[#0F172A] placeholder:text-slate-400 focus:outline-none focus:border-[#B8860B] focus:bg-white transition-all shadow-inner"
                 />
                 {searchQuery && (
                   <button
@@ -349,7 +319,7 @@ export const ExploreScreen: React.FC = () => {
                           e.stopPropagation();
                           handleSelectTour(tour);
                         }}
-                        className="px-4 py-2 bg-[#19324d] hover:bg-[#122438] text-white font-extrabold text-xs uppercase tracking-wider rounded-full shadow-sm active:scale-95 transition-all flex items-center gap-1"
+                        className="px-4 py-2 bg-[#B8860B] hover:bg-[#996F08] text-white font-extrabold text-xs uppercase tracking-wider rounded-xl shadow-xs active:scale-95 transition-all flex items-center gap-1"
                       >
                         <span>Pesan</span>
                         <ArrowRight className="w-3.5 h-3.5" />

@@ -1,131 +1,289 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import { AVAILABLE_DESTINATIONS } from '../data/bookingExtras';
 import { LogoZH } from './LogoZH';
 import { 
   ShieldCheck, Compass, Store, 
-  ArrowRight, CheckCircle2, ChevronRight, Star, MapPin
+  ArrowRight, CheckCircle2, ChevronRight, Star, MapPin,
+  Calendar, Users, Search, Download, BookOpen, Sparkles
 } from 'lucide-react';
 
 export const WelcomeScreen: React.FC = () => {
   const { setActiveScreen, openDestination } = useAppStore();
+  const [searchLocation, setSearchLocation] = useState('');
+  const [activeCategoryTab, setActiveCategoryTab] = useState<'Semua' | 'Cagar Budaya' | 'Wisata Alam' | 'Air Panas'>('Semua');
 
-  // Destinasi unggulan dari katalog database (rating tertinggi)
-  const featuredSpots = [...AVAILABLE_DESTINATIONS]
-    .sort((x, y) => (y.ratingAvg ?? 0) - (x.ratingAvg ?? 0))
-    .slice(0, 3)
+  // Destinasi rekomendasi yang banyak dipilih (rating & review tertinggi)
+  const popularSpots = [...AVAILABLE_DESTINATIONS]
+    .sort((x, y) => ((y.reviewsCount ?? 0) * (y.ratingAvg ?? 0)) - ((x.reviewsCount ?? 0) * (x.ratingAvg ?? 0)))
+    .slice(0, 4)
     .map((d) => ({
       id: d.id,
       title: d.title,
       location: d.location,
       price: `Rp ${d.unitPrice.toLocaleString('id-ID')}`,
       rating: (d.ratingAvg ?? 0).toFixed(1),
-      image: d.image
+      reviewsCount: d.reviewsCount ?? 0,
+      image: d.image,
+      category: d.category
     }));
 
+  const handleDownloadGuideBook = () => {
+    // Membuka / mengunduh buku panduan mitra pemandu ZHS
+    const link = document.createElement('a');
+    link.href = '#';
+    link.setAttribute('download', 'Buku-Panduan-Mitra-Pemandu-ZHS.pdf');
+    alert('Mengunduh Buku Panduan Resmi Mitra Pemandu ZHS (Format PDF). Pastikan Anda membaca regulasi tur cagar budaya dan sistem proteksi escrow.');
+  };
+
   return (
-    <div className="min-h-screen w-full bg-[#f8fafc] text-slate-800 flex flex-col justify-between relative overflow-hidden select-none">
+    <div className="min-h-screen w-full bg-[#FFFFF0] text-[#0F172A] flex flex-col justify-between relative selection:bg-[#B8860B] selection:text-white">
       
-      {/* Decorative ambient background glows */}
-      <div className="absolute -top-32 -left-32 w-96 h-96 bg-sky-200/40 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-32 -right-32 w-96 h-96 bg-amber-200/30 rounded-full blur-3xl pointer-events-none" />
+      {/* HERO SECTION: TRAVELOKA STYLE WITH FULL-BLEED BACKGROUND IMAGE & FLOATING SEARCH CARD */}
+      <div className="relative w-full min-h-[460px] sm:min-h-[500px] flex items-center justify-center overflow-hidden">
+        {/* Full-bleed background imagery */}
+        <img
+          src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1920&q=80"
+          alt="Keindahan Alam Nusantara"
+          className="absolute inset-0 w-full h-full object-cover object-center scale-105"
+        />
+        {/* Gradient dark overlay for readability */}
+        <div className="absolute inset-0 bg-gradient-to-b from-[#0F172A]/75 via-[#0F172A]/60 to-[#0F172A]/85 backdrop-blur-[1px]" />
 
-      {/* TOP HEADER BAR */}
-      <header className="bg-white/90 backdrop-blur-md border-b border-slate-200 px-6 sm:px-10 py-3.5 sticky top-0 z-20 flex items-center justify-between shadow-2xs">
-        <div className="flex items-center gap-3 cursor-pointer" onClick={() => setActiveScreen('welcome')}>
-          <LogoZH size={40} withContainer={true} />
-          <div>
-            <h1 className="text-[#19324d] font-extrabold text-base leading-tight tracking-tight">
-              Zamzam Hidden Spot
-            </h1>
-            <p className="text-[11px] text-slate-500 font-medium">
-              #Guided by Knowledge & Insight
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => setActiveScreen('explore')}
-            className="text-xs font-bold text-[#19324d] hover:text-sky-700 px-3.5 py-2 rounded-xl hover:bg-slate-100 transition-colors hidden sm:block"
-          >
-            Jelajahi Wisata
-          </button>
-          <button
-            onClick={() => setActiveScreen('register')}
-            className="text-xs font-bold text-[#19324d] px-4 py-2 rounded-full border border-slate-300 hover:bg-slate-100 transition-colors hidden sm:block"
-          >
-            Daftar
-          </button>
-          <button
-            id="btn-guide-register-nav"
-            onClick={() => setActiveScreen('guide-register')}
-            className="text-xs font-bold text-amber-700 px-4 py-2 rounded-full border border-amber-300 bg-amber-50 hover:bg-amber-100 transition-colors hidden sm:block"
-          >
-            Jadi Pemandu
-          </button>
-          <button
-            id="btn-nav-login"
-            onClick={() => setActiveScreen('login')}
-            className="text-xs font-bold text-white px-5 py-2 rounded-full bg-[#19324d] hover:bg-[#122438] shadow-sm transition-transform active:scale-95"
-          >
-            Masuk / Login
-          </button>
-        </div>
-      </header>
-
-      {/* MAIN CONTENT AREA */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-6 py-10 md:py-16 space-y-12 z-10">
-        
-        {/* HERO SECTION: SIMPLE, RINGKAS, CIRI KHAS ZHS */}
-        <div className="text-center max-w-3xl mx-auto space-y-5">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-50 border border-sky-200 text-sky-900 text-xs font-bold tracking-wide shadow-2xs">
-            <ShieldCheck className="w-4 h-4 text-sky-600" />
-            <span>Ekosistem Reservasi Wisata Cagar Budaya & Escrow Terpadu</span>
+        {/* Hero Content Container */}
+        <div className="relative z-10 max-w-5xl w-full mx-auto px-4 sm:px-6 pt-10 pb-16 flex flex-col items-center text-center">
+          
+          {/* Badge */}
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-[#FFFFF0] text-xs font-bold tracking-wide mb-4 shadow-lg animate-in fade-in">
+            <Sparkles className="w-4 h-4 text-[#B8860B]" />
+            <span>Platform Reservasi Tur Cagar Budaya & Hidden Spot Nusantara</span>
           </div>
 
-          <h2 className="text-3xl sm:text-5xl font-black text-[#19324d] tracking-tight leading-tight">
-            Jelajahi Hidden Spot Nusantara Bersama Pemandu Berlisensi Resmi
+          {/* Heading */}
+          <h2 className="text-2xl sm:text-4xl md:text-5xl font-black text-white tracking-tight leading-tight max-w-3xl drop-shadow-md">
+            Pilihan Utama untuk Jelajahi Pesona Tersembunyi Indonesia
           </h2>
-
-          <p className="text-slate-600 text-sm sm:text-base leading-relaxed max-w-2xl mx-auto">
-            Temukan spot wisata tersembunyi dengan jaminan <strong className="text-emerald-700">Escrow 100% Aman</strong>, dipandu langsung oleh pemandu bersertifikasi <strong className="text-[#19324d]">BNSP</strong>, serta kemitraan kuliner lokal autentik.
+          <p className="text-slate-200 text-xs sm:text-sm mt-2 max-w-2xl drop-shadow">
+            Reservasi tur autentik terverifikasi bersama Pemandu Resmi Berlisensi BNSP dengan proteksi rekening bersama Escrow 100% Aman.
           </p>
 
-          {/* TWO PRIMARY CTA BUTTONS */}
-          <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3.5">
-            <button
-              id="btn-explore-welcome"
-              onClick={() => setActiveScreen('explore')}
-              className="w-full sm:w-auto px-7 py-3.5 bg-[#19324d] hover:bg-[#122438] text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider rounded-full shadow-md active:scale-95 transition-all flex items-center justify-center gap-2"
-            >
-              <span>Mulai Jelajahi Wisata</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+          {/* FLOATING TRAVELOKA-STYLE CARD (Full-featured search & booking preview widget) */}
+          <div className="w-full mt-7 bg-white rounded-3xl shadow-2xl border border-slate-200 p-4 sm:p-6 text-left transition-all">
+            
+            {/* Category tabs on top of card */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-3 border-b border-slate-100 no-scrollbar">
+              <button
+                type="button"
+                onClick={() => setActiveCategoryTab('Semua')}
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${
+                  activeCategoryTab === 'Semua'
+                    ? 'bg-[#0F172A] text-white shadow-sm'
+                    : 'bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-[#0F172A]'
+                }`}
+              >
+                <Compass className="w-3.5 h-3.5 text-[#B8860B]" />
+                <span>Semua Destinasi</span>
+              </button>
 
-            <button
-              id="btn-login-hero"
-              onClick={() => setActiveScreen('login')}
-              className="w-full sm:w-auto px-7 py-3.5 bg-white border border-slate-300 hover:bg-slate-50 text-[#19324d] font-extrabold text-xs sm:text-sm uppercase tracking-wider rounded-full shadow-2xs transition-all flex items-center justify-center gap-2"
-            >
-              <span>Masuk ke Akun</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setActiveCategoryTab('Cagar Budaya')}
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${
+                  activeCategoryTab === 'Cagar Budaya'
+                    ? 'bg-[#0F172A] text-white shadow-sm'
+                    : 'bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-[#0F172A]'
+                }`}
+              >
+                <BookOpen className="w-3.5 h-3.5 text-[#B8860B]" />
+                <span>Cagar Budaya & Sejarah</span>
+              </button>
 
-            <button
-              id="btn-guide-register-hero"
-              onClick={() => setActiveScreen('guide-register')}
-              className="w-full sm:w-auto px-7 py-3.5 bg-amber-50 border border-amber-300 hover:bg-amber-100 text-amber-800 font-extrabold text-xs sm:text-sm uppercase tracking-wider rounded-full shadow-2xs transition-all flex items-center justify-center gap-2"
-            >
-              <span>Daftar sebagai Pemandu</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setActiveCategoryTab('Wisata Alam')}
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${
+                  activeCategoryTab === 'Wisata Alam'
+                    ? 'bg-[#0F172A] text-white shadow-sm'
+                    : 'bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-[#0F172A]'
+                }`}
+              >
+                <MapPin className="w-3.5 h-3.5 text-[#B8860B]" />
+                <span>Wisata Alam & Curug</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveCategoryTab('Air Panas')}
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${
+                  activeCategoryTab === 'Air Panas'
+                    ? 'bg-[#0F172A] text-white shadow-sm'
+                    : 'bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-[#0F172A]'
+                }`}
+              >
+                <Store className="w-3.5 h-3.5 text-[#B8860B]" />
+                <span>Air Panas & Relaksasi</span>
+              </button>
+            </div>
+
+            {/* Traveloka Style 3-Column Search Row */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3 mt-4 items-center">
+              
+              {/* Col 1: Destination / Spot Name */}
+              <div className="md:col-span-5 bg-slate-50 border border-slate-200 rounded-2xl p-3 hover:border-[#B8860B]/60 transition-colors">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
+                  Kota, Tujuan, atau Spot Budaya
+                </span>
+                <div className="flex items-center gap-2 mt-1">
+                  <MapPin className="w-4 h-4 text-[#B8860B] shrink-0" />
+                  <input
+                    type="text"
+                    value={searchLocation}
+                    onChange={(e) => setSearchLocation(e.target.value)}
+                    placeholder="Contoh: Purwakarta, Situ Buleud, Curug..."
+                    className="w-full bg-transparent text-xs sm:text-sm font-semibold text-[#0F172A] focus:outline-none placeholder:text-slate-400"
+                  />
+                </div>
+              </div>
+
+              {/* Col 2: Date Selector */}
+              <div className="md:col-span-3 bg-slate-50 border border-slate-200 rounded-2xl p-3 hover:border-[#B8860B]/60 transition-colors">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
+                  Jadwal Tur
+                </span>
+                <div className="flex items-center gap-2 mt-1">
+                  <Calendar className="w-4 h-4 text-[#B8860B] shrink-0" />
+                  <span className="text-xs sm:text-sm font-semibold text-[#0F172A] truncate">
+                    Pilih Tanggal Tersedia
+                  </span>
+                </div>
+              </div>
+
+              {/* Col 3: Pax / Peserta */}
+              <div className="md:col-span-2 bg-slate-50 border border-slate-200 rounded-2xl p-3 hover:border-[#B8860B]/60 transition-colors">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
+                  Peserta
+                </span>
+                <div className="flex items-center gap-2 mt-1">
+                  <Users className="w-4 h-4 text-[#B8860B] shrink-0" />
+                  <span className="text-xs sm:text-sm font-semibold text-[#0F172A]">
+                    1 - 10 Orang
+                  </span>
+                </div>
+              </div>
+
+              {/* Col 4: Search Button (Gold ResortLux CTA) */}
+              <div className="md:col-span-2">
+                <button
+                  type="button"
+                  onClick={() => setActiveScreen('explore')}
+                  className="w-full py-3.5 px-4 bg-[#B8860B] hover:bg-[#996F08] active:scale-95 text-white font-extrabold text-xs sm:text-sm rounded-2xl shadow-md transition-all flex items-center justify-center gap-2"
+                >
+                  <Search className="w-4 h-4" />
+                  <span>Cari Tur</span>
+                </button>
+              </div>
+
+            </div>
+
+            {/* Micro badges below search row */}
+            <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-[11px] text-slate-500">
+              <div className="flex items-center gap-4">
+                <span className="flex items-center gap-1 font-semibold text-[#0F172A]">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Garansi Escrow 100% Aman</span>
+                </span>
+                <span className="flex items-center gap-1 font-semibold text-[#0F172A]">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Pemandu Berlisensi BNSP</span>
+                </span>
+                <span className="flex items-center gap-1 font-semibold text-[#0F172A]">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Bundling Kuliner UMKM</span>
+                </span>
+              </div>
+
+              <span className="text-[10px] text-[#B8860B] font-bold">
+                ★ 4.9/5 Rating Kepuasan Wisatawan
+              </span>
+            </div>
+
+          </div>
+
+        </div>
+      </div>
+
+      {/* MAIN CONTENT AREA */}
+      <main className="flex-1 max-w-6xl w-full mx-auto px-6 py-12 space-y-12 z-10">
+        
+        {/* REKOMENDASI WISATA YANG BANYAK DIPILIH (REVISED TITLE & REMOVED "LIHAT SEMUA KATALOG") */}
+        <div className="space-y-4">
+          <div>
+            <h3 className="text-xl sm:text-2xl font-black text-[#0F172A] tracking-tight">
+              Rekomendasi Wisata yang Banyak Dipilih
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Destinasi favorit wisatawan nusantara dengan ulasan dan kepuasan tertinggi
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {popularSpots.map((spot) => (
+              <div
+                key={spot.id}
+                onClick={() => openDestination(spot.id)}
+                className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs hover:shadow-xl hover:border-[#B8860B]/50 transition-all cursor-pointer group flex flex-col justify-between"
+              >
+                {/* Preview Gambar Spot Wisata */}
+                <div className="relative h-44 w-full overflow-hidden bg-slate-100">
+                  <img
+                    src={spot.image}
+                    alt={spot.title}
+                    className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-700"
+                  />
+                  <div className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full bg-[#0F172A]/80 backdrop-blur-xs text-white text-[10px] font-bold flex items-center gap-1 shadow-sm">
+                    <Star className="w-3 h-3 text-[#B8860B] fill-[#B8860B]" />
+                    <span>{spot.rating} ({spot.reviewsCount})</span>
+                  </div>
+                  <span className="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-white/90 backdrop-blur-xs text-[#0F172A] text-[9px] font-extrabold uppercase tracking-wider border border-slate-200">
+                    {spot.category}
+                  </span>
+                </div>
+
+                <div className="p-4 space-y-2 flex-1 flex flex-col justify-between">
+                  <div>
+                    <h4 className="font-extrabold text-[#0F172A] text-sm line-clamp-1 group-hover:text-[#B8860B] transition-colors">
+                      {spot.title}
+                    </h4>
+                    <p className="text-[11px] text-slate-500 flex items-center gap-1 truncate mt-0.5">
+                      <MapPin className="w-3 h-3 text-[#B8860B] shrink-0" />
+                      <span>{spot.location}</span>
+                    </p>
+                  </div>
+                  
+                  {/* Pricing info & CTA */}
+                  <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between">
+                    <div>
+                      <span className="text-[9px] text-slate-400 block font-medium">Mulai dari</span>
+                      <span className="text-xs font-black text-[#0F172A]">
+                        {spot.price} <span className="text-[10px] font-normal text-slate-400">/org</span>
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-bold text-[#B8860B] group-hover:translate-x-0.5 transition-transform flex items-center gap-0.5">
+                      <span>Telusuri</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
 
-        {/* 3 CORE VALUE PILLARS (FOKUS PADA APA YANG DITAWARKAN ZHS) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        {/* 3 CORE VALUE PILLARS RESORTLUX */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-4">
           
           {/* Pillar 1: Escrow Protection */}
-          <div className="p-6 rounded-3xl bg-white border border-slate-200 hover:border-emerald-300 hover:shadow-md transition-all shadow-sm space-y-3">
+          <div className="p-6 rounded-3xl bg-white border border-slate-200/90 hover:border-emerald-300 hover:shadow-lg transition-all shadow-xs space-y-3">
             <div className="flex items-center justify-between">
               <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-200">
                 <ShieldCheck className="w-6 h-6" />
@@ -135,7 +293,7 @@ export const WelcomeScreen: React.FC = () => {
               </span>
             </div>
             <div>
-              <h3 className="text-base font-extrabold text-[#19324d]">
+              <h3 className="text-base font-extrabold text-[#0F172A]">
                 Dana Aman Terjaga (Escrow)
               </h3>
               <p className="text-xs text-slate-500 leading-relaxed mt-1.5">
@@ -145,17 +303,17 @@ export const WelcomeScreen: React.FC = () => {
           </div>
 
           {/* Pillar 2: BNSP Guide */}
-          <div className="p-6 rounded-3xl bg-white border border-slate-200 hover:border-amber-300 hover:shadow-md transition-all shadow-sm space-y-3">
+          <div className="p-6 rounded-3xl bg-white border border-slate-200/90 hover:border-[#B8860B]/50 hover:shadow-lg transition-all shadow-xs space-y-3">
             <div className="flex items-center justify-between">
-              <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-200">
+              <div className="w-12 h-12 rounded-2xl bg-[#FFFFF0] text-[#B8860B] flex items-center justify-center border border-[#B8860B]/30">
                 <Compass className="w-6 h-6" />
               </div>
-              <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-100 text-amber-900">
+              <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#B8860B]/10 text-[#B8860B]">
                 Rasio 1:10
               </span>
             </div>
             <div>
-              <h3 className="text-base font-extrabold text-[#19324d]">
+              <h3 className="text-base font-extrabold text-[#0F172A]">
                 Pemandu Resmi BNSP
               </h3>
               <p className="text-xs text-slate-500 leading-relaxed mt-1.5">
@@ -165,7 +323,7 @@ export const WelcomeScreen: React.FC = () => {
           </div>
 
           {/* Pillar 3: UMKM Bundling & Transport */}
-          <div className="p-6 rounded-3xl bg-white border border-slate-200 hover:border-sky-300 hover:shadow-md transition-all shadow-sm space-y-3">
+          <div className="p-6 rounded-3xl bg-white border border-slate-200/90 hover:border-sky-300 hover:shadow-lg transition-all shadow-xs space-y-3">
             <div className="flex items-center justify-between">
               <div className="w-12 h-12 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center border border-sky-200">
                 <Store className="w-6 h-6" />
@@ -175,7 +333,7 @@ export const WelcomeScreen: React.FC = () => {
               </span>
             </div>
             <div>
-              <h3 className="text-base font-extrabold text-[#19324d]">
+              <h3 className="text-base font-extrabold text-[#0F172A]">
                 Kemitraan UMKM & Transport
               </h3>
               <p className="text-xs text-slate-500 leading-relaxed mt-1.5">
@@ -186,76 +344,12 @@ export const WelcomeScreen: React.FC = () => {
 
         </div>
 
-        {/* FEATURED DESTINATIONS PREVIEW (CAN EXPLORE FREELY) */}
-        <div className="space-y-4 pt-2">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-lg font-extrabold text-[#19324d]">
-                Pilihan Destinasi Wisata Populer
-              </h3>
-              <p className="text-xs text-slate-500">
-                Bebas jelajahi informasi spot wisata, rute, dan jadwal sebelum login
-              </p>
-            </div>
-
-            <button
-              onClick={() => setActiveScreen('explore')}
-              className="text-xs font-bold text-sky-700 hover:text-sky-900 flex items-center gap-1 transition-colors"
-            >
-              <span>Lihat Semua Katalog</span>
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {featuredSpots.map((spot) => (
-              <div
-                key={spot.id}
-                onClick={() => openDestination(spot.id)}
-                className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs hover:shadow-md hover:border-slate-300 transition-all cursor-pointer group flex flex-col justify-between"
-              >
-                <div className="relative h-40 w-full overflow-hidden bg-slate-100">
-                  <img
-                    src={spot.image}
-                    alt={spot.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                  <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-black/60 text-white text-[10px] font-bold flex items-center gap-1">
-                    <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
-                    <span>{spot.rating}</span>
-                  </div>
-                </div>
-
-                <div className="p-4 space-y-2">
-                  <h4 className="font-extrabold text-[#19324d] text-sm line-clamp-1 group-hover:text-sky-700 transition-colors">
-                    {spot.title}
-                  </h4>
-                  <p className="text-[11px] text-slate-500 flex items-center gap-1 truncate">
-                    <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
-                    <span>{spot.location}</span>
-                  </p>
-                  
-                  <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-                    <span className="text-xs font-extrabold text-[#19324d]">
-                      {spot.price} <span className="text-[10px] font-normal text-slate-400">/org</span>
-                    </span>
-                    <span className="text-[11px] font-bold text-sky-700 flex items-center gap-0.5">
-                      <span>Detail</span>
-                      <ChevronRight className="w-3 h-3" />
-                    </span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
       </main>
 
-      {/* FOOTER BAR (CLEAN TRUST INDICATORS, NO DEMO CLUTTER) */}
-      <footer className="bg-white border-t border-slate-200 py-5 px-6 z-10 text-xs text-slate-500">
-        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
-          <div className="flex items-center gap-4 text-[11px] font-semibold text-slate-600">
+      {/* FOOTER BAR */}
+      <footer className="bg-white border-t border-slate-200 py-6 px-6 z-10 text-xs text-slate-500">
+        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-4 text-[11px] font-semibold text-slate-600">
             <span className="flex items-center gap-1">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
               <span>Escrow Resmi</span>
@@ -268,6 +362,13 @@ export const WelcomeScreen: React.FC = () => {
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
               <span>Mitra UMKM</span>
             </span>
+            <button
+              onClick={handleDownloadGuideBook}
+              className="text-[#B8860B] hover:underline flex items-center gap-1 font-bold ml-2"
+            >
+              <Download className="w-3 h-3" />
+              <span>Buku Panduan Pemandu (PDF)</span>
+            </button>
           </div>
 
           <p className="text-[11px] text-slate-400">

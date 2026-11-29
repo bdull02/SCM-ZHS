@@ -4,7 +4,8 @@ import { signUp, verifySignUpOtp, resendSignUpOtp } from '../../services/authSer
 import { LogoZH } from '../LogoZH';
 import {
   ShieldCheck, ArrowRight, ArrowLeft, Delete, CheckCircle2,
-  User, Mail, Phone, MapPin, Globe, Calendar, Heart, Users, Camera
+  User, Mail, Phone, MapPin, Globe, Calendar, Heart, Users,
+  Sparkles, Star, Download, Compass
 } from 'lucide-react';
 
 type FormStep = 'role-select' | 'step1' | 'step2' | 'otp' | 'success';
@@ -14,7 +15,6 @@ const LANGUAGES = ['Indonesia', 'Inggris', 'Mandarin', 'Arab', 'Sunda', 'Jawa'];
 
 export const RegisterScreen: React.FC = () => {
   const { hydrateUser, setActiveScreen, currentUser, redirectAfterLogin, setRedirectAfterLogin } = useAppStore();
-  // Datang dari "Masuk Dulu untuk Menjadi Pemandu": langsung ke pembuatan akun (jangan tanya peran lagi, itu yang membuat berputar)
   const fromGuideGate = redirectAfterLogin === 'guide-register';
   const [roleTab, setRoleTab] = useState<'Wisatawan' | 'Pemandu'>(fromGuideGate ? 'Pemandu' : 'Wisatawan');
   const [step, setStep] = useState<FormStep>(fromGuideGate ? 'step1' : 'role-select');
@@ -43,7 +43,7 @@ export const RegisterScreen: React.FC = () => {
 
   // OTP
   const [otp, setOtp] = useState<string[]>(['', '', '', '', '', '']);
-  const [secondsLeft, setSecondsLeft] = useState(300); // 5 minutes
+  const [secondsLeft, setSecondsLeft] = useState(300);
 
   useEffect(() => {
     if (step === 'otp' && secondsLeft > 0) {
@@ -78,66 +78,111 @@ export const RegisterScreen: React.FC = () => {
     return Object.keys(errs).length === 0;
   };
 
+  const handleStep1Next = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (validateStep1()) {
+      if (roleTab === 'Pemandu') {
+        void handleDirectGuideSignUp();
+      } else {
+        setStep('step2');
+      }
+    }
+  };
+
   const validateStep2 = () => {
     const errs: Record<string, string> = {};
-    if (selectedLangs.length === 0) errs.langs = 'Pilih minimal 1 bahasa';
-    if (selectedPrefs.length === 0) errs.prefs = 'Pilih minimal 1 preferensi wisata';
+    if (selectedLangs.length === 0) errs.langs = 'Pilih minimal satu bahasa';
+    if (selectedPrefs.length === 0) errs.prefs = 'Pilih minimal satu preferensi wisata';
     if (!emergencyName.trim()) errs.emergencyName = 'Nama kontak darurat wajib diisi';
-    if (!emergencyPhone) errs.emergencyPhone = 'Nomor kontak darurat wajib diisi';
-    else if (!validatePhone(emergencyPhone)) errs.emergencyPhone = 'Format nomor tidak valid';
+    if (!emergencyPhone.trim()) errs.emergencyPhone = 'Nomor HP kontak darurat wajib diisi';
+    else if (!validatePhone(emergencyPhone)) errs.emergencyPhone = 'Format nomor HP darurat tidak valid';
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
 
-  const handleStep1Next = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (validateStep1()) setStep('step2');
+  const handleDirectGuideSignUp = async () => {
+    setSubmitting(true);
+    try {
+      await signUp({
+        name: name.trim(),
+        email: email.trim(),
+        password,
+        phone: phone.trim(),
+        gender,
+        birthDate,
+        role: 'pemandu',
+        address: address.trim(),
+        nationality,
+        city: city.trim()
+      });
+      setStep('otp');
+      setSecondsLeft(300);
+    } catch (err: any) {
+      setErrors({ email: err?.message ?? 'Pendaftaran gagal.' });
+    } finally {
+      setSubmitting(false);
+    }
   };
-
-  const registerInput = () => ({
-    email: email.trim(), password, fullName: name.trim(), phone, gender, birthDate, address, city, nationality,
-    languages: selectedLangs, travelPreferences: selectedPrefs, emergencyName, emergencyPhone
-  });
 
   const handleStep2Submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateStep2()) return;
     setSubmitting(true);
     try {
-      await signUp(registerInput());          // Supabase mengirim kode 6 digit ke email
-      setOtp(['', '', '', '', '', '']);
-      setOtpError('');
+      await signUp({
+        name: name.trim(),
+        email: email.trim(),
+        password,
+        phone: phone.trim(),
+        gender,
+        birthDate,
+        role: 'wisatawan',
+        address: address.trim(),
+        nationality,
+        city: city.trim(),
+        languages: selectedLangs,
+        travelPreferences: selectedPrefs,
+        emergencyContact: {
+          name: emergencyName.trim(),
+          phone: emergencyPhone.trim()
+        }
+      });
       setStep('otp');
       setSecondsLeft(300);
     } catch (err: any) {
-      setErrors((p) => ({ ...p, email: err?.message ?? 'Pendaftaran gagal' }));
-      setStep('step1');
+      setErrors({ email: err?.message ?? 'Pendaftaran gagal.' });
     } finally {
       setSubmitting(false);
     }
   };
 
-  const verifyCode = async (code: string) => {
+  const verifyCode = async (token: string) => {
+    setOtpError('');
     try {
-      await verifySignUpOtp(email.trim(), code, registerInput());
-      setStep('success');
+      await verifySignUpOtp(email.trim(), token);
+      if (roleTab === 'Pemandu') {
+        setActiveScreen('guide-register');
+      } else {
+        setStep('success');
+      }
     } catch (err: any) {
-      setOtpError(err?.message ?? 'Kode OTP salah atau sudah kedaluwarsa');
-      setOtp(['', '', '', '', '', '']);
+      setOtpError(err?.message ?? 'Kode OTP tidak valid atau sudah kadaluarsa.');
     }
   };
 
   const handleKeypadPress = (val: string) => {
     if (val === 'backspace') {
-      const idx = otp.map((x) => !!x).lastIndexOf(true);
-      if (idx !== -1) {
-        const next = [...otp];
-        next[idx] = '';
-        setOtp(next);
+      const next = [...otp];
+      for (let i = 5; i >= 0; i--) {
+        if (next[i]) {
+          next[i] = '';
+          break;
+        }
       }
+      setOtp(next);
       return;
     }
-    const firstEmpty = otp.findIndex((x) => x === '');
+    const firstEmpty = otp.findIndex((d) => d === '');
     if (firstEmpty !== -1) {
       const next = [...otp];
       next[firstEmpty] = val;
@@ -159,534 +204,686 @@ export const RegisterScreen: React.FC = () => {
     );
 
   const inputCls = (field: string) =>
-    `w-full px-3.5 py-2.5 bg-white border rounded-xl text-xs text-slate-800 focus:outline-none transition-colors ${
-      errors[field] ? 'border-red-400 focus:border-red-500' : 'border-slate-300 focus:border-[#19324d]'
+    `w-full px-3.5 py-2.5 bg-white border rounded-xl text-xs text-[#0F172A] focus:outline-none transition-colors ${
+      errors[field] ? 'border-red-400 focus:border-red-500' : 'border-slate-300 focus:border-[#B8860B] focus:ring-1 focus:ring-[#B8860B]'
     }`;
 
   return (
-    <div className="min-h-screen w-full bg-[#f8fafc] text-slate-800 flex flex-col p-5 sm:p-8 max-w-md mx-auto">
+    <div className="min-h-screen w-full bg-[#FFFFF0] text-[#0F172A] flex items-center justify-center p-4 sm:p-6 lg:p-10 selection:bg-[#B8860B] selection:text-white">
+      
+      {/* DESKTOP SPLIT CONTAINER (2-Column Full Responsive Card) */}
+      <div className="w-full max-w-5xl bg-white rounded-3xl shadow-2xl border border-slate-200/90 overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[640px]">
+        
+        {/* LEFT COLUMN: BRAND & VALUE PROPOSITION */}
+        <div className="lg:col-span-5 relative bg-[#0F172A] text-white p-8 sm:p-10 flex flex-col justify-between overflow-hidden">
+          
+          <img
+            src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80"
+            alt="Pemandangan Hidden Spot Nusantara"
+            className="absolute inset-0 w-full h-full object-cover object-center opacity-30 scale-105"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0F172A] via-[#0F172A]/70 to-[#0F172A]/40" />
 
-      {/* ─── ROLE SELECT ─── */}
-      {step === 'role-select' && (
-        <div className="flex flex-col flex-1 justify-between">
-          <div className="flex flex-col items-center pt-4 space-y-4">
-            <LogoZH size={72} withContainer={false} />
-            <h1 className="text-xl font-extrabold text-[#19324d] tracking-tight uppercase">
-              ZAMZAM HIDDEN SPOT
-            </h1>
-            <p className="text-xs text-slate-500 text-center">
-              Pilih peran Anda untuk memulai pendaftaran
-            </p>
-
-            <div className="w-full space-y-3 pt-4">
-              <button
-                onClick={() => { setRoleTab('Wisatawan'); setStep('step1'); }}
-                className="w-full p-5 bg-white border-2 border-slate-200 hover:border-[#19324d] rounded-2xl flex items-center gap-4 text-left transition-all group shadow-sm"
-              >
-                <div className="w-12 h-12 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center border border-sky-200 group-hover:bg-sky-100 transition-colors">
-                  <Compass className="w-6 h-6" />
-                </div>
-                <div>
-                  <h3 className="font-extrabold text-sm text-[#19324d]">Wisatawan</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">Temukan dan pesan tur tersembunyi</p>
-                </div>
-                <ArrowRight className="w-4 h-4 text-slate-400 ml-auto group-hover:text-[#19324d]" />
-              </button>
-
-              <button
-                onClick={() => {
-                  setRoleTab('Pemandu');
-                  if (currentUser) {
-                    setActiveScreen('guide-register');         // sudah punya akun: langsung ke formulir pemandu
-                  } else {
-                    setRedirectAfterLogin('guide-register');   // buat akun dulu, lalu otomatis ke formulir pemandu
-                    setStep('step1');
-                  }
-                }}
-                className="w-full p-5 bg-white border-2 border-slate-200 hover:border-amber-400 rounded-2xl flex items-center gap-4 text-left transition-all group shadow-sm"
-              >
-                <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-200 group-hover:bg-amber-100 transition-colors">
-                  <Users className="w-6 h-6" />
-                </div>
-                <div>
-                  <h3 className="font-extrabold text-sm text-[#19324d]">Pemandu Wisata</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">Daftarkan diri sebagai pemandu berlisensi</p>
-                </div>
-                <ArrowRight className="w-4 h-4 text-slate-400 ml-auto group-hover:text-amber-600" />
-              </button>
-            </div>
-          </div>
-
-          <div className="text-center py-4">
-            <p className="text-xs text-slate-600">
-              Sudah punya akun?{' '}
-              <button
-                type="button"
-                onClick={() => setActiveScreen('login')}
-                className="font-bold text-[#19324d] underline ml-1"
-              >
-                Masuk
-              </button>
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* ─── STEP 1: DATA DIRI ─── */}
-      {step === 'step1' && (
-        <div className="flex flex-col flex-1">
-          {/* Header */}
-          <div className="flex items-center gap-3 mb-5">
-            <button onClick={() => setStep('role-select')} className="p-1 text-slate-500 hover:text-slate-800">
-              <ArrowLeft className="w-5 h-5" />
+          {/* Top Brand Info */}
+          <div className="relative z-10">
+            <button
+              onClick={() => setActiveScreen('welcome')}
+              className="inline-flex items-center gap-2 text-xs font-bold text-slate-300 hover:text-white transition-colors py-1 px-3 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 mb-6"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Kembali ke Beranda</span>
             </button>
-            <div className="flex-1">
-              <div className="flex items-center gap-2 mb-1">
-                <div className="flex gap-1">
-                  <div className="w-6 h-1.5 rounded-full bg-[#19324d]" />
-                  <div className="w-6 h-1.5 rounded-full bg-slate-200" />
-                </div>
-                <span className="text-[10px] text-slate-400 font-bold uppercase">Langkah 1 dari 2</span>
+
+            <div className="flex items-center gap-3">
+              <LogoZH size={48} withContainer={true} />
+              <div>
+                <h2 className="text-xl font-black tracking-tight text-white leading-tight">
+                  ZAMZAM HIDDEN SPOT
+                </h2>
+                <p className="text-xs text-[#B8860B] font-bold tracking-wide">
+                  #Guided by Knowledge & Insight
+                </p>
               </div>
-              <h2 className="text-base font-extrabold text-[#19324d]">{roleTab === 'Pemandu' ? 'Buat Akun Pemandu' : 'Data Diri Wisatawan'}</h2>
             </div>
           </div>
 
-          {roleTab === 'Pemandu' && (
-            <div className="mb-4 p-3 rounded-2xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 leading-relaxed">
-              Buat akun ZHS Anda dulu. Setelah akun terverifikasi, Anda akan langsung diarahkan untuk melengkapi
-              data pemandu dan mengunggah dokumen (KTP, foto wajah, CV, sertifikat, portofolio).
+          {/* Middle Value Proposition */}
+          <div className="relative z-10 my-8 space-y-4">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#B8860B]/20 border border-[#B8860B]/40 text-[#FFFFF0] text-[11px] font-bold">
+              <Sparkles className="w-3.5 h-3.5 text-[#B8860B]" />
+              <span>Registrasi Resmi & Terverifikasi</span>
+            </div>
+
+            <h3 className="text-2xl sm:text-3xl font-extrabold text-white leading-tight">
+              {roleTab === 'Pemandu' ? 'Bergabung Menjadi Mitra Pemandu Berlisensi' : 'Mulai Petualangan Autentik ke Spot Tersembunyi'}
+            </h3>
+            
+            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              {roleTab === 'Pemandu'
+                ? 'Dapatkan akses ke ekosistem reservasi resmi ZHS dengan jaminan pencairan pendapatan transparan melalui sistem Escrow terpercaya.'
+                : 'Temukan cagar budaya eksklusif dan keindahan alam nusantara yang dipandu langsung oleh ahli bersertifikat BNSP.'}
+            </p>
+
+            <div className="pt-2 space-y-2.5 text-xs text-slate-200">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span>Dana aman terlindungi di rekening bersama Escrow 100%</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span>Standar pendampingan profesional rasio 1 : 10 orang</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span>Koneksi langsung ke jaringan kuliner UMKM lokal</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom Trust Indicators */}
+          <div className="relative z-10 pt-4 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-300">
+            <span className="flex items-center gap-1 font-semibold">
+              <ShieldCheck className="w-4 h-4 text-[#B8860B]" />
+              <span>Verifikasi Resmi ZHS</span>
+            </span>
+            <span className="flex items-center gap-1 font-semibold text-amber-400">
+              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+              <span>Rating 4.9/5</span>
+            </span>
+          </div>
+
+        </div>
+
+        {/* RIGHT COLUMN: REGISTRATION FLOW FORM (DESKTOP OPTIMIZED) */}
+        <div className="lg:col-span-7 p-6 sm:p-10 lg:p-12 flex flex-col justify-between bg-white overflow-y-auto max-h-[85vh] lg:max-h-none">
+          
+          {/* ─── ROLE SELECT ─── */}
+          {step === 'role-select' && (
+            <div className="flex flex-col flex-1 justify-between">
+              <div>
+                <button
+                  onClick={() => setActiveScreen('welcome')}
+                  className="lg:hidden inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-[#0F172A] mb-4"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Kembali</span>
+                </button>
+
+                <h2 className="text-2xl sm:text-3xl font-black text-[#0F172A] tracking-tight">
+                  Pilih Jenis Akun
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                  Pilih peran Anda untuk memulai pendaftaran di platform Zamzam Hidden Spot
+                </p>
+
+                <div className="space-y-4 pt-6">
+                  {/* Option 1: Wisatawan */}
+                  <button
+                    onClick={() => { setRoleTab('Wisatawan'); setStep('step1'); }}
+                    className="w-full p-5 bg-white border-2 border-slate-200 hover:border-[#B8860B] rounded-2xl flex items-center gap-4 text-left transition-all group shadow-2xs"
+                  >
+                    <div className="w-14 h-14 rounded-2xl bg-[#FFFFF0] text-[#B8860B] border border-[#B8860B]/30 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
+                      <User className="w-7 h-7" />
+                    </div>
+                    <div>
+                      <h3 className="font-extrabold text-base text-[#0F172A] group-hover:text-[#B8860B] transition-colors">
+                        Wisatawan (Traveler)
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                        Temukan spot tersembunyi, reservasi tur cagar budaya, dan nikmati garansi perlindungan dana Escrow.
+                      </p>
+                    </div>
+                    <ArrowRight className="w-5 h-5 text-slate-300 ml-auto group-hover:text-[#B8860B] group-hover:translate-x-1 transition-all shrink-0" />
+                  </button>
+
+                  {/* Option 2: Pemandu */}
+                  <button
+                    onClick={() => {
+                      setRoleTab('Pemandu');
+                      if (currentUser) {
+                        setActiveScreen('guide-register');
+                      } else {
+                        setRedirectAfterLogin('guide-register');
+                        setStep('step1');
+                      }
+                    }}
+                    className="w-full p-5 bg-white border-2 border-slate-200 hover:border-[#B8860B] rounded-2xl flex items-center gap-4 text-left transition-all group shadow-2xs"
+                  >
+                    <div className="w-14 h-14 rounded-2xl bg-[#0F172A] text-[#B8860B] border border-slate-700 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
+                      <Compass className="w-7 h-7" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-extrabold text-base text-[#0F172A] group-hover:text-[#B8860B] transition-colors">
+                          Pemandu Wisata (Tour Guide)
+                        </h3>
+                        <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
+                          BNSP
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                        Daftarkan diri sebagai mitra resmi berlisensi, kelola jadwal tur, dan dapatkan kepastian pencairan saldo.
+                      </p>
+                    </div>
+                    <ArrowRight className="w-5 h-5 text-slate-300 ml-auto group-hover:text-[#B8860B] group-hover:translate-x-1 transition-all shrink-0" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="pt-6 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 mt-6">
+                <p>
+                  Sudah memiliki akun?{' '}
+                  <button
+                    type="button"
+                    onClick={() => setActiveScreen('login')}
+                    className="font-bold text-[#0F172A] hover:text-[#B8860B] underline ml-1"
+                  >
+                    Masuk ke Akun
+                  </button>
+                </p>
+              </div>
             </div>
           )}
 
-          <form onSubmit={handleStep1Next} className="space-y-3 flex-1">
-            {/* Nama Lengkap */}
-            <div>
-              <label className="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
-                Nama Lengkap <span className="text-red-500">*</span>
-              </label>
-              <div className="relative">
-                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => { setName(e.target.value); setErrors((p) => ({ ...p, name: '' })); }}
-                  placeholder="Masukkan nama lengkap Anda"
-                  className={`${inputCls('name')} pl-9`}
-                />
-              </div>
-              {errors.name && <p className="text-[10px] text-red-500 mt-0.5">{errors.name}</p>}
-            </div>
-
-            {/* Jenis Kelamin */}
-            <div>
-              <label className="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
-                Jenis Kelamin <span className="text-red-500">*</span>
-              </label>
-              <div className="flex gap-2">
-                {['Laki-laki', 'Perempuan'].map((g) => (
+          {/* ─── STEP 1: DATA DIRI ─── */}
+          {step === 'step1' && (
+            <div className="flex flex-col flex-1">
+              
+              {/* Header Navigation */}
+              <div className="flex items-center justify-between gap-3 mb-5 pb-3 border-b border-slate-100">
+                <div className="flex items-center gap-3">
                   <button
-                    key={g}
-                    type="button"
-                    onClick={() => { setGender(g); setErrors((p) => ({ ...p, gender: '' })); }}
-                    className={`flex-1 py-2.5 rounded-xl text-xs font-semibold border transition-all ${
-                      gender === g
-                        ? 'bg-[#19324d] text-white border-[#19324d]'
-                        : 'bg-white text-slate-600 border-slate-300 hover:border-slate-400'
-                    }`}
+                    onClick={() => setStep('role-select')}
+                    className="p-1.5 rounded-xl border border-slate-200 text-slate-500 hover:text-[#0F172A] hover:bg-slate-100 transition-colors"
                   >
-                    {g === 'Laki-laki' ? '♂ Laki-laki' : '♀ Perempuan'}
+                    <ArrowLeft className="w-4 h-4" />
                   </button>
-                ))}
-              </div>
-              {errors.gender && <p className="text-[10px] text-red-500 mt-0.5">{errors.gender}</p>}
-            </div>
-
-            {/* Tanggal Lahir */}
-            <div>
-              <label className="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
-                Tanggal Lahir <span className="text-red-500">*</span>
-              </label>
-              <div className="relative">
-                <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                <input
-                  type="date"
-                  value={birthDate}
-                  onChange={(e) => { setBirthDate(e.target.value); setErrors((p) => ({ ...p, birthDate: '' })); }}
-                  className={`${inputCls('birthDate')} pl-9`}
-                />
-              </div>
-              {errors.birthDate && <p className="text-[10px] text-red-500 mt-0.5">{errors.birthDate}</p>}
-            </div>
-
-            {/* Nomor HP & Email */}
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
-                  Nomor HP <span className="text-red-500">*</span>
-                </label>
-                <div className="relative">
-                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
-                  <input
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => { setPhone(e.target.value); setErrors((p) => ({ ...p, phone: '' })); }}
-                    placeholder="081234..."
-                    className={`${inputCls('phone')} pl-8`}
-                  />
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <div className="flex gap-1">
+                        <div className="w-6 h-1.5 rounded-full bg-[#B8860B]" />
+                        <div className="w-6 h-1.5 rounded-full bg-slate-200" />
+                      </div>
+                      <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Langkah 1 dari 2</span>
+                    </div>
+                    <h2 className="text-lg sm:text-xl font-black text-[#0F172A] mt-0.5">
+                      {roleTab === 'Pemandu' ? 'Buat Akun Pemandu' : 'Data Diri Wisatawan'}
+                    </h2>
+                  </div>
                 </div>
-                {errors.phone && <p className="text-[9px] text-red-500 mt-0.5 leading-tight">{errors.phone}</p>}
+
+                <span className="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-[#0F172A]">
+                  Peran: {roleTab}
+                </span>
               </div>
-              <div>
-                <label className="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
-                  Email <span className="text-red-500">*</span>
-                </label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => { setEmail(e.target.value); setErrors((p) => ({ ...p, email: '' })); }}
-                    placeholder="email@..."
-                    className={`${inputCls('email')} pl-8`}
-                  />
-                </div>
-                {errors.email && <p className="text-[9px] text-red-500 mt-0.5 leading-tight">{errors.email}</p>}
-              </div>
-            </div>
 
-            {/* Password */}
-            <div>
-              <label className="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
-                Password <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="password"
-                autoComplete="new-password"
-                value={password}
-                onChange={(e) => { setPassword(e.target.value); setErrors((p) => ({ ...p, password: '' })); }}
-                placeholder="Minimal 8 karakter"
-                className={inputCls('password')}
-              />
-              {errors.password && <p className="text-[10px] text-red-500 mt-0.5">{errors.password}</p>}
-            </div>
-
-            {/* Alamat */}
-            <div>
-              <label className="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
-                Alamat <span className="text-red-500">*</span>
-              </label>
-              <div className="relative">
-                <MapPin className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
-                <textarea
-                  rows={2}
-                  value={address}
-                  onChange={(e) => { setAddress(e.target.value); setErrors((p) => ({ ...p, address: '' })); }}
-                  placeholder="Jl. Contoh No. 1, RT/RW, Kelurahan"
-                  className={`${inputCls('address')} pl-9 resize-none`}
-                />
-              </div>
-              {errors.address && <p className="text-[10px] text-red-500 mt-0.5">{errors.address}</p>}
-            </div>
-
-            {/* Kewarganegaraan & Kota */}
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
-                  Kewarganegaraan <span className="text-red-500">*</span>
-                </label>
-                <div className="relative">
-                  <Globe className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
-                  <select
-                    value={nationality}
-                    onChange={(e) => { setNationality(e.target.value); setErrors((p) => ({ ...p, nationality: '' })); }}
-                    className={`${inputCls('nationality')} pl-8 appearance-none`}
-                  >
-                    <option value="">Pilih</option>
-                    <option value="WNI">WNI</option>
-                    <option value="WNA">WNA</option>
-                  </select>
-                </div>
-                {errors.nationality && <p className="text-[9px] text-red-500 mt-0.5 leading-tight">{errors.nationality}</p>}
-              </div>
-              <div>
-                <label className="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
-                  Kota Domisili <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={city}
-                  onChange={(e) => { setCity(e.target.value); setErrors((p) => ({ ...p, city: '' })); }}
-                  placeholder="Jakarta, Bandung..."
-                  className={inputCls('city')}
-                />
-                {errors.city && <p className="text-[9px] text-red-500 mt-0.5 leading-tight">{errors.city}</p>}
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              className="w-full py-3 bg-[#19324d] hover:bg-[#122438] text-white font-bold text-xs uppercase tracking-wider rounded-full shadow-md transition-all mt-4 flex items-center justify-center gap-2"
-            >
-              <span>Lanjut ke Langkah 2</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </form>
-
-          <div className="text-center pt-3">
-            <p className="text-xs text-slate-600">
-              Sudah punya akun?{' '}
-              <button
-                type="button"
-                onClick={() => setActiveScreen('login')}
-                className="font-bold text-[#19324d] underline ml-1"
-              >
-                Masuk
-              </button>
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* ─── STEP 2: INFORMASI WISATAWAN ─── */}
-      {step === 'step2' && (
-        <div className="flex flex-col flex-1">
-          {/* Header */}
-          <div className="flex items-center gap-3 mb-5">
-            <button onClick={() => setStep('step1')} className="p-1 text-slate-500 hover:text-slate-800">
-              <ArrowLeft className="w-5 h-5" />
-            </button>
-            <div className="flex-1">
-              <div className="flex items-center gap-2 mb-1">
-                <div className="flex gap-1">
-                  <div className="w-6 h-1.5 rounded-full bg-[#19324d]" />
-                  <div className="w-6 h-1.5 rounded-full bg-[#19324d]" />
-                </div>
-                <span className="text-[10px] text-slate-400 font-bold uppercase">Langkah 2 dari 2</span>
-              </div>
-              <h2 className="text-base font-extrabold text-[#19324d]">Informasi Wisatawan</h2>
-            </div>
-          </div>
-
-          <form onSubmit={handleStep2Submit} className="space-y-4 flex-1">
-            {/* Bahasa */}
-            <div>
-              <label className="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-2">
-                Bahasa yang Dikuasai <span className="text-red-500">*</span>
-              </label>
-              <div className="flex flex-wrap gap-2">
-                {LANGUAGES.map((lang) => (
+              {roleTab === 'Pemandu' && (
+                <div className="mb-4 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div className="flex items-start gap-2.5">
+                    <ShieldCheck className="w-4 h-4 text-[#B8860B] shrink-0 mt-0.5" />
+                    <p className="leading-relaxed">
+                      Buat akun ZHS Anda terlebih dahulu untuk melengkapi data sertifikasi pemandu.
+                    </p>
+                  </div>
                   <button
-                    key={lang}
                     type="button"
-                    onClick={() => { toggleLang(lang); setErrors((p) => ({ ...p, langs: '' })); }}
-                    className={`px-3 py-1.5 rounded-full text-[11px] font-semibold border transition-all ${
-                      selectedLangs.includes(lang)
-                        ? 'bg-[#19324d] text-white border-[#19324d]'
-                        : 'bg-white text-slate-600 border-slate-300 hover:border-[#19324d]'
-                    }`}
+                    onClick={() => {
+                      alert('Membuka Buku Panduan Resmi Mitra Pemandu ZHS (Format PDF). Silakan pelajari SOP pendampingan dan standar etika tur.');
+                    }}
+                    className="text-xs font-extrabold text-[#B8860B] hover:text-[#996F08] hover:underline flex items-center gap-1 shrink-0 self-start sm:self-auto"
                   >
-                    {lang}
+                    <span>Baca di sini untuk panduan pemandu →</span>
                   </button>
-                ))}
-              </div>
-              {errors.langs && <p className="text-[10px] text-red-500 mt-1">{errors.langs}</p>}
-            </div>
+                </div>
+              )}
 
-            {/* Preferensi Wisata */}
-            <div>
-              <label className="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-2">
-                Preferensi Wisata <span className="text-red-500">*</span>
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                {TRAVEL_PREFS.map((pref) => {
-                  const icons: Record<string, string> = { Alam: '🌿', Budaya: '🏛️', Petualangan: '⛰️', Kuliner: '🍜' };
-                  return (
-                    <button
-                      key={pref}
-                      type="button"
-                      onClick={() => { togglePref(pref); setErrors((p) => ({ ...p, prefs: '' })); }}
-                      className={`p-3 rounded-xl text-xs font-semibold border transition-all flex items-center gap-2 ${
-                        selectedPrefs.includes(pref)
-                          ? 'bg-[#19324d] text-white border-[#19324d]'
-                          : 'bg-white text-slate-600 border-slate-300 hover:border-[#19324d]'
+              {/* Form Grid (Optimized for 2-column input on wide screens) */}
+              <form onSubmit={handleStep1Next} className="space-y-4 flex-1">
+                
+                {/* Full name */}
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    Nama Lengkap <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                    <input
+                      type="text"
+                      value={name}
+                      onChange={(e) => { setName(e.target.value); setErrors((p) => ({ ...p, name: '' })); }}
+                      placeholder="Masukkan nama lengkap sesuai KTP"
+                      className={`${inputCls('name')} pl-10`}
+                    />
+                  </div>
+                  {errors.name && <p className="text-[10px] text-red-500 mt-1">{errors.name}</p>}
+                </div>
+
+                {/* Gender & BirthDate */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      Jenis Kelamin <span className="text-red-500">*</span>
+                    </label>
+                    <div className="flex gap-2">
+                      {['Laki-laki', 'Perempuan'].map((g) => (
+                        <button
+                          key={g}
+                          type="button"
+                          onClick={() => { setGender(g); setErrors((p) => ({ ...p, gender: '' })); }}
+                          className={`flex-1 py-2.5 rounded-xl text-xs font-bold border transition-all ${
+                            gender === g
+                              ? 'bg-[#0F172A] text-white border-[#0F172A] shadow-xs'
+                              : 'bg-white text-slate-600 border-slate-300 hover:border-slate-400'
+                          }`}
+                        >
+                          {g === 'Laki-laki' ? '♂ Laki-laki' : '♀ Perempuan'}
+                        </button>
+                      ))}
+                    </div>
+                    {errors.gender && <p className="text-[10px] text-red-500 mt-1">{errors.gender}</p>}
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      Tanggal Lahir <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <Calendar className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                      <input
+                        type="date"
+                        value={birthDate}
+                        onChange={(e) => { setBirthDate(e.target.value); setErrors((p) => ({ ...p, birthDate: '' })); }}
+                        className={`${inputCls('birthDate')} pl-10`}
+                      />
+                    </div>
+                    {errors.birthDate && <p className="text-[10px] text-red-500 mt-1">{errors.birthDate}</p>}
+                  </div>
+                </div>
+
+                {/* Phone & Email */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      Nomor HP <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                      <input
+                        type="tel"
+                        value={phone}
+                        onChange={(e) => { setPhone(e.target.value); setErrors((p) => ({ ...p, phone: '' })); }}
+                        placeholder="081234567890"
+                        className={`${inputCls('phone')} pl-10`}
+                      />
+                    </div>
+                    {errors.phone && <p className="text-[10px] text-red-500 mt-1">{errors.phone}</p>}
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      Email <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                      <input
+                        type="email"
+                        value={email}
+                        onChange={(e) => { setEmail(e.target.value); setErrors((p) => ({ ...p, email: '' })); }}
+                        placeholder="nama@email.com"
+                        className={`${inputCls('email')} pl-10`}
+                      />
+                    </div>
+                    {errors.email && <p className="text-[10px] text-red-500 mt-1">{errors.email}</p>}
+                  </div>
+                </div>
+
+                {/* Password */}
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    Password <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={(e) => { setPassword(e.target.value); setErrors((p) => ({ ...p, password: '' })); }}
+                    placeholder="Minimal 8 karakter"
+                    className={inputCls('password')}
+                  />
+                  {errors.password && <p className="text-[10px] text-red-500 mt-1">{errors.password}</p>}
+                </div>
+
+                {/* Address */}
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    Alamat Lengkap <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <MapPin className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
+                    <textarea
+                      rows={2}
+                      value={address}
+                      onChange={(e) => { setAddress(e.target.value); setErrors((p) => ({ ...p, address: '' })); }}
+                      placeholder="Jl. Contoh No. 1, RT/RW, Kelurahan, Kecamatan"
+                      className={`${inputCls('address')} pl-10 resize-none`}
+                    />
+                  </div>
+                  {errors.address && <p className="text-[10px] text-red-500 mt-1">{errors.address}</p>}
+                </div>
+
+                {/* Nationality & City */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      Kewarganegaraan <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <Globe className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                      <select
+                        value={nationality}
+                        onChange={(e) => { setNationality(e.target.value); setErrors((p) => ({ ...p, nationality: '' })); }}
+                        className={`${inputCls('nationality')} pl-10 appearance-none`}
+                      >
+                        <option value="">Pilih</option>
+                        <option value="WNI">WNI (Warga Negara Indonesia)</option>
+                        <option value="WNA">WNA (Warga Negara Asing)</option>
+                      </select>
+                    </div>
+                    {errors.nationality && <p className="text-[10px] text-red-500 mt-1">{errors.nationality}</p>}
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      Kota Domisili <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={city}
+                      onChange={(e) => { setCity(e.target.value); setErrors((p) => ({ ...p, city: '' })); }}
+                      placeholder="Contoh: Purwakarta, Subang, Bandung"
+                      className={inputCls('city')}
+                    />
+                    {errors.city && <p className="text-[10px] text-red-500 mt-1">{errors.city}</p>}
+                  </div>
+                </div>
+
+                {/* Submit Step 1 Button */}
+                <div className="pt-2">
+                  <button
+                    type="submit"
+                    className="w-full py-3.5 bg-[#B8860B] hover:bg-[#996F08] text-white font-extrabold text-xs uppercase tracking-wider rounded-xl shadow-md active:scale-98 transition-all flex items-center justify-center gap-2"
+                  >
+                    <span>{roleTab === 'Pemandu' ? 'Lanjut ke Verifikasi Akun Pemandu' : 'Lanjut ke Langkah 2'}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+
+              </form>
+
+              <div className="text-center pt-4 border-t border-slate-100 mt-4">
+                <p className="text-xs text-slate-500">
+                  Sudah punya akun?{' '}
+                  <button
+                    type="button"
+                    onClick={() => setActiveScreen('login')}
+                    className="font-bold text-[#0F172A] hover:text-[#B8860B] underline ml-1"
+                  >
+                    Masuk
+                  </button>
+                </p>
+              </div>
+
+            </div>
+          )}
+
+          {/* ─── STEP 2: INFORMASI WISATAWAN ─── */}
+          {step === 'step2' && (
+            <div className="flex flex-col flex-1">
+              
+              <div className="flex items-center justify-between gap-3 mb-5 pb-3 border-b border-slate-100">
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={() => setStep('step1')}
+                    className="p-1.5 rounded-xl border border-slate-200 text-slate-500 hover:text-[#0F172A] hover:bg-slate-100 transition-colors"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                  </button>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <div className="flex gap-1">
+                        <div className="w-6 h-1.5 rounded-full bg-[#B8860B]" />
+                        <div className="w-6 h-1.5 rounded-full bg-[#B8860B]" />
+                      </div>
+                      <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Langkah 2 dari 2</span>
+                    </div>
+                    <h2 className="text-lg sm:text-xl font-black text-[#0F172A] mt-0.5">
+                      Preferensi Wisatawan & Keamanan
+                    </h2>
+                  </div>
+                </div>
+              </div>
+
+              <form onSubmit={handleStep2Submit} className="space-y-5 flex-1">
+                
+                {/* Languages */}
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-2">
+                    Bahasa yang Dikuasai <span className="text-red-500">*</span>
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    {LANGUAGES.map((lang) => (
+                      <button
+                        key={lang}
+                        type="button"
+                        onClick={() => { toggleLang(lang); setErrors((p) => ({ ...p, langs: '' })); }}
+                        className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all ${
+                          selectedLangs.includes(lang)
+                            ? 'bg-[#0F172A] text-white border-[#0F172A] shadow-xs'
+                            : 'bg-white text-slate-600 border-slate-300 hover:border-[#B8860B]'
+                        }`}
+                      >
+                        {lang}
+                      </button>
+                    ))}
+                  </div>
+                  {errors.langs && <p className="text-[10px] text-red-500 mt-1">{errors.langs}</p>}
+                </div>
+
+                {/* Travel Preferences */}
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-2">
+                    Preferensi Wisata Pilihan <span className="text-red-500">*</span>
+                  </label>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    {TRAVEL_PREFS.map((pref) => {
+                      const icons: Record<string, string> = { Alam: '🌿', Budaya: '🏛️', Petualangan: '⛰️', Kuliner: '🍜' };
+                      return (
+                        <button
+                          key={pref}
+                          type="button"
+                          onClick={() => { togglePref(pref); setErrors((p) => ({ ...p, prefs: '' })); }}
+                          className={`p-3 rounded-xl text-xs font-bold border transition-all flex items-center justify-center gap-2 ${
+                            selectedPrefs.includes(pref)
+                              ? 'bg-[#0F172A] text-white border-[#0F172A] shadow-xs'
+                              : 'bg-white text-slate-600 border-slate-300 hover:border-[#B8860B]'
+                          }`}
+                        >
+                          <span>{icons[pref]}</span>
+                          <span>{pref}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {errors.prefs && <p className="text-[10px] text-red-500 mt-1">{errors.prefs}</p>}
+                </div>
+
+                {/* Emergency Contact */}
+                <div className="bg-amber-50/80 border border-amber-200 rounded-2xl p-4 sm:p-5 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Heart className="w-4 h-4 text-red-500" />
+                    <span className="text-xs font-extrabold text-[#0F172A] uppercase tracking-wide">
+                      Kontak Darurat (SOP Keamanan ZHS)
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
+                        Nama Kontak <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={emergencyName}
+                        onChange={(e) => { setEmergencyName(e.target.value); setErrors((p) => ({ ...p, emergencyName: '' })); }}
+                        placeholder="Nama keluarga / kerabat"
+                        className={inputCls('emergencyName')}
+                      />
+                      {errors.emergencyName && <p className="text-[10px] text-red-500 mt-0.5">{errors.emergencyName}</p>}
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
+                        Nomor HP Darurat <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="tel"
+                        value={emergencyPhone}
+                        onChange={(e) => { setEmergencyPhone(e.target.value); setErrors((p) => ({ ...p, emergencyPhone: '' })); }}
+                        placeholder="081234567890"
+                        className={inputCls('emergencyPhone')}
+                      />
+                      {errors.emergencyPhone && <p className="text-[10px] text-red-500 mt-0.5">{errors.emergencyPhone}</p>}
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full py-3.5 bg-[#B8860B] hover:bg-[#996F08] text-white font-extrabold text-xs uppercase tracking-wider rounded-xl shadow-md transition-all flex items-center justify-center gap-2 active:scale-98"
+                >
+                  <span>{submitting ? 'Memproses Pendaftaran…' : 'Daftar & Verifikasi OTP'}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </form>
+            </div>
+          )}
+
+          {/* ─── OTP VERIFICATION ─── */}
+          {step === 'otp' && (
+            <div className="flex flex-col justify-between flex-1 py-4 space-y-6">
+              <div className="text-center space-y-3">
+                <div className="w-16 h-16 border-2 border-[#B8860B]/40 rounded-2xl mx-auto flex items-center justify-center text-4xl bg-amber-50">
+                  📱
+                </div>
+                <h2 className="text-2xl font-black text-[#0F172A]">Verifikasi Kode OTP</h2>
+                <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                  Kode verifikasi 6 digit telah dikirimkan ke email{' '}
+                  <strong className="text-[#0F172A]">{email}</strong>
+                </p>
+
+                {/* 6 Digit OTP Boxes */}
+                <div className="flex justify-center gap-2 pt-4">
+                  {otp.map((digit, idx) => (
+                    <div
+                      key={idx}
+                      className={`w-11 h-13 rounded-xl border-2 flex items-center justify-center text-xl font-black transition-all ${
+                        digit ? 'border-[#B8860B] text-[#0F172A] bg-amber-50/50' : 'border-slate-300 text-transparent bg-white'
                       }`}
                     >
-                      <span>{icons[pref]}</span>
-                      <span>{pref}</span>
-                    </button>
-                  );
-                })}
-              </div>
-              {errors.prefs && <p className="text-[10px] text-red-500 mt-1">{errors.prefs}</p>}
-            </div>
-
-            {/* Kontak Darurat */}
-            <div className="bg-red-50 border border-red-200 rounded-2xl p-4 space-y-3">
-              <div className="flex items-center gap-2">
-                <Heart className="w-4 h-4 text-red-500" />
-                <span className="text-xs font-bold text-red-700 uppercase tracking-wide">Kontak Darurat</span>
-              </div>
-              <div>
-                <label className="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
-                  Nama <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={emergencyName}
-                  onChange={(e) => { setEmergencyName(e.target.value); setErrors((p) => ({ ...p, emergencyName: '' })); }}
-                  placeholder="Nama kontak darurat"
-                  className={inputCls('emergencyName')}
-                />
-                {errors.emergencyName && <p className="text-[10px] text-red-500 mt-0.5">{errors.emergencyName}</p>}
-              </div>
-              <div>
-                <label className="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
-                  Nomor HP <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="tel"
-                  value={emergencyPhone}
-                  onChange={(e) => { setEmergencyPhone(e.target.value); setErrors((p) => ({ ...p, emergencyPhone: '' })); }}
-                  placeholder="081234567890"
-                  className={inputCls('emergencyPhone')}
-                />
-                {errors.emergencyPhone && <p className="text-[10px] text-red-500 mt-0.5">{errors.emergencyPhone}</p>}
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              className="w-full py-3 bg-[#19324d] hover:bg-[#122438] text-white font-bold text-xs uppercase tracking-wider rounded-full shadow-md transition-all flex items-center justify-center gap-2"
-            >
-              <span>{submitting ? 'Memproses…' : 'Daftar & Verifikasi OTP'}</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </form>
-        </div>
-      )}
-
-      {/* ─── OTP ─── */}
-      {step === 'otp' && (
-        <div className="flex flex-col justify-between flex-1 py-4 space-y-6">
-          <div className="text-center space-y-3">
-            <div className="w-16 h-16 border-2 border-[#19324d]/30 rounded-2xl mx-auto flex items-center justify-center text-4xl bg-sky-50">
-              📱
-            </div>
-            <h2 className="text-xl font-bold text-[#19324d]">Verifikasi OTP</h2>
-            <p className="text-xs text-slate-500 max-w-xs mx-auto">
-              Kode OTP 6 digit telah dikirimkan ke email{' '}
-              <strong className="text-slate-700">{email}</strong>
-            </p>
-
-            {/* 6 Digit OTP Boxes */}
-            <div className="flex justify-center gap-2 pt-4">
-              {otp.map((digit, idx) => (
-                <div
-                  key={idx}
-                  className={`w-10 h-12 rounded-lg border-b-2 flex items-center justify-center text-xl font-bold transition-all ${
-                    digit ? 'border-[#19324d] text-[#19324d]' : 'border-slate-300 text-transparent'
-                  }`}
-                >
-                  {digit || '—'}
+                      {digit || '—'}
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
 
-            {/* Timer */}
-            <div className="pt-2">
-              <div className={`text-base font-bold ${secondsLeft < 60 ? 'text-red-500' : 'text-[#19324d]'}`}>
-                {formatTimer(secondsLeft)}
+                {/* Timer */}
+                <div className="pt-2">
+                  <div className={`text-base font-black ${secondsLeft < 60 ? 'text-red-500' : 'text-[#B8860B]'}`}>
+                    {formatTimer(secondsLeft)}
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-0.5">Batas waktu verifikasi kode</p>
+                  {otpError && <p className="text-xs text-red-500 mt-2 max-w-xs mx-auto font-semibold">{otpError}</p>}
+                  {secondsLeft === 0 && (
+                    <button
+                      type="button"
+                      onClick={() => { setSecondsLeft(300); void resendSignUpOtp(email.trim()); }}
+                      className="text-xs text-[#B8860B] font-bold underline mt-2"
+                    >
+                      Kirim Ulang Kode
+                    </button>
+                  )}
+                </div>
               </div>
-              <p className="text-[11px] text-slate-400 mt-0.5">Batas waktu verifikasi</p>
-              {otpError && <p className="text-xs text-red-500 mt-2 max-w-xs mx-auto">{otpError}</p>}
-              {secondsLeft === 0 && (
+
+              {/* Numpad */}
+              <div className="grid grid-cols-3 gap-y-3 gap-x-5 px-6 max-w-xs mx-auto w-full">
+                {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((num) => (
+                  <button
+                    key={num}
+                    type="button"
+                    onClick={() => handleKeypadPress(num)}
+                    className="h-12 text-xl font-bold text-[#0F172A] hover:bg-slate-100 rounded-xl transition-colors active:scale-95"
+                  >
+                    {num}
+                  </button>
+                ))}
+                <div />
                 <button
                   type="button"
-                  onClick={() => { setSecondsLeft(300); void resendSignUpOtp(email.trim()); }}
-                  className="text-xs text-[#19324d] font-bold underline mt-2"
+                  onClick={() => handleKeypadPress('0')}
+                  className="h-12 text-xl font-bold text-[#0F172A] hover:bg-slate-100 rounded-xl transition-colors active:scale-95"
                 >
-                  Kirim Ulang Kode
+                  0
                 </button>
-              )}
+                <button
+                  type="button"
+                  onClick={() => handleKeypadPress('backspace')}
+                  className="h-12 flex items-center justify-center text-[#0F172A] hover:bg-slate-100 rounded-xl transition-colors active:scale-95"
+                >
+                  <Delete className="w-5 h-5" />
+                </button>
+              </div>
             </div>
-          </div>
+          )}
 
-          {/* Numpad */}
-          <div className="grid grid-cols-3 gap-y-4 gap-x-6 px-6 max-w-xs mx-auto w-full">
-            {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((num) => (
-              <button
-                key={num}
-                type="button"
-                onClick={() => handleKeypadPress(num)}
-                className="h-14 text-2xl font-semibold text-slate-800 hover:bg-slate-200/60 rounded-2xl transition-colors active:scale-90"
-              >
-                {num}
-              </button>
-            ))}
-            <div />
-            <button
-              type="button"
-              onClick={() => handleKeypadPress('0')}
-              className="h-14 text-2xl font-semibold text-slate-800 hover:bg-slate-200/60 rounded-2xl transition-colors active:scale-90"
-            >
-              0
-            </button>
-            <button
-              type="button"
-              onClick={() => handleKeypadPress('backspace')}
-              className="h-14 flex items-center justify-center text-slate-800 hover:bg-slate-200/60 rounded-2xl transition-colors active:scale-90"
-            >
-              <Delete className="w-6 h-6" />
-            </button>
-          </div>
+          {/* ─── SUCCESS ─── */}
+          {step === 'success' && (
+            <div className="flex flex-col items-center justify-center flex-1 py-12 space-y-6 text-center">
+              <div className="relative">
+                <div className="w-24 h-24 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-600 border border-emerald-500/30">
+                  <ShieldCheck className="w-14 h-14" />
+                </div>
+                <div className="absolute -bottom-1 -right-1 w-8 h-8 bg-emerald-500 rounded-full flex items-center justify-center shadow-lg">
+                  <CheckCircle2 className="w-5 h-5 text-white" />
+                </div>
+              </div>
+
+              <div className="space-y-2 max-w-sm">
+                <h2 className="text-2xl font-black text-[#0F172A]">Pendaftaran Berhasil!</h2>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Akun Wisatawan Anda telah aktif. Selamat menjelajahi hidden spot nusantara bersama pemandu berlisensi resmi ZHS!
+                </p>
+              </div>
+
+              <div className="w-full max-w-sm space-y-3">
+                <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-950 font-bold">
+                  🎉 +100 Poin Selamat Datang Telah Masuk ke Akun Anda!
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void hydrateUser({ navigate: true })}
+                  className="w-full py-3.5 bg-[#B8860B] hover:bg-[#996F08] text-white font-extrabold text-xs uppercase tracking-wider rounded-xl shadow-lg flex items-center justify-center gap-2 transition-all active:scale-98"
+                >
+                  <span>Masuk ke Beranda ZHS</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
+
         </div>
-      )}
 
-      {/* ─── SUCCESS ─── */}
-      {step === 'success' && (
-        <div className="flex flex-col items-center justify-center flex-1 py-12 space-y-6 text-center">
-          <div className="relative">
-            <div className="w-24 h-24 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-600 border border-emerald-500/30">
-              <ShieldCheck className="w-14 h-14" />
-            </div>
-            <div className="absolute -bottom-1 -right-1 w-8 h-8 bg-emerald-500 rounded-full flex items-center justify-center shadow-lg">
-              <CheckCircle2 className="w-5 h-5 text-white" />
-            </div>
-          </div>
+      </div>
 
-          <div className="space-y-2 max-w-xs">
-            <h2 className="text-2xl font-extrabold text-[#19324d]">Pendaftaran Berhasil!</h2>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Akun Wisatawan Anda telah aktif. Selamat menjelajahi hidden spot nusantara bersama pemandu berlisensi ZHS!
-            </p>
-          </div>
-
-          <div className="w-full max-w-xs space-y-3">
-            <div className="p-3 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-900 font-semibold">
-              🎉 +100 Poin Selamat Datang Ditambahkan ke Akun Anda!
-            </div>
-            <button
-              type="button"
-              onClick={() => void hydrateUser({ navigate: true })}
-              className="w-full py-3.5 bg-[#19324d] hover:bg-[#122438] text-white font-bold text-xs uppercase tracking-wider rounded-full shadow-lg flex items-center justify-center gap-2 transition-all active:scale-98"
-            >
-              <span>Masuk ke Dashboard</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
-
-// Need Compass import
-function Compass(props: React.SVGProps<SVGSVGElement>) {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...props}>
-      <circle cx="12" cy="12" r="10" />
-      <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
-    </svg>
-  );
-}
