@@ -251,13 +251,15 @@ export const Navbar: React.FC = () => {
 
               {/* Profile Avatar & Name */}
               <div 
-                onClick={() => setActiveScreen(isGuide ? 'guide-dashboard' : 'profile')}
+                onClick={() => setActiveScreen('profile')}
                 className={`flex items-center gap-2 cursor-pointer p-1.5 rounded-full transition-all border ${
-                  darkMode 
-                    ? 'hover:bg-slate-800 border-slate-700 bg-slate-800/50' 
-                    : 'hover:bg-slate-100 border-slate-200 bg-white'
+                  activeScreen === 'profile'
+                    ? 'border-[#B8860B] ring-2 ring-[#B8860B]/30 bg-amber-500/10'
+                    : darkMode 
+                      ? 'hover:bg-slate-800 border-slate-700 bg-slate-800/50' 
+                      : 'hover:bg-slate-100 border-slate-200 bg-white'
                 }`}
-                title={isGuide ? 'Buka Dashboard Pemandu' : 'Buka Profil'}
+                title="Buka Pengaturan Profil"
               >
                 <img
                   src={currentUser?.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80'}

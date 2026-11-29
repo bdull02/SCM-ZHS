@@ -109,11 +109,15 @@ export const GuideDashboard: React.FC = () => {
             
             {/* Guide Info */}
             <div className="flex items-center gap-4">
-              <div className="relative">
+              <div 
+                onClick={() => setActiveScreen('profile')}
+                className="relative cursor-pointer group"
+                title="Buka Pengaturan Profil Pemandu"
+              >
                 <img
                   src={currentUser?.avatar || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80'}
                   alt="Guide Avatar"
-                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl object-cover border-2 border-amber-400 shadow-sm"
+                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl object-cover border-2 border-amber-400 group-hover:border-[#B8860B] shadow-sm transition-all group-hover:scale-105"
                 />
                 <span className="w-4 h-4 rounded-full bg-emerald-500 border-2 border-white absolute bottom-0 right-0" />
               </div>
@@ -130,9 +134,18 @@ export const GuideDashboard: React.FC = () => {
                   </span>
                 </div>
 
-                <h1 className="text-xl sm:text-2xl font-black text-[#19324d]">
-                  {currentUser?.name}
-                </h1>
+                <div className="flex items-center gap-2">
+                  <h1 className="text-xl sm:text-2xl font-black text-[#19324d]">
+                    {currentUser?.name}
+                  </h1>
+                  <button
+                    type="button"
+                    onClick={() => setActiveScreen('profile')}
+                    className="px-2.5 py-1 text-[11px] font-bold text-[#B8860B] hover:text-white bg-amber-50 hover:bg-[#B8860B] border border-amber-300 rounded-xl transition-all shadow-2xs cursor-pointer"
+                  >
+                    Edit Profil
+                  </button>
+                </div>
 
                 <p className="text-xs text-slate-500 flex items-center gap-3">
                   <span className="flex items-center gap-1 text-amber-500 font-bold">

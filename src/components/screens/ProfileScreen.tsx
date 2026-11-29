@@ -21,7 +21,7 @@ export const ProfileScreen: React.FC = () => {
 
   const [isEditing, setIsEditing] = useState(false);
   const [langModalOpen, setLangModalOpen] = useState(false);
-  const [isGuideMode, setIsGuideMode] = useState(false);
+  const isGuide = currentUser?.role === 'pemandu';
 
   // Edit profile form state
   const [name, setName] = useState(currentUser?.name || '');
@@ -111,15 +111,15 @@ export const ProfileScreen: React.FC = () => {
         {/* Top Navigation Bar: Tombol Kembali di Pojok Kiri Atas */}
         <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#0F172A]/10">
           <button
-            onClick={() => isEditing ? setIsEditing(false) : setActiveScreen('home')}
-            className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 hover:border-[#B8860B]/40 bg-white text-xs font-bold text-[#0F172A] hover:text-[#B8860B] shadow-2xs transition-all shrink-0"
+            onClick={() => isEditing ? setIsEditing(false) : setActiveScreen(isGuide ? 'guide-dashboard' : 'home')}
+            className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-[#B8860B]/40 bg-white dark:bg-slate-800 text-xs font-bold text-[#0F172A] dark:text-white hover:text-[#B8860B] shadow-2xs transition-all shrink-0 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5 text-[#B8860B]" />
-            <span>{isEditing ? 'Batal' : 'Kembali'}<span className="hidden sm:inline">{isEditing ? '' : ' ke Beranda'}</span></span>
+            <span>{isEditing ? 'Batal' : 'Kembali'}<span className="hidden sm:inline">{isEditing ? '' : (isGuide ? ' ke Dashboard' : ' ke Beranda')}</span></span>
           </button>
 
           <h1 className="text-sm sm:text-lg font-black text-[#0F172A] dark:text-white truncate text-center">
-            {isEditing ? 'Edit Profil' : 'Profil Pengguna'}
+            {isEditing ? 'Edit Profil' : (isGuide ? 'Pengaturan Profil Pemandu' : 'Profil Pengguna')}
           </h1>
 
           <div className="w-10 sm:w-20 shrink-0" />
@@ -350,27 +350,33 @@ export const ProfileScreen: React.FC = () => {
                 </button>
               </div>
 
-              {/* Points Card */}
+              {/* Points / Guide Status Card */}
               <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 space-y-3 shadow-sm">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Star className="w-5 h-5 text-[#B8860B] fill-[#B8860B]" />
                     <span className="text-xl font-black text-[#0F172A] dark:text-white">
-                      {currentUser?.points.toLocaleString('id-ID')} Poin
+                      {isGuide ? 'Mitra Terverifikasi' : `${currentUser?.points.toLocaleString('id-ID')} Poin`}
                     </span>
                   </div>
-                  <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">
-                    Tier Aktif
+                  <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-300">
+                    {isGuide ? 'BNSP Lisensi' : 'Tier Aktif'}
                   </span>
                 </div>
 
                 <div className="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                  <div className="w-3/5 h-full bg-gradient-to-r from-[#B8860B] to-amber-400 rounded-full" />
+                  <div className="w-full h-full bg-gradient-to-r from-[#B8860B] to-amber-400 rounded-full" />
                 </div>
 
                 <div className="flex items-center justify-between text-xs text-slate-500 font-semibold pt-1">
-                  <span>{currentUser?.level || 'Explorer Nusantara'}</span>
-                  <span className="text-[11px] text-[#B8860B] font-bold">Tukar Voucher →</span>
+                  <span>{isGuide ? 'Pemandu Cagar Budaya & Wisata' : (currentUser?.level || 'Explorer Nusantara')}</span>
+                  {isGuide ? (
+                    <button onClick={() => setActiveScreen('guide-dashboard')} className="text-[11px] text-[#B8860B] font-bold hover:underline">
+                      Ke Dashboard →
+                    </button>
+                  ) : (
+                    <span className="text-[11px] text-[#B8860B] font-bold">Tukar Voucher →</span>
+                  )}
                 </div>
               </div>
 
@@ -379,50 +385,88 @@ export const ProfileScreen: React.FC = () => {
             {/* Right Card: Aktivitas, Pengaturan & Fitur */}
             <div className="lg:col-span-7 space-y-5">
               
-              {/* Aktivitas Saya */}
+              {/* Aktivitas Pemandu / Wisatawan */}
               <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-sm space-y-2">
                 <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-2 block">
-                  AKTIVITAS SAYA
+                  {isGuide ? 'MENU & OPERASIONAL PEMANDU' : 'AKTIVITAS SAYA'}
                 </span>
 
-                <button
-                  onClick={() => setActiveScreen('booking-detail')}
-                  className="w-full p-3 rounded-2xl flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors group"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-300 group-hover:text-[#B8860B]">
-                      <Clock className="w-4 h-4" />
-                    </div>
-                    <span className="text-xs font-bold text-[#0F172A] dark:text-white">Riwayat Booking Tur</span>
-                  </div>
-                  <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
-                </button>
+                {isGuide ? (
+                  <>
+                    <button
+                      onClick={() => setActiveScreen('guide-dashboard')}
+                      className="w-full p-3 rounded-2xl flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors group text-left"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-300 group-hover:text-[#B8860B]">
+                          <Clock className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <span className="text-xs font-bold text-[#0F172A] dark:text-white block">Dashboard Operasional & Booking</span>
+                          <span className="text-[10px] text-slate-400">Kelola reservasi masuk dan pencairan dana escrow</span>
+                        </div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                    </button>
 
-                <button
-                  onClick={() => setActiveScreen('live-tour')}
-                  className="w-full p-3 rounded-2xl flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors group"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-300 group-hover:text-[#B8860B]">
-                      <Ticket className="w-4 h-4" />
-                    </div>
-                    <span className="text-xs font-bold text-[#0F172A] dark:text-white">E-Tiket & Jadwal Aktif</span>
-                  </div>
-                  <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
-                </button>
+                    <button
+                      onClick={() => setActiveScreen('direct-chat')}
+                      className="w-full p-3 rounded-2xl flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors group text-left"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-300 group-hover:text-[#B8860B]">
+                          <Ticket className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <span className="text-xs font-bold text-[#0F172A] dark:text-white block">Chat Wisatawan</span>
+                          <span className="text-[10px] text-slate-400">Komunikasi langsung dengan tamu tur Anda</span>
+                        </div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      onClick={() => setActiveScreen('booking-detail')}
+                      className="w-full p-3 rounded-2xl flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors group"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-300 group-hover:text-[#B8860B]">
+                          <Clock className="w-4 h-4" />
+                        </div>
+                        <span className="text-xs font-bold text-[#0F172A] dark:text-white">Riwayat Booking Tur</span>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
+                    </button>
 
-                <button
-                  onClick={() => setActiveScreen('voucher')}
-                  className="w-full p-3 rounded-2xl flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors group"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-300 group-hover:text-[#B8860B]">
-                      <Gift className="w-4 h-4" />
-                    </div>
-                    <span className="text-xs font-bold text-[#0F172A] dark:text-white">Voucher & Rewards Promo</span>
-                  </div>
-                  <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
-                </button>
+                    <button
+                      onClick={() => setActiveScreen('live-tour')}
+                      className="w-full p-3 rounded-2xl flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors group"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-300 group-hover:text-[#B8860B]">
+                          <Ticket className="w-4 h-4" />
+                        </div>
+                        <span className="text-xs font-bold text-[#0F172A] dark:text-white">E-Tiket & Jadwal Aktif</span>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
+                    </button>
+
+                    <button
+                      onClick={() => setActiveScreen('voucher')}
+                      className="w-full p-3 rounded-2xl flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors group"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-300 group-hover:text-[#B8860B]">
+                          <Gift className="w-4 h-4" />
+                        </div>
+                        <span className="text-xs font-bold text-[#0F172A] dark:text-white">Voucher & Rewards Promo</span>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
+                    </button>
+                  </>
+                )}
               </div>
 
               {/* Pengaturan & Aksesibilitas */}
@@ -500,12 +544,16 @@ export const ProfileScreen: React.FC = () => {
 
                 <div className="p-3 bg-amber-50/70 dark:bg-slate-800/50 rounded-2xl border border-amber-200/80 dark:border-slate-700 flex items-center justify-between">
                   <div>
-                    <strong className="text-xs font-bold block text-[#0F172A] dark:text-white">Portal Mitra Pemandu ZHS</strong>
-                    <span className="text-[11px] text-slate-500">Buka panel operasional dan kelola tur</span>
+                    <strong className="text-xs font-bold block text-[#0F172A] dark:text-white">
+                      {isGuide ? 'Dashboard Operasional Pemandu' : 'Portal Mitra Pemandu ZHS'}
+                    </strong>
+                    <span className="text-[11px] text-slate-500">
+                      {isGuide ? 'Kembali ke operasional dan monitor tamu' : 'Buka panel operasional dan kelola tur'}
+                    </span>
                   </div>
                   <button
                     onClick={() => setActiveScreen('guide-dashboard')}
-                    className="px-3 py-1.5 bg-[#B8860B] hover:bg-[#996F08] text-white text-[11px] font-bold rounded-xl transition-all shadow-2xs"
+                    className="px-3 py-1.5 bg-[#B8860B] hover:bg-[#996F08] text-white text-[11px] font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
                   >
                     Buka Dashboard
                   </button>
