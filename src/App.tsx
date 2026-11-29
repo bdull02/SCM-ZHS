@@ -49,6 +49,19 @@ export function App() {
     void initApp();
   }, [initApp]);
 
+  // Sinkronkan class "dark" ke dokumen HTML global saat darkMode berubah
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      if (darkMode) {
+        document.documentElement.classList.add('dark');
+        document.body.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+        document.body.classList.remove('dark');
+      }
+    }
+  }, [darkMode]);
+
   if (!catalogReady) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#f8fafc] text-[#19324d] text-sm font-semibold">

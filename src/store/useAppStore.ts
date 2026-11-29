@@ -435,7 +435,18 @@ export const useAppStore = create<AppState>((set, get) => ({
   ],
 
   setActiveScreen: (screen) => set({ activeScreen: screen }),
-  setDarkMode: (val) => set({ darkMode: val }),
+  setDarkMode: (val) => {
+    if (typeof document !== 'undefined') {
+      if (val) {
+        document.documentElement.classList.add('dark');
+        document.body.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+        document.body.classList.remove('dark');
+      }
+    }
+    set({ darkMode: val });
+  },
   setSelectedLanguage: (lang) => set({ selectedLanguage: lang }),
   
   openDestination: (slug) => {

@@ -15,6 +15,14 @@
     --status-info: #0369A1;
   }
 
+  .dark {
+    --tertiary-ivory: #0F172A;
+    --surface-default: #1E293B;
+    --surface-subtle: #0B1120;
+    --primary-navy: #F8FAFC;
+    --primary-navy-light: #E2E8F0;
+  }
+
   * {
     box-sizing: border-box;
     -webkit-tap-highlight-color: transparent;
@@ -27,11 +35,59 @@
     margin: 0;
     padding: 0;
     overflow-x: hidden;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  body.dark,
+  .dark body,
+  html.dark body {
+    background-color: #0B1120 !important;
+    color: #F8FAFC !important;
   }
 
   h1, h2, h3, h4, h5, h6 {
     font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
-    color: #0F172A;
+    color: inherit;
+  }
+
+  /* Universal dark mode overrides for background elements */
+  .dark .bg-\[\#FFFFF0\],
+  .dark .bg-\[\#f8fafc\],
+  .dark .bg-slate-50 {
+    background-color: #0F172A !important;
+    color: #F8FAFC !important;
+  }
+
+  .dark .bg-white {
+    background-color: #1E293B !important;
+    color: #F8FAFC !important;
+  }
+
+  .dark .text-\[\#0F172A\],
+  .dark .text-\[\#19324d\],
+  .dark .text-slate-800,
+  .dark .text-slate-900 {
+    color: #F8FAFC !important;
+  }
+
+  .dark .text-slate-600,
+  .dark .text-slate-500 {
+    color: #94A3B8 !important;
+  }
+
+  .dark .border-slate-200,
+  .dark .border-slate-100,
+  .dark .border-slate-300,
+  .dark .border-\[\#0F172A\]\/10 {
+    border-color: #334155 !important;
+  }
+
+  .dark .shadow-sm,
+  .dark .shadow-md,
+  .dark .shadow-lg,
+  .dark .shadow-xl,
+  .dark .shadow-2xl {
+    box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.5) !important;
   }
 }
 
