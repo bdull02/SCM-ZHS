@@ -49,16 +49,17 @@ export const DetailTourScreen: React.FC = () => {
     <div className="min-h-screen bg-[#FFFFF0] text-[#0F172A]" style={{ paddingBottom: '140px' }}>
       <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
 
-        <div className="flex items-center justify-between pb-2 border-b border-[#0F172A]/10">
+        {/* Top bar with back button in the top left */}
+        <div className="flex items-center justify-between pb-3 border-b border-[#0F172A]/10">
           <button
             onClick={() => setActiveScreen('home')}
-            className="flex items-center gap-2 text-xs sm:text-sm font-bold text-[#0F172A] hover:text-[#B8860B] transition-colors"
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 hover:border-[#B8860B]/40 bg-white text-xs font-bold text-[#0F172A] hover:text-[#B8860B] shadow-2xs transition-all"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-3.5 h-3.5 text-[#B8860B]" />
             <span>Kembali ke Beranda</span>
           </button>
           <h1 className="text-base sm:text-lg font-black text-[#0F172A]">Detail Paket Wisata</h1>
-          <button onClick={() => void handleShare()} className="p-1.5 rounded-full hover:bg-black/5 text-[#0F172A]" title="Bagikan">
+          <button onClick={() => void handleShare()} className="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-[#0F172A] shadow-2xs transition-colors" title="Bagikan">
             <Share2 className="w-4 h-4" />
           </button>
         </div>

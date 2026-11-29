@@ -144,22 +144,22 @@ export const VoucherScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-800 pb-24">
-      <div className="max-w-2xl mx-auto px-4 sm:px-6 pt-6 space-y-5">
+    <div className="min-h-screen bg-[#FFFFF0] text-[#0F172A] pb-24">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-6 space-y-5">
 
-        {/* Page Header */}
-        <div className="flex items-center justify-between pb-2 border-b border-slate-200">
+        {/* Top Back Navigation Bar */}
+        <div className="flex items-center justify-between pb-3 border-b border-[#0F172A]/10">
           <button
             onClick={() => setActiveScreen('home')}
-            className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#19324d] hover:underline"
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 hover:border-[#B8860B]/40 bg-white text-xs font-bold text-[#0F172A] hover:text-[#B8860B] shadow-2xs transition-all"
           >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Kembali</span>
+            <ArrowLeft className="w-3.5 h-3.5 text-[#B8860B]" />
+            <span>Kembali ke Beranda</span>
           </button>
-          <h1 className="text-base sm:text-lg font-black text-[#19324d]">
+          <h1 className="text-base sm:text-lg font-black text-[#0F172A]">
             Voucher &amp; Hadiah
           </h1>
-          <div className="w-16" />
+          <div className="w-20 hidden sm:block" />
         </div>
 
         {/* SUCCESS REDEMPTION VIEW */}

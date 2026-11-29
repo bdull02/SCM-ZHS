@@ -153,27 +153,27 @@ export const BookingConfirmScreen: React.FC = () => {
     : FOOD_ADDON_ITEMS.filter(f => f.category === foodCategoryTab);
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-800 pb-28">
+    <div className="min-h-screen bg-[#FFFFF0] text-[#0F172A] pb-28">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
         
-        {/* HEADER BAR */}
-        <div className="flex items-center justify-between pb-2 border-b border-slate-200">
+        {/* Top Back Navigation Bar */}
+        <div className="flex items-center justify-between pb-3 border-b border-[#0F172A]/10">
           <button
             onClick={() => {
               useAppStore.setState({ selectedDestinationId: activeBooking.destinationId ?? null });
               setActiveScreen('detail-tour');
             }}
-            className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#19324d] hover:underline"
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 hover:border-[#B8860B]/40 bg-white text-xs font-bold text-[#0F172A] hover:text-[#B8860B] shadow-2xs transition-all"
           >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Kembali</span>
+            <ArrowLeft className="w-3.5 h-3.5 text-[#B8860B]" />
+            <span>Kembali ke Detail Tour</span>
           </button>
 
-          <h1 className="text-base sm:text-lg font-black text-[#19324d]">
+          <h1 className="text-base sm:text-lg font-black text-[#0F172A]">
             Konfirmasi & Rincian Reservasi
           </h1>
 
-          <div className="w-8" />
+          <div className="w-20 hidden sm:block" />
         </div>
         
         {/* DESKTOP STEPPER HEADER (exact as Figma Page 59 & 60) */}
