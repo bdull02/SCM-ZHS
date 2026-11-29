@@ -15,7 +15,8 @@ export const Navbar: React.FC = () => {
     setActiveScreen, 
     toggleAiDrawer, 
     logout,
-    notifications
+    notifications,
+    darkMode
   } = useAppStore();
   const unreadCount = notifications.filter((n) => !n.isRead).length;
 
@@ -32,12 +33,12 @@ export const Navbar: React.FC = () => {
     }
   };
 
-  const handleDownloadGuideBook = () => {
-    alert('Mengunduh Buku Panduan Resmi Mitra Pemandu ZHS (Format PDF). Silakan pelajari SOP pendampingan, standar etika cagar budaya, dan alur escrow.');
-  };
-
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#0F172A]/10 px-4 md:px-8 py-3 transition-all shadow-xs selection:bg-[#B8860B] selection:text-white">
+    <header className={`sticky top-0 z-40 transition-all shadow-xs selection:bg-[#B8860B] selection:text-white border-b px-4 md:px-8 py-3 ${
+      darkMode 
+        ? 'bg-[#0F172A]/95 text-white border-slate-800 backdrop-blur-md' 
+        : 'bg-white/95 text-[#0F172A] border-[#0F172A]/10 backdrop-blur-md'
+    }`}>
       <div className="max-w-7xl mx-auto flex items-center justify-between">
         
         {/* Brand Logo & Name */}
@@ -48,19 +49,29 @@ export const Navbar: React.FC = () => {
           <LogoZH size={38} withContainer={true} />
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[#0F172A] font-black text-base tracking-tight group-hover:text-[#B8860B] transition-colors">
+              <span className={`font-black text-base tracking-tight transition-colors group-hover:text-[#B8860B] ${
+                darkMode ? 'text-white' : 'text-[#0F172A]'
+              }`}>
                 Zamzam Hidden Spot
               </span>
               {isGuide ? (
-                <span className="hidden sm:inline-block text-[10px] bg-amber-50 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-full font-bold">
+                <span className="hidden sm:inline-block text-[10px] bg-amber-500/20 text-amber-400 border border-amber-500/40 px-2 py-0.5 rounded-full font-bold">
                   Portal Pemandu BNSP
                 </span>
               ) : currentUser ? (
-                <span className="hidden sm:inline-block text-[10px] bg-[#FFFFF0] text-[#B8860B] border border-[#B8860B]/30 px-2 py-0.5 rounded-full font-bold">
+                <span className={`hidden sm:inline-block text-[10px] border px-2 py-0.5 rounded-full font-bold ${
+                  darkMode 
+                    ? 'bg-[#B8860B]/20 text-[#B8860B] border-[#B8860B]/40' 
+                    : 'bg-[#FFFFF0] text-[#B8860B] border-[#B8860B]/30'
+                }`}>
                   Wisatawan
                 </span>
               ) : (
-                <span className="hidden sm:inline-block text-[10px] bg-slate-100 text-slate-700 border border-slate-200 px-2 py-0.5 rounded-full font-bold">
+                <span className={`hidden sm:inline-block text-[10px] border px-2 py-0.5 rounded-full font-bold ${
+                  darkMode 
+                    ? 'bg-slate-800 text-slate-300 border-slate-700' 
+                    : 'bg-slate-100 text-slate-700 border-slate-200'
+                }`}>
                   Platform Wisata & Escrow
                 </span>
               )}
@@ -74,32 +85,26 @@ export const Navbar: React.FC = () => {
         {/* Desktop Navigation Links */}
         <nav className="hidden md:flex items-center gap-2">
           {isGuest ? (
-            /* ============================================================ */
-            /* 1. KONDISI BELUM LOGIN (GUEST):                              */
-            /* HANYA: Jelajahi Wisata                                       */
-            /* ============================================================ */
+            /* 1. KONDISI BELUM LOGIN (GUEST) */
             <button
               onClick={() => setActiveScreen('explore')}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
                 activeScreen === 'explore'
-                  ? 'text-white bg-[#0F172A] shadow-xs'
-                  : 'text-slate-700 hover:text-[#0F172A] hover:bg-slate-100'
+                  ? darkMode ? 'text-white bg-slate-800 shadow-xs' : 'text-white bg-[#0F172A] shadow-xs'
+                  : darkMode ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-slate-700 hover:text-[#0F172A] hover:bg-slate-100'
               }`}
             >
               Jelajahi Wisata
             </button>
           ) : isGuide ? (
-            /* ============================================================ */
-            /* 2. KONDISI PEMANDU (SUDAH LOGIN):                            */
-            /* Dashboard Operasional, Chat Wisatawan, Guide Book PDF        */
-            /* ============================================================ */
+            /* 2. KONDISI PEMANDU (SUDAH LOGIN) */
             <>
               <button
                 onClick={() => setActiveScreen('guide-dashboard')}
                 className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
                   activeScreen === 'guide-dashboard'
-                    ? 'text-white bg-[#0F172A] shadow-xs'
-                    : 'text-slate-700 hover:text-[#0F172A] hover:bg-slate-100'
+                    ? darkMode ? 'text-white bg-slate-800 shadow-xs' : 'text-white bg-[#0F172A] shadow-xs'
+                    : darkMode ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-slate-700 hover:text-[#0F172A] hover:bg-slate-100'
                 }`}
               >
                 <LayoutDashboard className="w-3.5 h-3.5 text-[#B8860B]" />
@@ -110,35 +115,23 @@ export const Navbar: React.FC = () => {
                 onClick={() => setActiveScreen('direct-chat')}
                 className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
                   activeScreen === 'direct-chat'
-                    ? 'text-white bg-[#0F172A] shadow-xs'
-                    : 'text-slate-700 hover:text-[#0F172A] hover:bg-slate-100'
+                    ? darkMode ? 'text-white bg-slate-800 shadow-xs' : 'text-white bg-[#0F172A] shadow-xs'
+                    : darkMode ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-slate-700 hover:text-[#0F172A] hover:bg-slate-100'
                 }`}
               >
-                <MessageSquare className="w-3.5 h-3.5" />
+                <MessageSquare className="w-3.5 h-3.5 text-[#B8860B]" />
                 <span>Chat Wisatawan</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleDownloadGuideBook}
-                className="text-xs font-bold text-[#0F172A] hover:text-[#B8860B] px-3.5 py-2 rounded-xl border border-slate-200 hover:border-[#B8860B]/40 bg-white transition-all flex items-center gap-1.5"
-              >
-                <Download className="w-3.5 h-3.5 text-[#B8860B]" />
-                <span>Guide Book</span>
               </button>
             </>
           ) : (
-            /* ============================================================ */
-            /* 3. KONDISI WISATAWAN (SUDAH LOGIN):                          */
-            /* Beranda (ke 'home'), Jelajahi, Riwayat Booking, Voucher      */
-            /* ============================================================ */
+            /* 3. KONDISI WISATAWAN (SUDAH LOGIN) */
             <>
               <button
                 onClick={() => setActiveScreen('home')}
                 className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
                   activeScreen === 'home'
-                    ? 'text-white bg-[#0F172A] shadow-xs'
-                    : 'text-slate-700 hover:text-[#0F172A] hover:bg-slate-100'
+                    ? darkMode ? 'text-white bg-slate-800 shadow-xs' : 'text-white bg-[#0F172A] shadow-xs'
+                    : darkMode ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-slate-700 hover:text-[#0F172A] hover:bg-slate-100'
                 }`}
               >
                 Beranda
@@ -148,8 +141,8 @@ export const Navbar: React.FC = () => {
                 onClick={() => setActiveScreen('explore')}
                 className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
                   activeScreen === 'explore'
-                    ? 'text-white bg-[#0F172A] shadow-xs'
-                    : 'text-slate-700 hover:text-[#0F172A] hover:bg-slate-100'
+                    ? darkMode ? 'text-white bg-slate-800 shadow-xs' : 'text-white bg-[#0F172A] shadow-xs'
+                    : darkMode ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-slate-700 hover:text-[#0F172A] hover:bg-slate-100'
                 }`}
               >
                 Jelajahi Wisata
@@ -159,8 +152,8 @@ export const Navbar: React.FC = () => {
                 onClick={() => setActiveScreen('booking-detail')}
                 className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
                   activeScreen === 'booking-detail'
-                    ? 'text-white bg-[#0F172A] shadow-xs'
-                    : 'text-slate-700 hover:text-[#0F172A] hover:bg-slate-100'
+                    ? darkMode ? 'text-white bg-slate-800 shadow-xs' : 'text-white bg-[#0F172A] shadow-xs'
+                    : darkMode ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-slate-700 hover:text-[#0F172A] hover:bg-slate-100'
                 }`}
               >
                 Riwayat Booking
@@ -170,8 +163,8 @@ export const Navbar: React.FC = () => {
                 onClick={() => setActiveScreen('voucher')}
                 className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
                   activeScreen === 'voucher'
-                    ? 'text-white bg-[#0F172A] shadow-xs'
-                    : 'text-slate-700 hover:text-[#0F172A] hover:bg-slate-100'
+                    ? darkMode ? 'text-white bg-slate-800 shadow-xs' : 'text-white bg-[#0F172A] shadow-xs'
+                    : darkMode ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-slate-700 hover:text-[#0F172A] hover:bg-slate-100'
                 }`}
               >
                 Voucher Promo
@@ -183,11 +176,15 @@ export const Navbar: React.FC = () => {
         {/* Right Section */}
         <div className="flex items-center gap-3">
           
-          {/* AI Trigger (Hanya tampil untuk user / penelusur) */}
+          {/* AI Trigger */}
           <button
             id="nav-ai-btn"
             onClick={() => toggleAiDrawer()}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100 transition-all text-xs font-bold shadow-2xs"
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold shadow-2xs transition-all ${
+              darkMode 
+                ? 'bg-amber-950/40 text-amber-300 border-amber-800/60 hover:bg-amber-900/40' 
+                : 'bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100'
+            }`}
           >
             <MessageSquareText className="w-4 h-4 text-[#B8860B]" />
             <span className="hidden sm:inline">Tanya AI</span>
@@ -198,7 +195,11 @@ export const Navbar: React.FC = () => {
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setActiveScreen('register')}
-                className="text-xs font-bold text-[#0F172A] px-4 py-2 rounded-full border border-slate-300 hover:bg-slate-100 transition-colors hidden sm:block"
+                className={`text-xs font-bold px-4 py-2 rounded-full border transition-colors hidden sm:block ${
+                  darkMode 
+                    ? 'text-slate-200 border-slate-700 hover:bg-slate-800' 
+                    : 'text-[#0F172A] border-slate-300 hover:bg-slate-100'
+                }`}
               >
                 Daftar
               </button>
@@ -206,7 +207,11 @@ export const Navbar: React.FC = () => {
               <button
                 id="btn-guide-register-nav"
                 onClick={() => setActiveScreen('guide-register')}
-                className="text-xs font-bold text-[#B8860B] px-4 py-2 rounded-full border border-[#B8860B]/40 bg-[#FFFFF0] hover:bg-[#B8860B]/10 transition-colors hidden sm:block"
+                className={`text-xs font-bold px-4 py-2 rounded-full border transition-colors hidden sm:block ${
+                  darkMode 
+                    ? 'text-[#B8860B] border-[#B8860B]/40 bg-[#B8860B]/10 hover:bg-[#B8860B]/20' 
+                    : 'text-[#B8860B] border-[#B8860B]/40 bg-[#FFFFF0] hover:bg-[#B8860B]/10'
+                }`}
               >
                 Jadi Pemandu
               </button>
@@ -214,7 +219,11 @@ export const Navbar: React.FC = () => {
               <button
                 id="btn-nav-login-right"
                 onClick={() => setActiveScreen('login')}
-                className="text-xs font-bold text-white px-5 py-2 rounded-full bg-[#0F172A] hover:bg-[#1E293B] shadow-sm transition-transform active:scale-95 flex items-center gap-1.5"
+                className={`text-xs font-bold px-5 py-2 rounded-full shadow-sm transition-transform active:scale-95 flex items-center gap-1.5 ${
+                  darkMode 
+                    ? 'bg-[#B8860B] hover:bg-[#996F08] text-white' 
+                    : 'bg-[#0F172A] hover:bg-[#1E293B] text-white'
+                }`}
               >
                 <LogIn className="w-3.5 h-3.5" />
                 <span>Masuk / Login</span>
@@ -226,7 +235,9 @@ export const Navbar: React.FC = () => {
               {/* Notifikasi Bell */}
               <button
                 onClick={() => setActiveScreen('notifications')}
-                className="p-2 rounded-full hover:bg-slate-100 text-[#0F172A] relative transition-colors"
+                className={`p-2 rounded-full relative transition-colors ${
+                  darkMode ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-slate-100 text-[#0F172A]'
+                }`}
                 title="Notifikasi"
               >
                 <Bell className="w-5 h-5" />
@@ -240,7 +251,11 @@ export const Navbar: React.FC = () => {
               {/* Profile Avatar & Name */}
               <div 
                 onClick={() => setActiveScreen(isGuide ? 'guide-dashboard' : 'profile')}
-                className="flex items-center gap-2 cursor-pointer p-1.5 rounded-full hover:bg-slate-100 transition-all border border-slate-200"
+                className={`flex items-center gap-2 cursor-pointer p-1.5 rounded-full transition-all border ${
+                  darkMode 
+                    ? 'hover:bg-slate-800 border-slate-700 bg-slate-800/50' 
+                    : 'hover:bg-slate-100 border-slate-200 bg-white'
+                }`}
                 title={isGuide ? 'Buka Dashboard Pemandu' : 'Buka Profil'}
               >
                 <img
@@ -250,7 +265,9 @@ export const Navbar: React.FC = () => {
                     isGuide ? 'border-amber-400' : 'border-[#B8860B]'
                   }`}
                 />
-                <span className="hidden lg:inline text-xs font-extrabold text-[#0F172A] pr-1">
+                <span className={`hidden lg:inline text-xs font-extrabold pr-1 ${
+                  darkMode ? 'text-white' : 'text-[#0F172A]'
+                }`}>
                   {currentUser?.name?.split(' ')[0]}
                 </span>
               </div>
@@ -258,7 +275,7 @@ export const Navbar: React.FC = () => {
               {/* Logout Button */}
               <button
                 onClick={logout}
-                className="p-2 text-slate-400 hover:text-red-600 rounded-xl hover:bg-red-50 transition-colors"
+                className="p-2 text-slate-400 hover:text-red-400 rounded-xl hover:bg-red-500/10 transition-colors"
                 title="Keluar dari akun"
               >
                 <LogOut className="w-4 h-4" />
@@ -274,18 +291,21 @@ export const Navbar: React.FC = () => {
 };
 
 export const BottomNav: React.FC = () => {
-  const { currentUser, activeScreen, setActiveScreen } = useAppStore();
+  const { currentUser, activeScreen, setActiveScreen, darkMode } = useAppStore();
   const isGuide = currentUser?.role === 'pemandu';
   const isGuest = !currentUser;
 
-  // Di mobile bottom bar, jika guest, tampilkan tombol login/masuk dan jelajahi
+  const navBg = darkMode 
+    ? 'bg-[#0F172A]/95 text-white border-slate-800 backdrop-blur-md' 
+    : 'bg-white/95 text-slate-800 border-slate-200 backdrop-blur-md';
+
   if (isGuest) {
     return (
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-6 py-2.5 flex items-center justify-around shadow-lg">
+      <nav className={`md:hidden fixed bottom-0 left-0 right-0 z-40 px-6 py-2.5 flex items-center justify-around border-t shadow-lg ${navBg}`}>
         <button
           onClick={() => setActiveScreen('welcome')}
           className={`flex flex-col items-center gap-1 text-[10px] font-bold ${
-            activeScreen === 'welcome' ? 'text-[#B8860B]' : 'text-slate-500'
+            activeScreen === 'welcome' ? 'text-[#B8860B]' : darkMode ? 'text-slate-400' : 'text-slate-500'
           }`}
         >
           <Home className="w-5 h-5" />
@@ -295,7 +315,7 @@ export const BottomNav: React.FC = () => {
         <button
           onClick={() => setActiveScreen('explore')}
           className={`flex flex-col items-center gap-1 text-[10px] font-bold ${
-            activeScreen === 'explore' ? 'text-[#B8860B]' : 'text-slate-500'
+            activeScreen === 'explore' ? 'text-[#B8860B]' : darkMode ? 'text-slate-400' : 'text-slate-500'
           }`}
         >
           <Compass className="w-5 h-5" />
@@ -304,7 +324,7 @@ export const BottomNav: React.FC = () => {
 
         <button
           onClick={() => setActiveScreen('login')}
-          className="px-4 py-2 rounded-full bg-[#0F172A] text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm"
+          className="px-4 py-2 rounded-full bg-[#B8860B] text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm"
         >
           <LogIn className="w-3.5 h-3.5" />
           <span>Masuk</span>
@@ -313,14 +333,13 @@ export const BottomNav: React.FC = () => {
     );
   }
 
-  // Jika pemandu
   if (isGuide) {
     return (
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-6 py-2 flex items-center justify-around shadow-lg">
+      <nav className={`md:hidden fixed bottom-0 left-0 right-0 z-40 px-6 py-2 flex items-center justify-around border-t shadow-lg ${navBg}`}>
         <button
           onClick={() => setActiveScreen('guide-dashboard')}
           className={`flex flex-col items-center gap-1 text-[10px] font-bold ${
-            activeScreen === 'guide-dashboard' ? 'text-[#B8860B]' : 'text-slate-500'
+            activeScreen === 'guide-dashboard' ? 'text-[#B8860B]' : darkMode ? 'text-slate-400' : 'text-slate-500'
           }`}
         >
           <LayoutDashboard className="w-5 h-5" />
@@ -330,7 +349,7 @@ export const BottomNav: React.FC = () => {
         <button
           onClick={() => setActiveScreen('direct-chat')}
           className={`flex flex-col items-center gap-1 text-[10px] font-bold ${
-            activeScreen === 'direct-chat' ? 'text-[#B8860B]' : 'text-slate-500'
+            activeScreen === 'direct-chat' ? 'text-[#B8860B]' : darkMode ? 'text-slate-400' : 'text-slate-500'
           }`}
         >
           <MessageSquare className="w-5 h-5" />
@@ -340,7 +359,7 @@ export const BottomNav: React.FC = () => {
         <button
           onClick={() => setActiveScreen('profile')}
           className={`flex flex-col items-center gap-1 text-[10px] font-bold ${
-            activeScreen === 'profile' ? 'text-[#B8860B]' : 'text-slate-500'
+            activeScreen === 'profile' ? 'text-[#B8860B]' : darkMode ? 'text-slate-400' : 'text-slate-500'
           }`}
         >
           <User className="w-5 h-5" />
@@ -350,13 +369,12 @@ export const BottomNav: React.FC = () => {
     );
   }
 
-  // Jika wisatawan yang sudah login
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-2 flex items-center justify-around shadow-lg">
+    <nav className={`md:hidden fixed bottom-0 left-0 right-0 z-40 px-4 py-2 flex items-center justify-around border-t shadow-lg ${navBg}`}>
       <button
         onClick={() => setActiveScreen('home')}
         className={`flex flex-col items-center gap-1 text-[10px] font-bold ${
-          activeScreen === 'home' ? 'text-[#B8860B]' : 'text-slate-500'
+          activeScreen === 'home' ? 'text-[#B8860B]' : darkMode ? 'text-slate-400' : 'text-slate-500'
         }`}
       >
         <Home className="w-5 h-5" />
@@ -366,7 +384,7 @@ export const BottomNav: React.FC = () => {
       <button
         onClick={() => setActiveScreen('explore')}
         className={`flex flex-col items-center gap-1 text-[10px] font-bold ${
-          activeScreen === 'explore' ? 'text-[#B8860B]' : 'text-slate-500'
+          activeScreen === 'explore' ? 'text-[#B8860B]' : darkMode ? 'text-slate-400' : 'text-slate-500'
         }`}
       >
         <Compass className="w-5 h-5" />
@@ -376,7 +394,7 @@ export const BottomNav: React.FC = () => {
       <button
         onClick={() => setActiveScreen('booking-detail')}
         className={`flex flex-col items-center gap-1 text-[10px] font-bold ${
-          activeScreen === 'booking-detail' ? 'text-[#B8860B]' : 'text-slate-500'
+          activeScreen === 'booking-detail' ? 'text-[#B8860B]' : darkMode ? 'text-slate-400' : 'text-slate-500'
         }`}
       >
         <Receipt className="w-5 h-5" />
@@ -386,7 +404,7 @@ export const BottomNav: React.FC = () => {
       <button
         onClick={() => setActiveScreen('voucher')}
         className={`flex flex-col items-center gap-1 text-[10px] font-bold ${
-          activeScreen === 'voucher' ? 'text-[#B8860B]' : 'text-slate-500'
+          activeScreen === 'voucher' ? 'text-[#B8860B]' : darkMode ? 'text-slate-400' : 'text-slate-500'
         }`}
       >
         <Gift className="w-5 h-5" />
@@ -396,7 +414,7 @@ export const BottomNav: React.FC = () => {
       <button
         onClick={() => setActiveScreen('profile')}
         className={`flex flex-col items-center gap-1 text-[10px] font-bold ${
-          activeScreen === 'profile' ? 'text-[#B8860B]' : 'text-slate-500'
+          activeScreen === 'profile' ? 'text-[#B8860B]' : darkMode ? 'text-slate-400' : 'text-slate-500'
         }`}
       >
         <User className="w-5 h-5" />
@@ -407,5 +425,5 @@ export const BottomNav: React.FC = () => {
 };
 
 export const DesktopFooter: React.FC = () => {
-  return null; // Mengikuti struktur footer terintegrasi di masing-masing page
+  return null;
 };
