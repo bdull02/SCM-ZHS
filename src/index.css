@@ -82,6 +82,40 @@
     border-color: #334155 !important;
   }
 
+  /* Dark mode info & alert banner background/text fix */
+  .dark .bg-sky-50 {
+    background-color: #1E293B !important;
+    border-color: #334155 !important;
+  }
+
+  .dark .bg-sky-50 p,
+  .dark .bg-sky-50 span,
+  .dark .bg-sky-50 div,
+  .dark .text-sky-900,
+  .dark .text-sky-950 {
+    color: #E2E8F0 !important;
+  }
+
+  .dark .bg-sky-50 strong,
+  .dark .bg-sky-50 h1,
+  .dark .bg-sky-50 h2,
+  .dark .bg-sky-50 h3,
+  .dark .bg-sky-50 h4 {
+    color: #FFFFFF !important;
+  }
+
+  .dark .bg-amber-50 {
+    background-color: rgba(30, 41, 59, 0.95) !important;
+    border-color: rgba(184, 134, 11, 0.3) !important;
+  }
+
+  .dark .bg-amber-50 p,
+  .dark .bg-amber-50 span,
+  .dark .text-amber-900,
+  .dark .text-amber-950 {
+    color: #FDE68A !important;
+  }
+
   .dark .shadow-sm,
   .dark .shadow-md,
   .dark .shadow-lg,

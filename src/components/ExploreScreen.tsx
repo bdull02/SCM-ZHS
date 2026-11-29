@@ -485,14 +485,14 @@ export const ExploreScreen: React.FC = () => {
           </div>
         </section>
 
-        {/* DANA AMAN TERJAGA BANNER (Standard across all screens) */}
-        <div className="p-4 sm:p-5 bg-sky-50 border border-sky-200 rounded-3xl flex items-start sm:items-center gap-3.5 text-xs text-sky-950 shadow-sm">
-          <ShieldCheck className="w-6 h-6 text-sky-600 shrink-0 mt-0.5 sm:mt-0" />
+        {/* DANA AMAN TERJAGA BANNER */}
+        <div className="p-4 sm:p-5 bg-sky-50 dark:bg-slate-800/90 border border-sky-200 dark:border-slate-700 rounded-3xl flex items-start sm:items-center gap-3.5 shadow-sm">
+          <ShieldCheck className="w-6 h-6 text-[#B8860B] shrink-0 mt-0.5 sm:mt-0" />
           <div className="flex-1">
-            <strong className="block text-sm text-[#19324d]">
+            <strong className="block text-sm font-black text-[#0F172A] dark:text-white">
               Jaminan Transaksi Dana Aman Terjaga (Escrow Protection)
             </strong>
-            <p className="text-[11px] text-sky-900 leading-snug mt-0.5">
+            <p className="text-[11px] text-slate-700 dark:text-slate-300 font-medium leading-snug mt-0.5">
               Seluruh pembayaran disimpan di Rekening Bersama ZHS dan baru dicairkan ke pemandu wisata setelah kunjungan Anda terverifikasi selesai di lokasi. Pengembalian 100% jika dibatalkan H-3.
             </p>
           </div>
