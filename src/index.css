@@ -1,19 +1,45 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --color-primary: #1F3A5F;
+  --color-accent: #F5B97A;
+  --color-success: #2F6B3A;
+  --color-warning: #E0A93A;
+  --color-error: #C94A4A;
+  --color-info: #3A7BD5;
+  --color-neutral-900: #2B2B2B;
+  --color-neutral-600: #7A818C;
+  --color-neutral-100: #F2F4F7;
+  --color-card-white: #FFFFFF;
+}
+
 @layer base {
   :root {
-    --primary-gold: #B8860B;
-    --primary-gold-hover: #996F08;
-    --primary-navy: #0F172A;
-    --primary-navy-light: #1E293B;
-    --tertiary-ivory: #FFFFF0;
+    /* Revised Color System - Travel App UI */
+    --primary: #1F3A5F;
+    --accent: #F5B97A;
+    --success: #2F6B3A;
+    --warning: #E0A93A;
+    --error: #C94A4A;
+    --info: #3A7BD5;
+    --neutral-900: #2B2B2B;
+    --neutral-600: #7A818C;
+    --neutral-100: #F2F4F7;
+    --card-surface: #FFFFFF;
+
+    /* Legacy compatibility tokens */
+    --primary-gold: #F5B97A;
+    --primary-gold-hover: #E5A866;
+    --primary-navy: #1F3A5F;
+    --primary-navy-light: #2A4C7A;
+    --tertiary-ivory: #F2F4F7;
     --surface-default: #FFFFFF;
-    --surface-subtle: #FDFBF7;
-    --status-success: #15803D;
-    --status-warning: #CA8A04;
-    --status-error: #DC2626;
-    --status-info: #0369A1;
+    --surface-subtle: #F2F4F7;
+    --status-success: #2F6B3A;
+    --status-warning: #E0A93A;
+    --status-error: #C94A4A;
+    --status-info: #3A7BD5;
     --safe-area-top: env(safe-area-inset-top, 0px);
     --safe-area-bottom: env(safe-area-inset-bottom, 0px);
     --safe-area-left: env(safe-area-inset-left, 0px);
@@ -21,10 +47,10 @@
   }
 
   .dark {
-    --tertiary-ivory: #0F172A;
-    --surface-default: #1E293B;
-    --surface-subtle: #0B1120;
-    --primary-navy: #F8FAFC;
+    --tertiary-ivory: #0E1A2B;
+    --surface-default: #172B46;
+    --surface-subtle: #0B1523;
+    --primary-navy: #F2F4F7;
     --primary-navy-light: #E2E8F0;
   }
 
@@ -40,8 +66,8 @@
 
   body {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background-color: #FFFFF0;
-    color: #0F172A;
+    background-color: #F2F4F7;
+    color: #2B2B2B;
     margin: 0;
     padding: 0;
     overflow-x: hidden;
@@ -51,8 +77,8 @@
   body.dark,
   .dark body,
   html.dark body {
-    background-color: #0B1120 !important;
-    color: #F8FAFC !important;
+    background-color: #0E1A2B !important;
+    color: #F2F4F7 !important;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -60,42 +86,116 @@
     color: inherit;
   }
 
+  /* Universal Color System Mappings for Instant Site-Wide Consistency */
+  .bg-\[\#FFFFF0\],
+  .bg-\[\#f8fafc\] {
+    background-color: #F2F4F7 !important;
+  }
+
+  .text-\[\#0F172A\],
+  .text-\[\#19324d\] {
+    color: #2B2B2B !important;
+  }
+
+  .bg-\[\#0F172A\],
+  .bg-\[\#19324d\] {
+    background-color: #1F3A5F !important;
+  }
+
+  .border-\[\#0F172A\],
+  .border-\[\#19324d\] {
+    border-color: #1F3A5F !important;
+  }
+
+  /* Accent & Status Color System Mappings */
+  .text-\[\#B8860B\] {
+    color: #1F3A5F !important;
+  }
+  .dark .text-\[\#B8860B\] {
+    color: #F5B97A !important;
+  }
+
+  .bg-\[\#B8860B\],
+  .hover\:bg-\[\#996F08\]:hover {
+    background-color: #1F3A5F !important;
+    color: #FFFFFF !important;
+  }
+  .dark .bg-\[\#B8860B\] {
+    background-color: #F5B97A !important;
+    color: #1F3A5F !important;
+  }
+
+  .border-\[\#B8860B\] {
+    border-color: #F5B97A !important;
+  }
+
+  /* Success Green (#2F6B3A) */
+  .bg-emerald-600,
+  .bg-emerald-700 {
+    background-color: #2F6B3A !important;
+  }
+  .text-emerald-600,
+  .text-emerald-700,
+  .text-emerald-800 {
+    color: #2F6B3A !important;
+  }
+
+  /* Warning Amber (#E0A93A) */
+  .text-amber-500,
+  .text-amber-600 {
+    color: #E0A93A !important;
+  }
+
+  /* Error Coral Red (#C94A4A) */
+  .bg-red-500,
+  .bg-red-600,
+  .bg-\[\#DC2626\] {
+    background-color: #C94A4A !important;
+  }
+  .text-red-500,
+  .text-red-600,
+  .text-\[\#DC2626\] {
+    color: #C94A4A !important;
+  }
+
   /* Universal dark mode overrides for background elements */
   .dark .bg-\[\#FFFFF0\],
   .dark .bg-\[\#f8fafc\],
   .dark .bg-slate-50 {
-    background-color: #0F172A !important;
-    color: #F8FAFC !important;
+    background-color: #0E1A2B !important;
+    color: #F2F4F7 !important;
   }
 
   .dark .bg-white {
-    background-color: #1E293B !important;
-    color: #F8FAFC !important;
+    background-color: #172B46 !important;
+    color: #F2F4F7 !important;
   }
 
   .dark .text-\[\#0F172A\],
   .dark .text-\[\#19324d\],
+  .dark .text-\[\#2B2B2B\],
   .dark .text-slate-800,
   .dark .text-slate-900 {
-    color: #F8FAFC !important;
+    color: #F2F4F7 !important;
   }
 
   .dark .text-slate-600,
-  .dark .text-slate-500 {
-    color: #94A3B8 !important;
+  .dark .text-slate-500,
+  .dark .text-\[\#7A818C\] {
+    color: #A0AAB8 !important;
   }
 
   .dark .border-slate-200,
   .dark .border-slate-100,
   .dark .border-slate-300,
   .dark .border-\[\#0F172A\]\/10 {
-    border-color: #334155 !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
   }
 
   /* Dark mode info & alert banner background/text fix */
   .dark .bg-sky-50 {
-    background-color: #1E293B !important;
-    border-color: #334155 !important;
+    background-color: #172B46 !important;
+    border-color: rgba(58, 123, 213, 0.3) !important;
   }
 
   .dark .bg-sky-50 p,
@@ -115,15 +215,15 @@
   }
 
   .dark .bg-amber-50 {
-    background-color: rgba(30, 41, 59, 0.95) !important;
-    border-color: rgba(184, 134, 11, 0.3) !important;
+    background-color: rgba(23, 43, 70, 0.95) !important;
+    border-color: rgba(245, 185, 122, 0.3) !important;
   }
 
   .dark .bg-amber-50 p,
   .dark .bg-amber-50 span,
   .dark .text-amber-900,
   .dark .text-amber-950 {
-    color: #FDE68A !important;
+    color: #F5B97A !important;
   }
 
   .dark .shadow-sm,

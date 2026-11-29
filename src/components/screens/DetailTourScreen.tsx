@@ -46,20 +46,20 @@ export const DetailTourScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#FFFFF0] text-[#0F172A] pb-[160px]">
+    <div className="min-h-screen bg-[#F2F4F7] text-[#2B2B2B] pb-[160px]">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-5 sm:pt-6 space-y-5 sm:space-y-6">
 
         {/* Top bar with back button in the top left */}
-        <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#0F172A]/10">
+        <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200">
           <button
             onClick={() => setActiveScreen('home')}
-            className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 hover:border-[#B8860B]/40 bg-white text-xs font-bold text-[#0F172A] hover:text-[#B8860B] shadow-2xs transition-all shrink-0"
+            className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 hover:border-[#1F3A5F]/40 bg-white text-xs font-bold text-[#2B2B2B] hover:text-[#1F3A5F] shadow-2xs transition-all shrink-0"
           >
-            <ArrowLeft className="w-3.5 h-3.5 text-[#B8860B]" />
+            <ArrowLeft className="w-3.5 h-3.5 text-[#1F3A5F]" />
             <span>Kembali<span className="hidden sm:inline"> ke Beranda</span></span>
           </button>
-          <h1 className="text-sm sm:text-lg font-black text-[#0F172A] truncate text-center">Detail Paket Wisata</h1>
-          <button onClick={() => void handleShare()} className="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-[#0F172A] shadow-2xs transition-colors shrink-0" title="Bagikan">
+          <h1 className="text-sm sm:text-lg font-black text-[#2B2B2B] truncate text-center">Detail Paket Wisata</h1>
+          <button onClick={() => void handleShare()} className="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-[#2B2B2B] shadow-2xs transition-colors shrink-0" title="Bagikan">
             <Share2 className="w-4 h-4" />
           </button>
         </div>
@@ -183,14 +183,14 @@ export const DetailTourScreen: React.FC = () => {
       <div className="fixed bottom-[calc(56px+env(safe-area-inset-bottom,0px))] md:bottom-0 left-0 right-0 bg-white dark:bg-slate-900 border-t-2 border-slate-200 dark:border-slate-800 px-3 sm:px-6 py-2.5 sm:py-3 shadow-2xl z-[60]">
         <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <span className="text-[10px] text-slate-400 font-bold uppercase block tracking-wider">Mulai dari</span>
-            <span className="text-sm sm:text-xl font-extrabold text-[#19324d] dark:text-white truncate block">
-              Rp {dest.unitPrice.toLocaleString('id-ID')} <span className="text-[10px] sm:text-xs font-semibold text-slate-400">/ orang</span>
+            <span className="text-[10px] text-[#7A818C] font-bold uppercase block tracking-wider">Mulai dari</span>
+            <span className="text-sm sm:text-xl font-extrabold text-[#1F3A5F] dark:text-white truncate block">
+              Rp {dest.unitPrice.toLocaleString('id-ID')} <span className="text-[10px] sm:text-xs font-semibold text-[#7A818C]">/ orang</span>
             </span>
           </div>
           <button
             onClick={handleBook}
-            className="px-4 sm:px-6 py-2.5 sm:py-3 bg-[#B8860B] hover:bg-[#996F08] text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider rounded-2xl shadow-md active:scale-95 transition-all shrink-0"
+            className="px-4 sm:px-6 py-2.5 sm:py-3 bg-[#1F3A5F] hover:bg-[#162B46] text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider rounded-2xl shadow-md active:scale-95 transition-all shrink-0"
           >
             PESAN SEKARANG
           </button>

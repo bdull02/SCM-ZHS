@@ -104,15 +104,15 @@ export const GuideDashboard: React.FC = () => {
   const primaryTour = activeTours[0];
 
   return (
-    <div className="min-h-screen bg-[#FFFFF0] dark:bg-[#0B1120] text-[#0F172A] dark:text-slate-100 pb-28 md:pb-16 selection:bg-[#B8860B] selection:text-white transition-colors">
+    <div className="min-h-screen bg-[#F2F4F7] dark:bg-[#0E1A2B] text-[#2B2B2B] dark:text-slate-100 pb-28 md:pb-16 selection:bg-[#F5B97A] selection:text-[#1F3A5F] transition-colors">
       
       {/* =========================================================================
           1. RESORTLUX COMMAND HEADER (Integrated Luxury Pemandu Hub)
           ========================================================================= */}
       <section className={`border-b transition-colors ${
         darkMode 
-          ? 'bg-[#0F172A] text-white border-white/10 shadow-lg' 
-          : 'bg-white text-[#0F172A] border-slate-200 shadow-xs'
+          ? 'bg-[#111C2E] text-white border-white/10 shadow-lg' 
+          : 'bg-white text-[#2B2B2B] border-slate-200 shadow-xs'
       }`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
@@ -124,7 +124,7 @@ export const GuideDashboard: React.FC = () => {
                 className="relative cursor-pointer group shrink-0"
                 title="Buka Pengaturan Profil Pemandu"
               >
-                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border-2 border-[#B8860B] group-hover:border-amber-400 shadow-md transition-all group-hover:scale-105">
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border-2 border-[#F5B97A] group-hover:border-amber-400 shadow-md transition-all group-hover:scale-105">
                   <img
                     src={currentUser?.avatar || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80'}
                     alt="Guide Avatar"
@@ -132,41 +132,41 @@ export const GuideDashboard: React.FC = () => {
                   />
                 </div>
                 <span className={`w-4 h-4 rounded-full border-2 absolute -bottom-1 -right-1 transition-colors ${
-                  darkMode ? 'border-[#0F172A]' : 'border-white'
-                } ${guideAvailability ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`} />
+                  darkMode ? 'border-[#111C2E]' : 'border-white'
+                } ${guideAvailability ? 'bg-[#2F6B3A] animate-pulse' : 'bg-[#7A818C]'}`} />
               </div>
 
               <div className="space-y-1.5 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold border transition-colors ${
                     darkMode 
-                      ? 'bg-amber-500/20 text-amber-300 border-amber-500/35' 
-                      : 'bg-amber-50 text-[#996F08] border-[#B8860B]/30'
+                      ? 'bg-[#F5B97A]/20 text-[#F5B97A] border-[#F5B97A]/35' 
+                      : 'bg-[#F5B97A]/15 text-[#1F3A5F] border-[#F5B97A]/40'
                   }`}>
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#B8860B]" />
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#1F3A5F] dark:text-[#F5B97A]" />
                     <span>Lisensi BNSP #ID-BNSP-889</span>
                   </span>
                   <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold border transition-colors ${
                     darkMode 
-                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/35' 
-                      : 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                      ? 'bg-[#2F6B3A]/20 text-emerald-300 border-[#2F6B3A]/35' 
+                      : 'bg-[#2F6B3A]/10 text-[#2F6B3A] border-[#2F6B3A]/30'
                   }`}>
-                    <UserCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                    <UserCheck className="w-3.5 h-3.5 text-[#2F6B3A] dark:text-emerald-400" />
                     <span>Mitra Terverifikasi ZHS</span>
                   </span>
                 </div>
 
                 <h1 className={`text-xl sm:text-2xl font-black tracking-tight truncate ${
-                  darkMode ? 'text-white' : 'text-[#0F172A]'
+                  darkMode ? 'text-white' : 'text-[#2B2B2B]'
                 }`}>
                   {currentUser?.name || 'Kang Asep Somantri, S.Pd'}
                 </h1>
 
                 <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 text-xs ${
-                  darkMode ? 'text-slate-300' : 'text-slate-600'
+                  darkMode ? 'text-slate-300' : 'text-[#7A818C]'
                 }`}>
-                  <span className="flex items-center gap-1 text-amber-500 font-bold">
-                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                  <span className="flex items-center gap-1 text-[#E0A93A] font-bold">
+                    <Star className="w-3.5 h-3.5 fill-[#E0A93A] text-[#E0A93A]" />
                     <span>4.95 Rating Kepuasan</span>
                   </span>
                   <span className={`${darkMode ? 'text-slate-600' : 'text-slate-300'} hidden sm:inline`}>•</span>
@@ -198,8 +198,8 @@ export const GuideDashboard: React.FC = () => {
                   <div 
                     className={`w-1/2 h-full rounded-xl shadow-md transition-all duration-300 ease-out flex items-center justify-center ${
                       guideAvailability
-                        ? 'translate-x-0 bg-emerald-600 shadow-emerald-900/30'
-                        : 'translate-x-full bg-slate-800 shadow-slate-950/40'
+                        ? 'translate-x-0 bg-[#2F6B3A] shadow-emerald-950/30'
+                        : 'translate-x-full bg-[#1F3A5F] shadow-slate-950/40'
                     }`}
                   />
                 </div>
@@ -215,7 +215,7 @@ export const GuideDashboard: React.FC = () => {
                       ? 'text-white'
                       : darkMode 
                         ? 'text-slate-400 hover:text-slate-200' 
-                        : 'text-slate-600 hover:text-slate-900'
+                        : 'text-[#7A818C] hover:text-[#2B2B2B]'
                   }`}
                   title="Aktifkan status Online untuk menerima pesanan tur baru"
                 >
@@ -236,7 +236,7 @@ export const GuideDashboard: React.FC = () => {
                       ? 'text-white'
                       : darkMode 
                         ? 'text-slate-400 hover:text-slate-200' 
-                        : 'text-slate-600 hover:text-slate-900'
+                        : 'text-[#7A818C] hover:text-[#2B2B2B]'
                   }`}
                   title="Ubah ke Offline saat sedang istirahat"
                 >
@@ -251,9 +251,9 @@ export const GuideDashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setQrModalOpen(true)}
-                className="px-4 py-2.5 bg-gradient-to-r from-[#B8860B] to-[#996F08] hover:brightness-110 active:scale-98 text-white font-extrabold text-xs rounded-2xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0"
+                className="px-4 py-2.5 bg-[#1F3A5F] hover:bg-[#162B46] active:scale-98 text-white font-extrabold text-xs rounded-2xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0 border border-[#1F3A5F]/30"
               >
-                <QrCode className="w-4 h-4 text-white" />
+                <QrCode className="w-4 h-4 text-[#F5B97A]" />
                 <span>Validasi E-Tiket QR</span>
               </button>
 
@@ -271,21 +271,21 @@ export const GuideDashboard: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           
           {/* CARD 1: DOMPET & KEUANGAN ESCROW */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-4">
+          <div className="bg-white dark:bg-[#172B46] border border-slate-200/90 dark:border-white/10 rounded-3xl p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-4">
             <div>
-              <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-2">
-                <span className="font-extrabold uppercase tracking-wider text-[11px] text-[#B8860B]">
+              <div className="flex items-center justify-between text-xs text-[#7A818C] dark:text-slate-400 mb-2">
+                <span className="font-extrabold uppercase tracking-wider text-[11px] text-[#1F3A5F] dark:text-[#F5B97A]">
                   Dompet & Saldo Escrow
                 </span>
-                <span className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400">
+                <span className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-[#2F6B3A] dark:text-emerald-400">
                   <Wallet className="w-4 h-4" />
                 </span>
               </div>
 
-              <div className="text-2xl sm:text-3xl font-black text-[#0F172A] dark:text-white">
+              <div className="text-2xl sm:text-3xl font-black text-[#2B2B2B] dark:text-white">
                 Rp {guideWithdrawableBalance.toLocaleString('id-ID')}
               </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-[11px] text-[#7A818C] dark:text-slate-400 mt-0.5">
                 Saldo siap dicairkan langsung ke rekening bank Anda
               </p>
             </div>
@@ -295,26 +295,26 @@ export const GuideDashboard: React.FC = () => {
                 type="button"
                 onClick={handleWithdraw}
                 disabled={guideWithdrawableBalance <= 0}
-                className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-100 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-600 text-white font-extrabold text-xs uppercase tracking-wider rounded-xl transition-all shadow-xs cursor-pointer active:scale-98 disabled:cursor-not-allowed"
+                className="w-full py-2.5 bg-[#2F6B3A] hover:bg-[#25572e] disabled:bg-slate-100 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-600 text-white font-extrabold text-xs uppercase tracking-wider rounded-xl transition-all shadow-xs cursor-pointer active:scale-98 disabled:cursor-not-allowed"
               >
                 Tarik Saldo ke Rekening
               </button>
 
               {withdrawSuccess && (
-                <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-800 rounded-xl text-[11px] text-emerald-800 dark:text-emerald-300 text-center font-bold animate-in fade-in">
+                <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/50 border border-[#2F6B3A]/40 rounded-xl text-[11px] text-[#2F6B3A] dark:text-emerald-300 text-center font-bold animate-in fade-in">
                   ✓ Penarikan dana berhasil diproses!
                 </div>
               )}
 
               {/* Escrow Locked Indicator */}
-              <div className="p-3 bg-amber-500/10 dark:bg-slate-800/80 border border-amber-500/20 dark:border-slate-700 rounded-2xl flex items-center justify-between">
+              <div className="p-3 bg-[#F5B97A]/15 dark:bg-slate-800/80 border border-[#F5B97A]/30 dark:border-slate-700 rounded-2xl flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Lock className="w-3.5 h-3.5 text-[#B8860B]" />
-                  <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                  <Lock className="w-3.5 h-3.5 text-[#1F3A5F] dark:text-[#F5B97A]" />
+                  <span className="text-[11px] font-bold text-[#2B2B2B] dark:text-slate-300">
                     Tertahan di Escrow:
                   </span>
                 </div>
-                <span className="text-xs font-black text-[#B8860B] dark:text-amber-300">
+                <span className="text-xs font-black text-[#1F3A5F] dark:text-[#F5B97A]">
                   Rp {escrowLockedAmount.toLocaleString('id-ID')}
                 </span>
               </div>
@@ -323,15 +323,15 @@ export const GuideDashboard: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setActiveScreen('guide-dispute')}
-                  className="text-[11px] font-bold text-slate-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 flex items-center gap-1 transition-colors cursor-pointer"
+                  className="text-[11px] font-bold text-[#7A818C] dark:text-slate-400 hover:text-[#C94A4A] dark:hover:text-[#C94A4A] flex items-center gap-1 transition-colors cursor-pointer"
                 >
-                  <ShieldCheck className="w-3.5 h-3.5 text-red-500" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#C94A4A]" />
                   <span>Ajukan Dispute Escrow</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveScreen('help-center')}
-                  className="text-[11px] font-bold text-[#B8860B] hover:underline cursor-pointer"
+                  className="text-[11px] font-bold text-[#1F3A5F] dark:text-[#F5B97A] hover:underline cursor-pointer"
                 >
                   FAQ & SOP →
                 </button>
@@ -340,36 +340,36 @@ export const GuideDashboard: React.FC = () => {
           </div>
 
           {/* CARD 2: SPOTLIGHT TUR HARI INI */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-4">
+          <div className="bg-white dark:bg-[#172B46] border border-slate-200/90 dark:border-white/10 rounded-3xl p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-4">
             <div>
-              <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-2">
-                <span className="font-extrabold uppercase tracking-wider text-[11px] text-[#B8860B]">
+              <div className="flex items-center justify-between text-xs text-[#7A818C] dark:text-slate-400 mb-2">
+                <span className="font-extrabold uppercase tracking-wider text-[11px] text-[#1F3A5F] dark:text-[#F5B97A]">
                   Sesi Tur Hari Ini
                 </span>
-                <span className="p-2 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400">
+                <span className="p-2 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-[#3A7BD5] dark:text-sky-400">
                   <Calendar className="w-4 h-4" />
                 </span>
               </div>
 
               {primaryTour ? (
                 <div className="space-y-1.5">
-                  <span className="inline-block px-2.5 py-0.5 rounded-full bg-sky-100 dark:bg-sky-900/40 text-sky-800 dark:text-sky-300 text-[10px] font-bold">
+                  <span className="inline-block px-2.5 py-0.5 rounded-full bg-sky-100 dark:bg-sky-900/40 text-[#1F3A5F] dark:text-sky-300 text-[10px] font-bold">
                     {primaryTour.status === 'in_tour' ? '● Tur Berlangsung' : 'Siap Berangkat'}
                   </span>
-                  <h4 className="font-black text-sm sm:text-base text-[#0F172A] dark:text-white line-clamp-1">
+                  <h4 className="font-black text-sm sm:text-base text-[#2B2B2B] dark:text-white line-clamp-1">
                     {primaryTour.title}
                   </h4>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-red-500 shrink-0" />
+                  <p className="text-[11px] text-[#7A818C] dark:text-slate-400 flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5 text-[#C94A4A] shrink-0" />
                     <span className="truncate">{primaryTour.meetingPoint} ({primaryTour.participants} Orang)</span>
                   </p>
                 </div>
               ) : (
                 <div className="space-y-1">
-                  <div className="text-base font-black text-[#0F172A] dark:text-white">
+                  <div className="text-base font-black text-[#2B2B2B] dark:text-white">
                     Tidak Ada Tur Aktif Hari Ini
                   </div>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="text-[11px] text-[#7A818C] dark:text-slate-400">
                     Pastikan status Anda ONLINE agar Smart Matching Engine dapat menautkan tamu baru.
                   </p>
                 </div>
@@ -380,9 +380,9 @@ export const GuideDashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveScreen('guide-start-tour')}
-                className="w-full py-2.5 bg-[#0F172A] hover:bg-[#1E293B] text-white font-extrabold text-xs uppercase tracking-wider rounded-xl transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+                className="w-full py-2.5 bg-[#1F3A5F] hover:bg-[#162B46] text-white font-extrabold text-xs uppercase tracking-wider rounded-xl transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer active:scale-98"
               >
-                <Play className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+                <Play className="w-3.5 h-3.5 text-[#F5B97A] fill-[#F5B97A]" />
                 <span>Mulai Tur Hari Ini</span>
               </button>
 
@@ -390,12 +390,12 @@ export const GuideDashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveScreen('guide-booking-request')}
-                className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-xl transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+                className="w-full py-2.5 bg-[#2F6B3A] hover:bg-[#25572e] text-white font-extrabold text-xs rounded-xl transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer active:scale-98"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>Tinjau Booking Masuk</span>
                 {pendingRequests.length > 0 && (
-                  <span className="px-1.5 py-0.2 bg-red-500 text-white text-[9px] font-black rounded-full shrink-0 animate-pulse">
+                  <span className="px-1.5 py-0.2 bg-[#C94A4A] text-white text-[9px] font-black rounded-full shrink-0 animate-pulse">
                     {pendingRequests.length}
                   </span>
                 )}
@@ -406,7 +406,7 @@ export const GuideDashboard: React.FC = () => {
                 onClick={() => {
                   alert('Mengunduh Buku Panduan Mitra Pemandu ZHS (Format PDF). Dokumen berisi SOP pendampingan, standar etika cagar budaya, dan alur pencairan escrow.');
                 }}
-                className="w-full py-2 rounded-xl border border-[#B8860B]/40 hover:bg-[#B8860B]/10 text-[#996F08] dark:text-amber-300 font-bold text-[11px] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full py-2 rounded-xl border border-[#1F3A5F]/20 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-slate-800 text-[#1F3A5F] dark:text-[#F5B97A] font-bold text-[11px] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Buku Panduan Pemandu (PDF)</span>
@@ -415,37 +415,37 @@ export const GuideDashboard: React.FC = () => {
           </div>
 
           {/* CARD 3: REPUTASI & PERFORMA SMART MATCH */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-4">
+          <div className="bg-white dark:bg-[#172B46] border border-slate-200/90 dark:border-white/10 rounded-3xl p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-4">
             <div>
-              <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-2">
-                <span className="font-extrabold uppercase tracking-wider text-[11px] text-[#B8860B]">
+              <div className="flex items-center justify-between text-xs text-[#7A818C] dark:text-slate-400 mb-2">
+                <span className="font-extrabold uppercase tracking-wider text-[11px] text-[#1F3A5F] dark:text-[#F5B97A]">
                   Performa Smart Match
                 </span>
-                <span className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400">
+                <span className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-[#E0A93A]">
                   <TrendingUp className="w-4 h-4" />
                 </span>
               </div>
 
-              <div className="text-2xl sm:text-3xl font-black text-[#0F172A] dark:text-white">
+              <div className="text-2xl sm:text-3xl font-black text-[#2B2B2B] dark:text-white">
                 98% Respon Cepat
               </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-[11px] text-[#7A818C] dark:text-slate-400 mt-0.5">
                 Prioritas Match Teratas • Rating 4.95 / 5.0
               </p>
             </div>
 
             <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800">
               <div className="space-y-1">
-                <div className="flex justify-between text-[11px] font-bold text-slate-600 dark:text-slate-400">
+                <div className="flex justify-between text-[11px] font-bold text-[#7A818C] dark:text-slate-400">
                   <span>Tingkat Kepuasan Tamu</span>
-                  <span className="text-[#B8860B]">4.95 / 5.0</span>
+                  <span className="text-[#1F3A5F] dark:text-[#F5B97A]">4.95 / 5.0</span>
                 </div>
                 <div className="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                  <div className="w-[98%] h-full bg-gradient-to-r from-[#B8860B] to-amber-400 rounded-full" />
+                  <div className="w-[98%] h-full bg-gradient-to-r from-[#1F3A5F] to-[#3A7BD5] dark:from-[#F5B97A] dark:to-[#E0A93A] rounded-full" />
                 </div>
               </div>
 
-              <div className="p-2.5 bg-amber-50/70 dark:bg-slate-800/80 border border-amber-200/60 dark:border-slate-700 rounded-xl text-[11px] text-amber-900 dark:text-amber-300 font-medium">
+              <div className="p-2.5 bg-[#F5B97A]/15 dark:bg-slate-800/80 border border-[#F5B97A]/30 dark:border-slate-700 rounded-xl text-[11px] text-[#1F3A5F] dark:text-[#F5B97A] font-medium">
                 ⭐ Terdaftar aktif untuk <strong>{selectedDests.length} Destinasi Wisata</strong> Purwakarta.
               </div>
             </div>
@@ -464,11 +464,11 @@ export const GuideDashboard: React.FC = () => {
               onClick={() => setActiveTab('tours')}
               className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
                 activeTab === 'tours'
-                  ? 'bg-[#B8860B] !text-white shadow-sm'
-                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  ? 'bg-[#1F3A5F] !text-white shadow-sm'
+                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[#7A818C] dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
               }`}
             >
-              <Calendar className="w-4 h-4" />
+              <Calendar className="w-4 h-4 text-[#F5B97A]" />
               <span>Tur & Reservasi ({activeTours.length})</span>
             </button>
 
@@ -476,11 +476,11 @@ export const GuideDashboard: React.FC = () => {
               onClick={() => setActiveTab('chat')}
               className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
                 activeTab === 'chat'
-                  ? 'bg-[#B8860B] !text-white shadow-sm'
-                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  ? 'bg-[#1F3A5F] !text-white shadow-sm'
+                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[#7A818C] dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
               }`}
             >
-              <MessageSquare className="w-4 h-4" />
+              <MessageSquare className="w-4 h-4 text-[#F5B97A]" />
               <span>Pesan Wisatawan ({activeTours.length})</span>
             </button>
 
@@ -488,11 +488,11 @@ export const GuideDashboard: React.FC = () => {
               onClick={() => setActiveTab('destinations')}
               className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
                 activeTab === 'destinations'
-                  ? 'bg-[#B8860B] !text-white shadow-sm'
-                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  ? 'bg-[#1F3A5F] !text-white shadow-sm'
+                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[#7A818C] dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
               }`}
             >
-              <Compass className="w-4 h-4" />
+              <Compass className="w-4 h-4 text-[#F5B97A]" />
               <span>Katalog Wisata Saya ({selectedDests.length})</span>
             </button>
 
@@ -500,11 +500,11 @@ export const GuideDashboard: React.FC = () => {
               onClick={() => setActiveTab('pricing')}
               className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
                 activeTab === 'pricing'
-                  ? 'bg-[#B8860B] !text-white shadow-sm'
-                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  ? 'bg-[#1F3A5F] !text-white shadow-sm'
+                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[#7A818C] dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
               }`}
             >
-              <Settings className="w-4 h-4" />
+              <Settings className="w-4 h-4 text-[#F5B97A]" />
               <span>Tarif & Kapasitas</span>
             </button>
 
@@ -512,11 +512,11 @@ export const GuideDashboard: React.FC = () => {
               onClick={() => setActiveTab('reviews')}
               className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
                 activeTab === 'reviews'
-                  ? 'bg-[#B8860B] !text-white shadow-sm'
-                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  ? 'bg-[#1F3A5F] !text-white shadow-sm'
+                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[#7A818C] dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
               }`}
             >
-              <Star className="w-4 h-4" />
+              <Star className="w-4 h-4 text-[#E0A93A]" />
               <span>Ulasan Tamu ({completedTours.length})</span>
             </button>
           </div>

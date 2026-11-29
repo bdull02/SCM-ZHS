@@ -153,33 +153,33 @@ export const BookingConfirmScreen: React.FC = () => {
     : FOOD_ADDON_ITEMS.filter(f => f.category === foodCategoryTab);
 
   return (
-    <div className="min-h-screen bg-[#FFFFF0] text-[#0F172A] pb-28">
+    <div className="min-h-screen bg-[#F2F4F7] text-[#2B2B2B] pb-28">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
         
         {/* Top Back Navigation Bar */}
-        <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#0F172A]/10">
+        <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200">
           <button
             onClick={() => {
               useAppStore.setState({ selectedDestinationId: activeBooking.destinationId ?? null });
               setActiveScreen('detail-tour');
             }}
-            className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 hover:border-[#B8860B]/40 bg-white text-xs font-bold text-[#0F172A] hover:text-[#B8860B] shadow-2xs transition-all shrink-0"
+            className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 hover:border-[#1F3A5F]/40 bg-white text-xs font-bold text-[#2B2B2B] hover:text-[#1F3A5F] shadow-2xs transition-all shrink-0"
           >
-            <ArrowLeft className="w-3.5 h-3.5 text-[#B8860B]" />
+            <ArrowLeft className="w-3.5 h-3.5 text-[#1F3A5F]" />
             <span>Kembali<span className="hidden sm:inline"> ke Detail Tour</span></span>
           </button>
 
-          <h1 className="text-sm sm:text-lg font-black text-[#0F172A] truncate text-center">
+          <h1 className="text-sm sm:text-lg font-black text-[#2B2B2B] truncate text-center">
             Konfirmasi & Rincian Reservasi
           </h1>
 
           <div className="w-10 sm:w-20 shrink-0" />
         </div>
         
-        {/* DESKTOP STEPPER HEADER (exact as Figma Page 59 & 60) */}
+        {/* DESKTOP STEPPER HEADER */}
         <div className="hidden md:flex items-center justify-center gap-12 py-3 bg-white border border-slate-200 rounded-2xl shadow-2xs">
-          <div className="flex items-center gap-2 text-xs font-bold text-[#19324d]">
-            <span className="w-6 h-6 rounded-full bg-[#19324d] text-white flex items-center justify-center text-xs">1</span>
+          <div className="flex items-center gap-2 text-xs font-bold text-[#1F3A5F]">
+            <span className="w-6 h-6 rounded-full bg-[#1F3A5F] text-white flex items-center justify-center text-xs">1</span>
             <span>Detail Reservasi & Add-On</span>
           </div>
           <div className="w-12 h-0.5 bg-slate-200" />

@@ -160,7 +160,7 @@ export function App() {
   };
 
   return (
-    <div className={`min-h-screen w-full flex flex-col justify-between ${darkMode ? 'dark bg-slate-950 text-slate-100' : 'bg-[#f8fafc] text-slate-900'
+    <div className={`min-h-screen w-full flex flex-col justify-between ${darkMode ? 'dark bg-[#0E1A2B] text-[#F2F4F7]' : 'bg-[#F2F4F7] text-[#2B2B2B]'
       }`}>
 
       {/* Top Navbar: displayed on main non-auth/non-chat screens */}

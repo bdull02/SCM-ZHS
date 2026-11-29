@@ -82,20 +82,20 @@ export const ProfileScreen: React.FC = () => {
 
   if (!currentUser) {
     return (
-      <div className="min-h-screen pb-24 flex items-center justify-center bg-[#FFFFF0] text-[#0F172A] px-4">
+      <div className="min-h-screen pb-24 flex items-center justify-center bg-[#F2F4F7] text-[#2B2B2B] px-4">
         <div className="max-w-md w-full mx-auto px-6 py-10 text-center space-y-4 bg-white border border-slate-200 rounded-3xl shadow-sm">
           <div className="w-16 h-16 rounded-full bg-slate-100 mx-auto flex items-center justify-center text-3xl">
             👤
           </div>
-          <h2 className="text-xl font-black text-[#0F172A]">
+          <h2 className="text-xl font-black text-[#2B2B2B]">
             Belum Masuk ke Akun
           </h2>
-          <p className="text-xs text-slate-500 max-w-xs mx-auto leading-relaxed">
+          <p className="text-xs text-[#7A818C] max-w-xs mx-auto leading-relaxed">
             Silakan masuk sebagai Wisatawan atau Pemandu untuk melihat profil, poin loyalitas, e-tiket dan voucher Anda.
           </p>
           <button
             onClick={() => setActiveScreen('login')}
-            className="w-full py-3.5 bg-[#B8860B] hover:bg-[#996F08] text-white font-extrabold text-xs uppercase tracking-wider rounded-xl shadow-md transition-all active:scale-98"
+            className="w-full py-3.5 bg-[#1F3A5F] hover:bg-[#162B46] text-white font-extrabold text-xs uppercase tracking-wider rounded-xl shadow-md transition-all active:scale-98"
           >
             Masuk ke Akun
           </button>
@@ -105,16 +105,16 @@ export const ProfileScreen: React.FC = () => {
   }
 
   return (
-    <div className={`min-h-screen pb-24 ${darkMode ? 'bg-[#0f172a] text-slate-100' : 'bg-[#FFFFF0] text-[#0F172A]'}`}>
+    <div className={`min-h-screen pb-24 ${darkMode ? 'bg-[#0E1A2B] text-slate-100' : 'bg-[#F2F4F7] text-[#2B2B2B]'}`}>
       <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
         
         {/* Top Navigation Bar: Tombol Kembali di Pojok Kiri Atas */}
-        <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#0F172A]/10">
+        <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200">
           <button
             onClick={() => isEditing ? setIsEditing(false) : setActiveScreen(isGuide ? 'guide-dashboard' : 'home')}
-            className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-[#B8860B]/40 bg-white dark:bg-slate-800 text-xs font-bold text-[#0F172A] dark:text-white hover:text-[#B8860B] shadow-2xs transition-all shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-[#1F3A5F]/40 bg-white dark:bg-slate-800 text-xs font-bold text-[#2B2B2B] dark:text-white hover:text-[#1F3A5F] shadow-2xs transition-all shrink-0 cursor-pointer"
           >
-            <ArrowLeft className="w-3.5 h-3.5 text-[#B8860B]" />
+            <ArrowLeft className="w-3.5 h-3.5 text-[#1F3A5F]" />
             <span>{isEditing ? 'Batal' : 'Kembali'}<span className="hidden sm:inline">{isEditing ? '' : (isGuide ? ' ke Dashboard' : ' ke Beranda')}</span></span>
           </button>
 
