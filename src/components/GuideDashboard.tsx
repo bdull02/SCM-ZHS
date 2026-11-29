@@ -380,7 +380,7 @@ export const GuideDashboard: React.FC = () => {
             3. QUICK OPERATIONAL ACTIONS (Streamlined Action Ribbon)
             ========================================================================= */}
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-3 sm:p-4 shadow-sm">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             
             <button
               type="button"
@@ -393,7 +393,7 @@ export const GuideDashboard: React.FC = () => {
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
                   <span className="text-xs font-black text-[#0F172A] dark:text-white group-hover:text-emerald-600 transition-colors truncate">
-                    Tinjau Booking
+                    Tinjau Booking Masuk
                   </span>
                   {pendingRequests.length > 0 && (
                     <span className="px-1.5 py-0.2 bg-red-500 text-white text-[9px] font-black rounded-full shrink-0 animate-pulse">
@@ -401,23 +401,7 @@ export const GuideDashboard: React.FC = () => {
                     </span>
                   )}
                 </div>
-                <span className="text-[10px] text-slate-400 block truncate">Permintaan booking masuk</span>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveScreen('guide-no-show-report')}
-              className="p-3 sm:p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-amber-400 dark:hover:border-amber-600 bg-slate-50/80 dark:bg-slate-800/50 hover:bg-amber-50/50 dark:hover:bg-amber-950/20 transition-all text-left flex items-center gap-3 group cursor-pointer"
-            >
-              <div className="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                <AlertCircle className="w-5 h-5" />
-              </div>
-              <div className="min-w-0">
-                <span className="text-xs font-black text-[#0F172A] dark:text-white group-hover:text-amber-600 transition-colors block truncate">
-                  Lapor No-Show
-                </span>
-                <span className="text-[10px] text-slate-400 block truncate">Wisatawan tidak hadir</span>
+                <span className="text-[10px] text-slate-400 block truncate">Tinjau & konfirmasi permintaan booking wisatawan</span>
               </div>
             </button>
 
@@ -431,9 +415,9 @@ export const GuideDashboard: React.FC = () => {
               </div>
               <div className="min-w-0">
                 <span className="text-xs font-black text-[#0F172A] dark:text-white group-hover:text-red-600 transition-colors block truncate">
-                  Ajukan Dispute
+                  Pusat Bantuan & Dispute
                 </span>
-                <span className="text-[10px] text-slate-400 block truncate">Resolusi sengketa escrow</span>
+                <span className="text-[10px] text-slate-400 block truncate">Resolusi sengketa dan perlindungan dana escrow</span>
               </div>
             </button>
 
