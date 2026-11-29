@@ -156,25 +156,11 @@ export const GuideDashboard: React.FC = () => {
                   </span>
                 </div>
 
-                <div className="flex items-center gap-3 flex-wrap">
-                  <h1 className={`text-xl sm:text-2xl font-black tracking-tight truncate ${
-                    darkMode ? 'text-white' : 'text-[#0F172A]'
-                  }`}>
-                    {currentUser?.name || 'Kang Asep Somantri, S.Pd'}
-                  </h1>
-                  <button
-                    type="button"
-                    onClick={() => setActiveScreen('profile')}
-                    className={`px-2.5 py-1 text-[11px] font-bold rounded-xl transition-all shadow-xs flex items-center gap-1 cursor-pointer border ${
-                      darkMode 
-                        ? 'text-amber-300 hover:text-white bg-white/10 hover:bg-[#B8860B] border-white/15' 
-                        : 'text-[#0F172A] hover:text-white bg-slate-100 hover:bg-[#B8860B] border-slate-200'
-                    }`}
-                  >
-                    <Settings className="w-3 h-3 text-[#B8860B]" />
-                    <span>Edit Profil</span>
-                  </button>
-                </div>
+                <h1 className={`text-xl sm:text-2xl font-black tracking-tight truncate ${
+                  darkMode ? 'text-white' : 'text-[#0F172A]'
+                }`}>
+                  {currentUser?.name || 'Kang Asep Somantri, S.Pd'}
+                </h1>
 
                 <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 text-xs ${
                   darkMode ? 'text-slate-300' : 'text-slate-600'
