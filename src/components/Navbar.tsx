@@ -5,7 +5,7 @@ import { LogoZH } from './LogoZH';
 import { 
   Home, Compass, Receipt, Gift, User, Bell, 
   MessageSquareText, LogOut, MessageSquare, 
-  LogIn, LayoutDashboard, Download, Sparkles
+  LogIn, LayoutDashboard, Download, Sparkles, HelpCircle
 } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
@@ -324,11 +324,13 @@ export const BottomNav: React.FC = () => {
         </button>
 
         <button
-          onClick={() => setActiveScreen('login')}
-          className="px-4 py-2 rounded-full bg-[#B8860B] text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm"
+          onClick={() => setActiveScreen('help-center')}
+          className={`flex flex-col items-center gap-1 text-[10px] font-bold ${
+            activeScreen === 'help-center' ? 'text-[#B8860B]' : darkMode ? 'text-slate-400' : 'text-slate-500'
+          }`}
         >
-          <LogIn className="w-3.5 h-3.5" />
-          <span>Masuk</span>
+          <HelpCircle className="w-5 h-5" />
+          <span>Bantuan</span>
         </button>
       </nav>
     );

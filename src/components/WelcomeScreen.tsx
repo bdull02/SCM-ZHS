@@ -70,58 +70,58 @@ export const WelcomeScreen: React.FC = () => {
           {/* FLOATING TRAVELOKA-STYLE CARD (Full-featured search & booking preview widget) */}
           <div className="w-full mt-7 bg-white rounded-3xl shadow-2xl border border-slate-200 p-4 sm:p-6 text-left transition-all">
             
-            {/* Category tabs on top of card */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-3 border-b border-slate-100 no-scrollbar">
+            {/* Category tabs on top of card (2-col grid on mobile to eliminate horizontal slide/scroll) */}
+            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 pb-3 border-b border-slate-100">
               <button
                 type="button"
                 onClick={() => setActiveCategoryTab('Semua')}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${
+                className={`px-3 py-2 sm:px-4 sm:py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 ${
                   activeCategoryTab === 'Semua'
                     ? 'bg-[#0F172A] text-white shadow-sm'
                     : 'bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-[#0F172A]'
                 }`}
               >
-                <Compass className="w-3.5 h-3.5 text-[#B8860B]" />
-                <span>Semua Destinasi</span>
+                <Compass className="w-3.5 h-3.5 text-[#B8860B] shrink-0" />
+                <span className="truncate">Semua Destinasi</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveCategoryTab('Cagar Budaya')}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${
+                className={`px-3 py-2 sm:px-4 sm:py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 ${
                   activeCategoryTab === 'Cagar Budaya'
                     ? 'bg-[#0F172A] text-white shadow-sm'
                     : 'bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-[#0F172A]'
                 }`}
               >
-                <BookOpen className="w-3.5 h-3.5 text-[#B8860B]" />
-                <span>Cagar Budaya & Sejarah</span>
+                <BookOpen className="w-3.5 h-3.5 text-[#B8860B] shrink-0" />
+                <span className="truncate">Cagar Budaya</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveCategoryTab('Wisata Alam')}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${
+                className={`px-3 py-2 sm:px-4 sm:py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 ${
                   activeCategoryTab === 'Wisata Alam'
                     ? 'bg-[#0F172A] text-white shadow-sm'
                     : 'bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-[#0F172A]'
                 }`}
               >
-                <MapPin className="w-3.5 h-3.5 text-[#B8860B]" />
-                <span>Wisata Alam & Curug</span>
+                <MapPin className="w-3.5 h-3.5 text-[#B8860B] shrink-0" />
+                <span className="truncate">Wisata Alam</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveCategoryTab('Air Panas')}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${
+                className={`px-3 py-2 sm:px-4 sm:py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 ${
                   activeCategoryTab === 'Air Panas'
                     ? 'bg-[#0F172A] text-white shadow-sm'
                     : 'bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-[#0F172A]'
                 }`}
               >
-                <Store className="w-3.5 h-3.5 text-[#B8860B]" />
-                <span>Air Panas & Relaksasi</span>
+                <Store className="w-3.5 h-3.5 text-[#B8860B] shrink-0" />
+                <span className="truncate">Air Panas</span>
               </button>
             </div>
 
