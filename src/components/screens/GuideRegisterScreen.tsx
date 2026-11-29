@@ -289,10 +289,10 @@ export const GuideRegisterScreen: React.FC = () => {
   if (!currentUser) {
     return (
       <div className="min-h-screen bg-[#FFFFF0] text-[#0F172A] flex items-center justify-center p-4 sm:p-6 lg:p-10 selection:bg-[#B8860B] selection:text-white">
-        <div className="w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-slate-200/90 overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[500px]">
+        <div className="w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-slate-200/90 overflow-hidden grid grid-cols-1 lg:grid-cols-12 lg:min-h-[500px]">
           
-          {/* Left Visual Column */}
-          <div className="lg:col-span-5 relative bg-[#0F172A] text-white p-8 sm:p-10 flex flex-col justify-between overflow-hidden">
+          {/* Left Visual Column (Desktop only, hidden on mobile) */}
+          <div className="hidden lg:flex lg:col-span-5 relative bg-[#0F172A] text-white p-8 sm:p-10 flex-col justify-between overflow-hidden">
             <img
               src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80"
               alt="Mitra Pemandu ZHS"
