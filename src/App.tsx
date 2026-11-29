@@ -74,7 +74,6 @@ export function App() {
   const isDedicatedScreen = (
     activeScreen === 'login' ||
     activeScreen === 'register' ||
-    activeScreen === 'direct-chat' ||
     activeScreen === 'guide-register' ||
     activeScreen === 'guide-pending-review' ||
     activeScreen === 'guide-verification-status' ||
@@ -178,8 +177,8 @@ export function App() {
       {/* Mobile Bottom Navigation Bar: visible on mobile viewports */}
       {!isDedicatedScreen && <BottomNav />}
 
-      {/* Global Modals & AI Chatbot Widget (hidden on welcome and auth screens) */}
-      {!isDedicatedScreen && <AIChatbotWidget />}
+      {/* Global Modals & AI Chatbot Widget (hidden on welcome, auth, and direct chat screens) */}
+      {!isDedicatedScreen && activeScreen !== 'direct-chat' && <AIChatbotWidget />}
       <CancelBookingModal />
 
     </div>

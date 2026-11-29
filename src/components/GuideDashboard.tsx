@@ -180,40 +180,69 @@ export const GuideDashboard: React.FC = () => {
             {/* Operational Switch & QR Trigger */}
             <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-stretch sm:items-center gap-3 shrink-0">
               
-              {/* Online/Offline Segmented Switch */}
-              <div className={`p-1 rounded-2xl flex items-center justify-between sm:justify-start gap-1 shadow-inner border transition-colors ${
-                darkMode 
-                  ? 'bg-slate-900/90 border-slate-700/80' 
-                  : 'bg-slate-100 border-slate-300/80'
-              }`}>
+              {/* Online/Offline Sliding Segmented Switch */}
+              <div 
+                role="radiogroup"
+                aria-label="Status Ketersediaan Pemandu"
+                className={`relative p-1 rounded-2xl flex items-center shadow-inner border transition-colors w-52 sm:w-56 select-none ${
+                  darkMode 
+                    ? 'bg-slate-900/90 border-slate-700/80' 
+                    : 'bg-slate-200/70 border-slate-300/80'
+                }`}
+              >
+                {/* Smooth Animated Sliding Indicator Pill */}
+                <div 
+                  aria-hidden="true"
+                  className="absolute inset-1 pointer-events-none"
+                >
+                  <div 
+                    className={`w-1/2 h-full rounded-xl shadow-md transition-all duration-300 ease-out flex items-center justify-center ${
+                      guideAvailability
+                        ? 'translate-x-0 bg-emerald-600 shadow-emerald-900/30'
+                        : 'translate-x-full bg-slate-800 shadow-slate-950/40'
+                    }`}
+                  />
+                </div>
+
+                {/* Online Button */}
                 <button
                   type="button"
+                  role="radio"
+                  aria-checked={guideAvailability}
                   onClick={() => void setGuideAvailability(true)}
-                  className={`px-4 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-2 cursor-pointer ${
+                  className={`relative z-10 w-1/2 py-2 px-3 rounded-xl text-xs font-black transition-colors duration-200 flex items-center justify-center gap-2 cursor-pointer ${
                     guideAvailability
-                      ? 'bg-emerald-600 text-white shadow-md'
+                      ? 'text-white'
                       : darkMode 
-                        ? 'text-slate-400 hover:text-white' 
+                        ? 'text-slate-400 hover:text-slate-200' 
                         : 'text-slate-600 hover:text-slate-900'
                   }`}
                   title="Aktifkan status Online untuk menerima pesanan tur baru"
                 >
-                  <span className={`w-2 h-2 rounded-full ${guideAvailability ? 'bg-white' : 'bg-slate-400'}`} />
+                  <span className={`w-2 h-2 rounded-full transition-colors duration-200 ${
+                    guideAvailability ? 'bg-white animate-pulse' : 'bg-slate-400'
+                  }`} />
                   <span>ONLINE</span>
                 </button>
+
+                {/* Offline Button */}
                 <button
                   type="button"
+                  role="radio"
+                  aria-checked={!guideAvailability}
                   onClick={() => void setGuideAvailability(false)}
-                  className={`px-4 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-2 cursor-pointer ${
+                  className={`relative z-10 w-1/2 py-2 px-3 rounded-xl text-xs font-black transition-colors duration-200 flex items-center justify-center gap-2 cursor-pointer ${
                     !guideAvailability
-                      ? 'bg-slate-800 text-white shadow-md'
+                      ? 'text-white'
                       : darkMode 
-                        ? 'text-slate-400 hover:text-white' 
+                        ? 'text-slate-400 hover:text-slate-200' 
                         : 'text-slate-600 hover:text-slate-900'
                   }`}
                   title="Ubah ke Offline saat sedang istirahat"
                 >
-                  <span className={`w-2 h-2 rounded-full ${!guideAvailability ? 'bg-white' : 'bg-slate-400'}`} />
+                  <span className={`w-2 h-2 rounded-full transition-colors duration-200 ${
+                    !guideAvailability ? 'bg-white' : 'bg-slate-400'
+                  }`} />
                   <span>OFFLINE</span>
                 </button>
               </div>
