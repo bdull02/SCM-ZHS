@@ -327,6 +327,7 @@ interface AppState {
 
   // Guide operational flow
   guideAvailability: boolean;
+  setGuideAvailability: (available: boolean) => Promise<void>;
   toggleGuideAvailability: () => Promise<void>;
   guideWithdrawableBalance: number;
   withdrawGuideBalance: () => Promise<void>;
@@ -1142,14 +1143,23 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
+  setGuideAvailability: async (next: boolean) => {
+    set({ guideAvailability: next });
+    const user = get().currentUser;
+    // Cek apakah id user adalah UUID PostgreSQL yang valid agar akun demo tidak memicu error syntax
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user?.id ?? '');
+    if (user && isUuid) {
+      try {
+        await supabase.from('guides').update({ is_available: next }).eq('id', user.id);
+      } catch (err) {
+        console.warn('Gagal sinkron status operasional pemandu ke Supabase:', err);
+      }
+    }
+  },
+
   toggleGuideAvailability: async () => {
     const next = !get().guideAvailability;
-    const user = get().currentUser;
-    set({ guideAvailability: next });
-    if (user) {
-      const { error } = await supabase.from('guides').update({ is_available: next }).eq('id', user.id);
-      if (error) set({ guideAvailability: !next });
-    }
+    await get().setGuideAvailability(next);
   },
 
   withdrawGuideBalance: async () => {

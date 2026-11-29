@@ -14,6 +14,7 @@ export const GuideDashboard: React.FC = () => {
     currentUser, 
     userBookings, 
     guideAvailability, 
+    setGuideAvailability,
     toggleGuideAvailability, 
     guideWithdrawableBalance, 
     withdrawGuideBalance, 
@@ -164,9 +165,7 @@ export const GuideDashboard: React.FC = () => {
               <div className="inline-flex p-1 bg-slate-200/80 dark:bg-slate-900/80 rounded-xl border border-slate-300/60 dark:border-slate-700">
                 <button
                   type="button"
-                  onClick={() => {
-                    if (!guideAvailability) toggleGuideAvailability();
-                  }}
+                  onClick={() => void setGuideAvailability(true)}
                   className={`px-3.5 py-1.5 rounded-lg text-xs font-black transition-all flex items-center gap-1.5 ${
                     guideAvailability
                       ? 'bg-emerald-600 text-white shadow-xs'
@@ -180,9 +179,7 @@ export const GuideDashboard: React.FC = () => {
 
                 <button
                   type="button"
-                  onClick={() => {
-                    if (guideAvailability) toggleGuideAvailability();
-                  }}
+                  onClick={() => void setGuideAvailability(false)}
                   className={`px-3.5 py-1.5 rounded-lg text-xs font-black transition-all flex items-center gap-1.5 ${
                     !guideAvailability
                       ? 'bg-slate-700 dark:bg-slate-700 text-white shadow-xs'
