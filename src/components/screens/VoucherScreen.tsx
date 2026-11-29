@@ -147,19 +147,14 @@ export const VoucherScreen: React.FC = () => {
     <div className="min-h-screen bg-[#FFFFF0] text-[#0F172A] pb-24">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-6 space-y-5">
 
-        {/* Top Back Navigation Bar */}
-        <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#0F172A]/10">
-          <button
-            onClick={() => setActiveScreen('home')}
-            className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 hover:border-[#B8860B]/40 bg-white text-xs font-bold text-[#0F172A] hover:text-[#B8860B] shadow-2xs transition-all shrink-0"
-          >
-            <ArrowLeft className="w-3.5 h-3.5 text-[#B8860B]" />
-            <span>Kembali<span className="hidden sm:inline"> ke Beranda</span></span>
-          </button>
-          <h1 className="text-sm sm:text-lg font-black text-[#0F172A] truncate text-center">
+        {/* Page Header */}
+        <div className="pb-3 border-b border-slate-200">
+          <h1 className="text-xl sm:text-2xl font-black text-[#2B2B2B] tracking-tight">
             Voucher &amp; Hadiah
           </h1>
-          <div className="w-10 sm:w-20 shrink-0" />
+          <p className="text-xs text-[#7A818C] mt-0.5">
+            Tukarkan poin loyalitas Anda dengan diskon tur dan penawaran eksklusif
+          </p>
         </div>
 
         {/* SUCCESS REDEMPTION VIEW */}

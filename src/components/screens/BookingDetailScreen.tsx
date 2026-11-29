@@ -74,24 +74,15 @@ export const BookingDetailScreen: React.FC = () => {
       
       <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
         
-        {/* Top Back Navigation & Page Header */}
+        {/* Page Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4">
-            <button
-              onClick={() => setActiveScreen('home')}
-              className="self-start inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 hover:border-[#1F3A5F]/40 bg-white text-xs font-bold text-[#2B2B2B] hover:text-[#1F3A5F] shadow-2xs transition-all shrink-0"
-            >
-              <ArrowLeft className="w-3.5 h-3.5 text-[#1F3A5F]" />
-              <span>Kembali<span className="hidden sm:inline"> ke Beranda</span></span>
-            </button>
-            <div>
-              <h1 className="text-base sm:text-2xl font-black text-[#2B2B2B] tracking-tight">
-                Riwayat Booking & E-Tiket
-              </h1>
-              <p className="text-xs text-[#7A818C]">
-                Pantau status tur aktif, akses tiket digital, dan riwayat pelepasan dana escrow
-              </p>
-            </div>
+          <div>
+            <h1 className="text-xl sm:text-2xl font-black text-[#2B2B2B] tracking-tight">
+              Riwayat Booking & E-Tiket
+            </h1>
+            <p className="text-xs text-[#7A818C] mt-0.5">
+              Pantau status tur aktif, akses tiket digital, dan riwayat pelepasan dana escrow
+            </p>
           </div>
 
           <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-[#2F6B3A] self-start sm:self-auto shadow-2xs">

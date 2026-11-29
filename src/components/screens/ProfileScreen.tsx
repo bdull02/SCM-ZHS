@@ -109,21 +109,26 @@ export const ProfileScreen: React.FC = () => {
     <div className={`min-h-screen pb-24 ${darkMode ? 'bg-[#0E1A2B] text-slate-100' : 'bg-[#F2F4F7] text-[#2B2B2B]'}`}>
       <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
         
-        {/* Top Navigation Bar: Tombol Kembali di Pojok Kiri Atas */}
-        <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200">
-          <button
-            onClick={() => isEditing ? setIsEditing(false) : setActiveScreen(isGuide ? 'guide-dashboard' : 'home')}
-            className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-[#1F3A5F]/40 bg-white dark:bg-slate-800 text-xs font-bold text-[#2B2B2B] dark:text-white hover:text-[#1F3A5F] shadow-2xs transition-all shrink-0 cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5 text-[#1F3A5F]" />
-            <span>{isEditing ? 'Batal' : 'Kembali'}<span className="hidden sm:inline">{isEditing ? '' : (isGuide ? ' ke Dashboard' : ' ke Beranda')}</span></span>
-          </button>
+        {/* Top Header */}
+        <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+          <div>
+            <h1 className="text-xl sm:text-2xl font-black text-[#2B2B2B] dark:text-white tracking-tight">
+              {isEditing ? 'Edit Profil' : (isGuide ? 'Pengaturan Profil Pemandu' : 'Profil Pengguna')}
+            </h1>
+            <p className="text-xs text-[#7A818C] mt-0.5">
+              {isEditing ? 'Perbarui informasi dan data akun Anda' : 'Kelola preferensi akun, keamanan, dan pengaturan aplikasi'}
+            </p>
+          </div>
 
-          <h1 className="text-sm sm:text-lg font-black text-[#0F172A] dark:text-white truncate text-center">
-            {isEditing ? 'Edit Profil' : (isGuide ? 'Pengaturan Profil Pemandu' : 'Profil Pengguna')}
-          </h1>
-
-          <div className="w-10 sm:w-20 shrink-0" />
+          {isEditing && (
+            <button
+              type="button"
+              onClick={() => setIsEditing(false)}
+              className="px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-[#7A818C] hover:text-[#2B2B2B] dark:hover:text-white transition-all cursor-pointer shadow-2xs"
+            >
+              Batal
+            </button>
+          )}
         </div>
         
         {/* EDIT PROFILE FORM */}
