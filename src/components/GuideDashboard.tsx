@@ -25,6 +25,8 @@ export const GuideDashboard: React.FC = () => {
     markTourCompleted,
     setActiveBookingById,
     setActiveScreen,
+    signIn,
+    logout,
     darkMode
   } = useAppStore();
 
@@ -102,6 +104,51 @@ export const GuideDashboard: React.FC = () => {
 
   // Find the primary active tour to feature on the hero card
   const primaryTour = activeTours[0];
+
+  if (!currentUser || currentUser.role !== 'pemandu') {
+    return (
+      <div className="min-h-screen bg-[#F2F4F7] dark:bg-[#0E1A2B] text-[#2B2B2B] dark:text-slate-100 flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-white dark:bg-[#111C2E] p-8 rounded-3xl border border-slate-200 dark:border-white/10 text-center space-y-5 shadow-lg">
+          <div className="w-16 h-16 rounded-2xl bg-amber-50 dark:bg-amber-950/40 text-[#E0A93A] border border-amber-200/60 dark:border-amber-800/40 flex items-center justify-center mx-auto text-3xl shadow-xs">
+            🛡️
+          </div>
+          <div>
+            <h2 className="text-xl font-black text-[#1F3A5F] dark:text-white">
+              Akses Khusus Mitra Pemandu
+            </h2>
+            <p className="text-xs text-[#7A818C] dark:text-slate-300 mt-2 leading-relaxed">
+              Dashboard Operasional ini terpisah khusus untuk akun <strong>Mitra Pemandu</strong> resmi BNSP. Anda saat ini masuk dengan akun <strong>Wisatawan</strong> ({currentUser?.name || 'Pengunjung'}).
+            </p>
+          </div>
+          <div className="pt-2 flex flex-col gap-2.5">
+            <button
+              onClick={() => setActiveScreen('home')}
+              className="w-full py-3 bg-[#1F3A5F] hover:bg-[#162B46] text-white font-extrabold text-xs uppercase tracking-wider rounded-xl transition-all shadow-xs cursor-pointer"
+            >
+              Kembali ke Beranda Wisatawan
+            </button>
+            <button
+              onClick={async () => {
+                await signIn('pemandu@zamzam.id', '12345678');
+              }}
+              className="w-full py-3 bg-[#E0A93A] hover:bg-[#c9952e] text-white font-extrabold text-xs rounded-xl transition-all cursor-pointer shadow-xs"
+            >
+              Beralih ke Akun Pemandu (Kang Asep)
+            </button>
+            <button
+              onClick={() => {
+                logout();
+                setActiveScreen('login');
+              }}
+              className="w-full py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[#7A818C] dark:text-slate-300 font-bold text-xs rounded-xl transition-all cursor-pointer border border-slate-200 dark:border-slate-700"
+            >
+              Keluar & Masuk Akun Lain
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#F2F4F7] dark:bg-[#0E1A2B] text-[#2B2B2B] dark:text-slate-100 pb-28 md:pb-16 selection:bg-[#F5B97A] selection:text-[#1F3A5F] transition-colors">

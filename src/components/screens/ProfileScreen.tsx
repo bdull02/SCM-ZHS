@@ -12,6 +12,7 @@ export const ProfileScreen: React.FC = () => {
     currentUser, 
     updateUserProfile, 
     logout, 
+    signIn,
     setActiveScreen, 
     darkMode, 
     setDarkMode, 
@@ -542,22 +543,59 @@ export const ProfileScreen: React.FC = () => {
                   <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
                 </button>
 
-                <div className="p-3 bg-amber-50/70 dark:bg-slate-800/50 rounded-2xl border border-amber-200/80 dark:border-slate-700 flex items-center justify-between">
-                  <div>
-                    <strong className="text-xs font-bold block text-[#0F172A] dark:text-white">
-                      {isGuide ? 'Dashboard Operasional Pemandu' : 'Portal Mitra Pemandu ZHS'}
-                    </strong>
-                    <span className="text-[11px] text-slate-500">
-                      {isGuide ? 'Kembali ke operasional dan monitor tamu' : 'Buka panel operasional dan kelola tur'}
-                    </span>
+                {isGuide ? (
+                  <div className="p-3 bg-amber-50/70 dark:bg-slate-800/50 rounded-2xl border border-amber-200/80 dark:border-slate-700 flex items-center justify-between">
+                    <div>
+                      <strong className="text-xs font-bold block text-[#2B2B2B] dark:text-white">
+                        Dashboard Operasional Pemandu
+                      </strong>
+                      <span className="text-[11px] text-[#7A818C]">
+                        Kembali ke operasional dan monitor tamu
+                      </span>
+                    </div>
+                    <button
+                      onClick={() => setActiveScreen('guide-dashboard')}
+                      className="px-3.5 py-1.5 bg-[#1F3A5F] hover:bg-[#162B46] text-white text-[11px] font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
+                    >
+                      Buka Dashboard
+                    </button>
                   </div>
-                  <button
-                    onClick={() => setActiveScreen('guide-dashboard')}
-                    className="px-3 py-1.5 bg-[#B8860B] hover:bg-[#996F08] text-white text-[11px] font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
-                  >
-                    Buka Dashboard
-                  </button>
-                </div>
+                ) : (
+                  <div className="p-4 bg-amber-50/60 dark:bg-slate-800/50 rounded-2xl border border-amber-200/70 dark:border-slate-700 space-y-2.5">
+                    <div className="flex items-start gap-2.5">
+                      <div className="w-7 h-7 rounded-lg bg-amber-100 dark:bg-slate-700 text-[#E0A93A] flex items-center justify-center shrink-0 mt-0.5">
+                        <ShieldCheck className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <strong className="text-xs font-bold block text-[#2B2B2B] dark:text-white">
+                          Punya Akun Mitra Pemandu?
+                        </strong>
+                        <span className="text-[11px] text-[#7A818C] block leading-tight mt-0.5">
+                          Akun Wisatawan dan Mitra Pemandu terpisah. Beralih ke akun Pemandu untuk membuka panel operasional.
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 pt-1">
+                      <button
+                        onClick={async () => {
+                          await signIn('pemandu@zamzam.id', '12345678');
+                        }}
+                        className="flex-1 py-2 bg-[#1F3A5F] hover:bg-[#162B46] text-white text-[11px] font-bold rounded-xl transition-all shadow-xs cursor-pointer text-center"
+                      >
+                        Beralih ke Akun Pemandu
+                      </button>
+                      <button
+                        onClick={() => {
+                          logout();
+                          setActiveScreen('login');
+                        }}
+                        className="px-3 py-2 bg-white dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 text-[#7A818C] dark:text-slate-200 text-[11px] font-bold rounded-xl border border-slate-200 dark:border-slate-600 transition-all cursor-pointer"
+                      >
+                        Login Lain
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Logout Button */}
