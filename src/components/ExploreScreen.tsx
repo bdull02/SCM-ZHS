@@ -194,7 +194,7 @@ export const ExploreScreen: React.FC = () => {
                   onClick={() => setSortBy(s)}
                   className={`px-3 py-1.5 rounded-xl font-bold capitalize transition-all ${
                     sortBy === s
-                      ? 'bg-[#B8860B] text-white border border-[#B8860B] shadow-xs'
+                      ? 'bg-[#B8860B] !text-white border border-[#B8860B] shadow-xs'
                       : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent'
                   }`}
                 >
@@ -208,7 +208,7 @@ export const ExploreScreen: React.FC = () => {
 
         {/* SECTION 1: DAFTAR TUR & DESTINASI WISATA (Grid 1 on Mobile, 3 on Desktop) */}
         <section className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <h3 className="text-base sm:text-lg font-black text-[#0F172A] dark:text-white">
                 Spot Wisata Terkurasi
@@ -218,10 +218,10 @@ export const ExploreScreen: React.FC = () => {
               </span>
             </div>
 
-            <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold flex items-center gap-1">
+            <div className="text-xs text-slate-500 dark:text-slate-400 font-semibold flex items-center gap-1.5 self-start sm:self-auto">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
               <span>Perlindungan Escrow 100%</span>
-            </span>
+            </div>
           </div>
 
           {filteredTours.length === 0 ? (
@@ -259,7 +259,7 @@ export const ExploreScreen: React.FC = () => {
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
                       
-                      <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#0F172A]/85 backdrop-blur-md text-[10px] font-extrabold text-white border border-white/20 shadow-sm">
+                      <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#0F172A]/90 backdrop-blur-md text-[10px] font-extrabold !text-white border border-white/20 shadow-md">
                         {tour.category}
                       </span>
 
@@ -487,13 +487,13 @@ export const ExploreScreen: React.FC = () => {
         </section>
 
         {/* DANA AMAN TERJAGA BANNER */}
-        <div className="p-4 sm:p-5 bg-sky-50 dark:bg-slate-800/90 border border-sky-200 dark:border-slate-700 rounded-3xl flex items-start sm:items-center gap-3.5 shadow-sm">
+        <div className="p-4 sm:p-5 bg-sky-50 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 rounded-3xl flex items-start sm:items-center gap-3.5 shadow-sm">
           <ShieldCheck className="w-6 h-6 text-[#B8860B] shrink-0 mt-0.5 sm:mt-0" />
           <div className="flex-1">
-            <strong className="block text-sm font-black text-[#0F172A] dark:text-white">
+            <strong className="block text-sm font-black !text-slate-900 dark:!text-white">
               Jaminan Transaksi Dana Aman Terjaga (Escrow Protection)
             </strong>
-            <p className="text-[11px] text-slate-700 dark:text-slate-300 font-medium leading-snug mt-0.5">
+            <p className="text-[11px] !text-slate-700 dark:!text-slate-300 font-medium leading-snug mt-0.5">
               Seluruh pembayaran disimpan di Rekening Bersama ZHS dan baru dicairkan ke pemandu wisata setelah kunjungan Anda terverifikasi selesai di lokasi. Pengembalian 100% jika dibatalkan H-3.
             </p>
           </div>

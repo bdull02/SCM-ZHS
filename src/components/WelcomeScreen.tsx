@@ -240,11 +240,11 @@ export const WelcomeScreen: React.FC = () => {
                     alt={spot.title}
                     className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-700"
                   />
-                  <div className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full bg-[#0F172A]/80 backdrop-blur-xs text-white text-[10px] font-bold flex items-center gap-1 shadow-sm">
+                  <div className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full bg-[#0F172A]/85 backdrop-blur-xs !text-white text-[10px] font-bold flex items-center gap-1 shadow-sm">
                     <Star className="w-3 h-3 text-[#B8860B] fill-[#B8860B]" />
                     <span>{spot.rating} ({spot.reviewsCount})</span>
                   </div>
-                  <span className="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#0F172A]/85 backdrop-blur-xs text-white text-[9px] font-extrabold uppercase tracking-wider border border-white/20 shadow-xs">
+                  <span className="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#0F172A]/90 backdrop-blur-xs !text-white text-[9px] font-extrabold uppercase tracking-wider border border-white/20 shadow-xs">
                     {spot.category}
                   </span>
                 </div>

@@ -165,11 +165,13 @@ export const GuideStartTourScreen: React.FC = () => {
                 onClick={() => {
                   alert('Mengunduh Buku Panduan Mitra Pemandu ZHS (Format PDF). Dokumen berisi SOP pendampingan, standar etika cagar budaya, dan alur pencairan escrow.');
                 }}
-                className="w-full py-3.5 px-4 rounded-2xl border border-[#B8860B]/40 hover:bg-[#B8860B]/10 bg-white dark:bg-slate-800 text-[#0F172A] dark:text-white font-bold text-xs transition-all shadow-xs flex items-center justify-center gap-2"
+                className="group w-full py-3.5 px-4 rounded-2xl border-2 border-[#B8860B]/60 hover:border-[#B8860B] bg-amber-500/10 hover:bg-[#B8860B] active:bg-[#996F08] transition-all duration-200 shadow-xs flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
                 title="Buka / Unduh Buku Panduan Resmi Mitra Pemandu ZHS"
               >
-                <Download className="w-4 h-4 text-[#B8860B]" />
-                <span>Guide Book (PDF) - Panduan Operasional Tur</span>
+                <Download className="w-4 h-4 text-[#B8860B] group-hover:text-white transition-colors shrink-0" />
+                <span className="font-extrabold text-xs text-[#996F08] dark:text-amber-300 group-hover:!text-white transition-colors">
+                  Guide Book (PDF) - Panduan Operasional Tur
+                </span>
               </button>
             </div>
           ) : (
@@ -195,10 +197,13 @@ export const GuideStartTourScreen: React.FC = () => {
                 onClick={() => {
                   alert('Mengunduh Buku Panduan Mitra Pemandu ZHS (Format PDF). Dokumen berisi SOP pendampingan, standar etika cagar budaya, dan alur pencairan escrow.');
                 }}
-                className="w-full py-3 px-4 rounded-xl border border-[#B8860B]/40 hover:bg-[#B8860B]/10 bg-white dark:bg-slate-800 text-[#0F172A] dark:text-white font-bold text-xs transition-all shadow-xs flex items-center justify-center gap-2"
+                className="group w-full py-3.5 px-4 rounded-2xl border-2 border-[#B8860B]/60 hover:border-[#B8860B] bg-amber-500/10 hover:bg-[#B8860B] active:bg-[#996F08] transition-all duration-200 shadow-xs flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
+                title="Buka / Unduh Buku Panduan Resmi Mitra Pemandu ZHS"
               >
-                <Download className="w-3.5 h-3.5 text-[#B8860B]" />
-                <span>Guide Book (PDF) - Panduan Operasional Tur</span>
+                <Download className="w-4 h-4 text-[#B8860B] group-hover:text-white transition-colors shrink-0" />
+                <span className="font-extrabold text-xs text-[#996F08] dark:text-amber-300 group-hover:!text-white transition-colors">
+                  Guide Book (PDF) - Panduan Operasional Tur
+                </span>
               </button>
             </div>
           )}
