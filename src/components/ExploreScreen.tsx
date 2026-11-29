@@ -165,16 +165,16 @@ export const ExploreScreen: React.FC = () => {
 
           {/* Category Filter Pills & Sort */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-1">
-            {/* Category pills */}
-            <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+            {/* Category pills (Wrapped on mobile to eliminate horizontal scrolling/slide) */}
+            <div className="flex flex-wrap gap-2 pt-1">
               {categories.map((cat) => (
                 <button
                   key={cat}
                   onClick={() => setActiveCategory(cat)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                     activeCategory === cat
-                      ? 'bg-[#19324d] text-white shadow-sm'
-                      : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
+                      ? 'bg-[#0F172A] text-white dark:bg-[#B8860B] dark:text-slate-900 shadow-sm'
+                      : 'bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
                   }`}
                 >
                   {cat}
@@ -182,20 +182,20 @@ export const ExploreScreen: React.FC = () => {
               ))}
             </div>
 
-            {/* Sort chips */}
-            <div className="flex items-center gap-1 text-xs shrink-0">
-              <span className="text-slate-400 font-medium mr-1 flex items-center gap-1">
-                <SlidersHorizontal className="w-3 h-3" />
+            {/* Sort chips with high-contrast active indicator */}
+            <div className="flex items-center gap-1.5 text-xs shrink-0 flex-wrap pt-1 md:pt-0">
+              <span className="text-slate-400 font-semibold mr-1 flex items-center gap-1">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-[#B8860B]" />
                 Urutkan:
               </span>
               {(['populer', 'rating', 'harga'] as const).map((s) => (
                 <button
                   key={s}
                   onClick={() => setSortBy(s)}
-                  className={`px-2.5 py-1 rounded-lg font-semibold capitalize transition-all ${
+                  className={`px-3 py-1.5 rounded-xl font-bold capitalize transition-all ${
                     sortBy === s
-                      ? 'bg-sky-100 text-sky-900 border border-sky-300'
-                      : 'text-slate-500 hover:text-slate-800'
+                      ? 'bg-[#B8860B] text-white border border-[#B8860B] shadow-xs'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent'
                   }`}
                 >
                   {s === 'populer' ? 'Terpopuler' : s === 'rating' ? 'Rating' : 'Harga'}
@@ -208,18 +208,19 @@ export const ExploreScreen: React.FC = () => {
 
         {/* SECTION 1: DAFTAR TUR & DESTINASI WISATA (Grid 1 on Mobile, 3 on Desktop) */}
         <section className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2">
             <div className="flex items-center gap-2">
-              <h3 className="text-base sm:text-lg font-extrabold text-[#19324d]">
+              <h3 className="text-base sm:text-lg font-black text-[#0F172A] dark:text-white">
                 Spot Wisata Terkurasi
               </h3>
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold">
+              <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#B8860B]/15 text-[#B8860B] dark:bg-[#B8860B]/25 dark:text-amber-400 border border-[#B8860B]/30 font-bold shrink-0">
                 {filteredTours.length} Spot
               </span>
             </div>
 
-            <span className="text-xs text-slate-400">
-              Perlindungan Escrow 100%
+            <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold flex items-center gap-1">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+              <span>Perlindungan Escrow 100%</span>
             </span>
           </div>
 
@@ -258,7 +259,7 @@ export const ExploreScreen: React.FC = () => {
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
                       
-                      <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/90 backdrop-blur-md text-[10px] font-extrabold text-[#19324d] shadow-sm">
+                      <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#0F172A]/85 backdrop-blur-md text-[10px] font-extrabold text-white border border-white/20 shadow-sm">
                         {tour.category}
                       </span>
 

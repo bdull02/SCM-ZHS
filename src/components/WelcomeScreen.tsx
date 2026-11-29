@@ -244,7 +244,7 @@ export const WelcomeScreen: React.FC = () => {
                     <Star className="w-3 h-3 text-[#B8860B] fill-[#B8860B]" />
                     <span>{spot.rating} ({spot.reviewsCount})</span>
                   </div>
-                  <span className="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-white/90 backdrop-blur-xs text-[#0F172A] text-[9px] font-extrabold uppercase tracking-wider border border-slate-200">
+                  <span className="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#0F172A]/85 backdrop-blur-xs text-white text-[9px] font-extrabold uppercase tracking-wider border border-white/20 shadow-xs">
                     {spot.category}
                   </span>
                 </div>
