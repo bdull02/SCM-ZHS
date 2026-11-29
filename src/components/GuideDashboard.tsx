@@ -274,6 +274,24 @@ export const GuideDashboard: React.FC = () => {
                   Rp {escrowLockedAmount.toLocaleString('id-ID')}
                 </span>
               </div>
+
+              <div className="flex items-center justify-between pt-1">
+                <button
+                  type="button"
+                  onClick={() => setActiveScreen('guide-dispute')}
+                  className="text-[11px] font-bold text-slate-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 flex items-center gap-1 transition-colors cursor-pointer"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5 text-red-500" />
+                  <span>Ajukan Dispute Escrow</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveScreen('help-center')}
+                  className="text-[11px] font-bold text-[#B8860B] hover:underline cursor-pointer"
+                >
+                  FAQ & SOP →
+                </button>
+              </div>
             </div>
           </div>
 
@@ -322,6 +340,21 @@ export const GuideDashboard: React.FC = () => {
               >
                 <Play className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
                 <span>Mulai Tur Hari Ini</span>
+              </button>
+
+              {/* Tinjau Booking Masuk (Dipindahkan tepat di bawah Mulai Tur Hari Ini) */}
+              <button
+                type="button"
+                onClick={() => setActiveScreen('guide-booking-request')}
+                className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-xl transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                <span>Tinjau Booking Masuk</span>
+                {pendingRequests.length > 0 && (
+                  <span className="px-1.5 py-0.2 bg-red-500 text-white text-[9px] font-black rounded-full shrink-0 animate-pulse">
+                    {pendingRequests.length}
+                  </span>
+                )}
               </button>
 
               <button
@@ -377,55 +410,7 @@ export const GuideDashboard: React.FC = () => {
         </div>
 
         {/* =========================================================================
-            3. QUICK OPERATIONAL ACTIONS (Streamlined Action Ribbon)
-            ========================================================================= */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-3 sm:p-4 shadow-sm">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            
-            <button
-              type="button"
-              onClick={() => setActiveScreen('guide-booking-request')}
-              className="p-3 sm:p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-emerald-400 dark:hover:border-emerald-600 bg-slate-50/80 dark:bg-slate-800/50 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20 transition-all text-left flex items-center gap-3 group cursor-pointer"
-            >
-              <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                <CheckCircle2 className="w-5 h-5" />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-black text-[#0F172A] dark:text-white group-hover:text-emerald-600 transition-colors truncate">
-                    Tinjau Booking Masuk
-                  </span>
-                  {pendingRequests.length > 0 && (
-                    <span className="px-1.5 py-0.2 bg-red-500 text-white text-[9px] font-black rounded-full shrink-0 animate-pulse">
-                      {pendingRequests.length}
-                    </span>
-                  )}
-                </div>
-                <span className="text-[10px] text-slate-400 block truncate">Tinjau & konfirmasi permintaan booking wisatawan</span>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveScreen('guide-dispute')}
-              className="p-3 sm:p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-red-400 dark:hover:border-red-600 bg-slate-50/80 dark:bg-slate-800/50 hover:bg-red-50/50 dark:hover:bg-red-950/20 transition-all text-left flex items-center gap-3 group cursor-pointer"
-            >
-              <div className="w-9 h-9 rounded-xl bg-red-100 dark:bg-red-900/40 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
-                <ShieldCheck className="w-5 h-5" />
-              </div>
-              <div className="min-w-0">
-                <span className="text-xs font-black text-[#0F172A] dark:text-white group-hover:text-red-600 transition-colors block truncate">
-                  Pusat Bantuan & Dispute
-                </span>
-                <span className="text-[10px] text-slate-400 block truncate">Resolusi sengketa dan perlindungan dana escrow</span>
-              </div>
-            </button>
-
-          </div>
-        </div>
-
-        {/* =========================================================================
-            4. WORKSPACE TABS & CONTENT
+            3. WORKSPACE TABS & CONTENT
             ========================================================================= */}
         <div className="space-y-5">
           
