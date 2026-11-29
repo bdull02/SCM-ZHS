@@ -168,7 +168,7 @@ export function App() {
       {!isDedicatedScreen && <Navbar />}
 
       {/* Main Screen Body: 100% naturally responsive without synthetic simulator frame */}
-      <main className="flex-1 w-full">
+      <main className={`flex-1 w-full max-w-full overflow-x-hidden ${!isDedicatedScreen ? 'pb-20 md:pb-0' : ''}`}>
         {renderScreenContent()}
       </main>
 

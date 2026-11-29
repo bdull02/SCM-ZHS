@@ -122,7 +122,7 @@ export const ExploreScreen: React.FC = () => {
         ) : (
           <>
             {/* HERO SEARCH & FILTER CONTAINER */}
-            <div className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 space-y-4 shadow-sm">
+            <div className="bg-white border border-slate-200 rounded-3xl p-4 sm:p-6 space-y-4 shadow-sm">
               
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>

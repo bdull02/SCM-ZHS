@@ -6,7 +6,12 @@ export const metadata: Metadata = {
   description: 'Temukan pemandu lokal dan destinasi tersembunyi bersama Zam Zam Hidden Spot.'
 };
 
-export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = { 
+  width: 'device-width', 
+  initialScale: 1,
+  maximumScale: 5,
+  viewportFit: 'cover'
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

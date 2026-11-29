@@ -42,7 +42,7 @@ export const AIChatbotWidget: React.FC = () => {
     return (
       <button
         onClick={() => toggleAiDrawer(true)}
-        className="fixed bottom-32 sm:bottom-8 right-3 z-40 w-9 h-9 bg-[#19324d] hover:bg-[#122438] text-white rounded-full shadow-lg flex items-center justify-center border border-cyan-400/40 hover:scale-110 active:scale-95 transition-all"
+        className="fixed bottom-[calc(72px+env(safe-area-inset-bottom,0px))] sm:bottom-8 right-3 z-40 w-9 h-9 bg-[#19324d] hover:bg-[#122438] text-white rounded-full shadow-lg flex items-center justify-center border border-cyan-400/40 hover:scale-110 active:scale-95 transition-all"
         title="Tanya AI ZHS"
       >
         <div className="relative">
@@ -70,11 +70,11 @@ export const AIChatbotWidget: React.FC = () => {
   ];
 
   return (
-    <div className="fixed bottom-20 sm:bottom-6 right-4 z-50 flex flex-col items-end animate-in slide-in-from-bottom-4 duration-200">
+    <div className="fixed bottom-[calc(68px+env(safe-area-inset-bottom,0px))] sm:bottom-6 right-3 sm:right-4 z-50 flex flex-col items-end animate-in slide-in-from-bottom-4 duration-200">
       
       {/* CHAT WINDOW */}
-      <div className={`w-[85vw] sm:w-[400px] bg-white border border-slate-300 rounded-2xl shadow-2xl flex flex-col overflow-hidden transition-all duration-300 ${
-        isMinimized ? 'h-12' : 'h-[480px] sm:h-[560px] max-h-[70vh]'
+      <div className={`w-[calc(100vw-24px)] max-w-[370px] sm:w-[400px] bg-white border border-slate-300 rounded-2xl shadow-2xl flex flex-col overflow-hidden transition-all duration-300 ${
+        isMinimized ? 'h-12' : 'h-[460px] sm:h-[560px] max-h-[72vh]'
       }`}>
         
         {/* Header Bar (Pages 74 & 75) */}

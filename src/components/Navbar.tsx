@@ -34,22 +34,22 @@ export const Navbar: React.FC = () => {
   };
 
   return (
-    <header className={`sticky top-0 z-40 transition-all shadow-xs selection:bg-[#B8860B] selection:text-white border-b px-4 md:px-8 py-3 ${
+    <header className={`sticky top-0 z-40 transition-all shadow-xs selection:bg-[#B8860B] selection:text-white border-b px-3 sm:px-6 md:px-8 py-2.5 sm:py-3 ${
       darkMode 
         ? 'bg-[#0F172A]/95 text-white border-slate-800 backdrop-blur-md' 
         : 'bg-white/95 text-[#0F172A] border-[#0F172A]/10 backdrop-blur-md'
     }`}>
-      <div className="max-w-7xl mx-auto flex items-center justify-between">
+      <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
         
         {/* Brand Logo & Name */}
         <div 
           onClick={handleBrandClick}
-          className="flex items-center gap-3 cursor-pointer group"
+          className="flex items-center gap-2 sm:gap-3 cursor-pointer group min-w-0 shrink"
         >
-          <LogoZH size={38} withContainer={true} />
-          <div>
-            <div className="flex items-center gap-2">
-              <span className={`font-black text-base tracking-tight transition-colors group-hover:text-[#B8860B] ${
+          <LogoZH size={34} withContainer={true} />
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <span className={`font-black text-sm sm:text-base tracking-tight transition-colors group-hover:text-[#B8860B] truncate max-w-[155px] sm:max-w-none ${
                 darkMode ? 'text-white' : 'text-[#0F172A]'
               }`}>
                 Zamzam Hidden Spot
@@ -219,14 +219,15 @@ export const Navbar: React.FC = () => {
               <button
                 id="btn-nav-login-right"
                 onClick={() => setActiveScreen('login')}
-                className={`text-xs font-bold px-5 py-2 rounded-full shadow-sm transition-transform active:scale-95 flex items-center gap-1.5 ${
+                className={`text-xs font-bold px-3 py-1.5 sm:px-5 sm:py-2 rounded-full shadow-sm transition-transform active:scale-95 flex items-center gap-1.5 ${
                   darkMode 
                     ? 'bg-[#B8860B] hover:bg-[#996F08] text-white' 
                     : 'bg-[#0F172A] hover:bg-[#1E293B] text-white'
                 }`}
               >
                 <LogIn className="w-3.5 h-3.5" />
-                <span>Masuk / Login</span>
+                <span className="sm:hidden">Masuk</span>
+                <span className="hidden sm:inline">Masuk / Login</span>
               </button>
             </div>
           ) : (
@@ -301,7 +302,7 @@ export const BottomNav: React.FC = () => {
 
   if (isGuest) {
     return (
-      <nav className={`md:hidden fixed bottom-0 left-0 right-0 z-40 px-6 py-2.5 flex items-center justify-around border-t shadow-lg ${navBg}`}>
+      <nav className={`md:hidden fixed bottom-0 left-0 right-0 z-40 px-4 sm:px-6 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center justify-around border-t shadow-lg ${navBg}`}>
         <button
           onClick={() => setActiveScreen('welcome')}
           className={`flex flex-col items-center gap-1 text-[10px] font-bold ${
@@ -335,7 +336,7 @@ export const BottomNav: React.FC = () => {
 
   if (isGuide) {
     return (
-      <nav className={`md:hidden fixed bottom-0 left-0 right-0 z-40 px-6 py-2 flex items-center justify-around border-t shadow-lg ${navBg}`}>
+      <nav className={`md:hidden fixed bottom-0 left-0 right-0 z-40 px-4 sm:px-6 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center justify-around border-t shadow-lg ${navBg}`}>
         <button
           onClick={() => setActiveScreen('guide-dashboard')}
           className={`flex flex-col items-center gap-1 text-[10px] font-bold ${
@@ -370,10 +371,10 @@ export const BottomNav: React.FC = () => {
   }
 
   return (
-    <nav className={`md:hidden fixed bottom-0 left-0 right-0 z-40 px-4 py-2 flex items-center justify-around border-t shadow-lg ${navBg}`}>
+    <nav className={`md:hidden fixed bottom-0 left-0 right-0 z-40 px-2 sm:px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center justify-around border-t shadow-lg ${navBg}`}>
       <button
         onClick={() => setActiveScreen('home')}
-        className={`flex flex-col items-center gap-1 text-[10px] font-bold ${
+        className={`flex flex-col items-center gap-1 text-[10px] font-bold py-1 px-2 ${
           activeScreen === 'home' ? 'text-[#B8860B]' : darkMode ? 'text-slate-400' : 'text-slate-500'
         }`}
       >
@@ -383,7 +384,7 @@ export const BottomNav: React.FC = () => {
 
       <button
         onClick={() => setActiveScreen('explore')}
-        className={`flex flex-col items-center gap-1 text-[10px] font-bold ${
+        className={`flex flex-col items-center gap-1 text-[10px] font-bold py-1 px-2 ${
           activeScreen === 'explore' ? 'text-[#B8860B]' : darkMode ? 'text-slate-400' : 'text-slate-500'
         }`}
       >
@@ -393,7 +394,7 @@ export const BottomNav: React.FC = () => {
 
       <button
         onClick={() => setActiveScreen('booking-detail')}
-        className={`flex flex-col items-center gap-1 text-[10px] font-bold ${
+        className={`flex flex-col items-center gap-1 text-[10px] font-bold py-1 px-2 ${
           activeScreen === 'booking-detail' ? 'text-[#B8860B]' : darkMode ? 'text-slate-400' : 'text-slate-500'
         }`}
       >
@@ -403,7 +404,7 @@ export const BottomNav: React.FC = () => {
 
       <button
         onClick={() => setActiveScreen('voucher')}
-        className={`flex flex-col items-center gap-1 text-[10px] font-bold ${
+        className={`flex flex-col items-center gap-1 text-[10px] font-bold py-1 px-2 ${
           activeScreen === 'voucher' ? 'text-[#B8860B]' : darkMode ? 'text-slate-400' : 'text-slate-500'
         }`}
       >
@@ -413,7 +414,7 @@ export const BottomNav: React.FC = () => {
 
       <button
         onClick={() => setActiveScreen('profile')}
-        className={`flex flex-col items-center gap-1 text-[10px] font-bold ${
+        className={`flex flex-col items-center gap-1 text-[10px] font-bold py-1 px-2 ${
           activeScreen === 'profile' ? 'text-[#B8860B]' : darkMode ? 'text-slate-400' : 'text-slate-500'
         }`}
       >

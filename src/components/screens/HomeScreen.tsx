@@ -111,10 +111,10 @@ export const HomeScreen: React.FC = () => {
               <div
                 key={spot.id}
                 onClick={() => openDestination(spot.id)}
-                className="bg-white border border-slate-200/90 rounded-2xl p-3.5 flex gap-3.5 hover:shadow-lg hover:border-[#B8860B]/40 transition-all cursor-pointer group"
+                className="bg-white border border-slate-200/90 rounded-2xl p-3 sm:p-3.5 flex gap-3 sm:gap-3.5 hover:shadow-lg hover:border-[#B8860B]/40 transition-all cursor-pointer group"
               >
                 {/* Preview Image */}
-                <div className="w-28 sm:w-32 h-28 sm:h-32 rounded-xl overflow-hidden bg-slate-100 shrink-0">
+                <div className="w-24 sm:w-32 h-24 sm:h-32 rounded-xl overflow-hidden bg-slate-100 shrink-0">
                   <img
                     src={spot.image}
                     alt={spot.title}

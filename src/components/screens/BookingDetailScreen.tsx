@@ -76,16 +76,16 @@ export const BookingDetailScreen: React.FC = () => {
         
         {/* Top Back Navigation & Page Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#0F172A]/10">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4">
             <button
               onClick={() => setActiveScreen('home')}
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 hover:border-[#B8860B]/40 bg-white text-xs font-bold text-[#0F172A] hover:text-[#B8860B] shadow-2xs transition-all"
+              className="self-start inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 hover:border-[#B8860B]/40 bg-white text-xs font-bold text-[#0F172A] hover:text-[#B8860B] shadow-2xs transition-all shrink-0"
             >
               <ArrowLeft className="w-3.5 h-3.5 text-[#B8860B]" />
-              <span>Kembali ke Beranda</span>
+              <span>Kembali<span className="hidden sm:inline"> ke Beranda</span></span>
             </button>
             <div>
-              <h1 className="text-lg sm:text-2xl font-black text-[#0F172A] tracking-tight">
+              <h1 className="text-base sm:text-2xl font-black text-[#0F172A] tracking-tight">
                 Riwayat Booking & E-Tiket
               </h1>
               <p className="text-xs text-slate-500">
@@ -94,8 +94,8 @@ export const BookingDetailScreen: React.FC = () => {
             </div>
           </div>
 
-          <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 self-start sm:self-auto shadow-2xs">
-            <ShieldCheck className="w-4 h-4 text-emerald-600" />
+          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 self-start sm:self-auto shadow-2xs">
+            <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>100% Dana Aman di Rekening Escrow ZHS</span>
           </div>
         </div>

@@ -213,7 +213,7 @@ export const WelcomeScreen: React.FC = () => {
       </div>
 
       {/* MAIN CONTENT AREA */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-6 py-12 space-y-12 z-10">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8 sm:space-y-12 z-10">
         
         {/* REKOMENDASI WISATA YANG BANYAK DIPILIH (REVISED TITLE & REMOVED "LIHAT SEMUA KATALOG") */}
         <div className="space-y-4">

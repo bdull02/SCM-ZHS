@@ -62,7 +62,7 @@ export const LoginScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#FFFFF0] text-[#0F172A] flex items-center justify-center p-4 sm:p-6 lg:p-10 selection:bg-[#B8860B] selection:text-white">
+    <div className="min-h-screen w-full bg-[#FFFFF0] text-[#0F172A] flex items-center justify-center p-3 sm:p-6 lg:p-10 selection:bg-[#B8860B] selection:text-white">
       
       {/* DESKTOP SPLIT CONTAINER (Full Responsive 2-Column Card) */}
       <div className="w-full max-w-5xl bg-white rounded-3xl shadow-2xl border border-slate-200/90 overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[640px]">
@@ -148,7 +148,7 @@ export const LoginScreen: React.FC = () => {
         </div>
 
         {/* RIGHT COLUMN: LOGIN FORM (Clean, Spacious Desktop Layout) */}
-        <div className="lg:col-span-7 p-6 sm:p-10 lg:p-12 flex flex-col justify-between bg-white">
+        <div className="lg:col-span-7 p-4 sm:p-8 lg:p-12 flex flex-col justify-between bg-white">
           
           {/* Header on Form Side */}
           <div>

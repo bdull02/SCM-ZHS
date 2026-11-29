@@ -209,7 +209,7 @@ export const RegisterScreen: React.FC = () => {
     }`;
 
   return (
-    <div className="min-h-screen w-full bg-[#FFFFF0] text-[#0F172A] flex items-center justify-center p-4 sm:p-6 lg:p-10 selection:bg-[#B8860B] selection:text-white">
+    <div className="min-h-screen w-full bg-[#FFFFF0] text-[#0F172A] flex items-center justify-center p-3 sm:p-6 lg:p-10 selection:bg-[#B8860B] selection:text-white">
       
       {/* DESKTOP SPLIT CONTAINER (2-Column Full Responsive Card) */}
       <div className="w-full max-w-5xl bg-white rounded-3xl shadow-2xl border border-slate-200/90 overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[640px]">
@@ -295,7 +295,7 @@ export const RegisterScreen: React.FC = () => {
         </div>
 
         {/* RIGHT COLUMN: REGISTRATION FLOW FORM (DESKTOP OPTIMIZED) */}
-        <div className="lg:col-span-7 p-6 sm:p-10 lg:p-12 flex flex-col justify-between bg-white overflow-y-auto max-h-[85vh] lg:max-h-none">
+        <div className="lg:col-span-7 p-4 sm:p-8 lg:p-12 flex flex-col justify-between bg-white overflow-y-auto max-h-[85vh] lg:max-h-none">
           
           {/* ─── ROLE SELECT ─── */}
           {step === 'role-select' && (
