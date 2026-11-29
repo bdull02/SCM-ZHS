@@ -380,7 +380,7 @@ export const GuideDashboard: React.FC = () => {
             3. QUICK OPERATIONAL ACTIONS (Streamlined Action Ribbon)
             ========================================================================= */}
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-3 sm:p-4 shadow-sm">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             
             <button
               type="button"
@@ -401,23 +401,7 @@ export const GuideDashboard: React.FC = () => {
                     </span>
                   )}
                 </div>
-                <span className="text-[10px] text-slate-400 block truncate">Permintaan masuk</span>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveScreen('guide-start-tour')}
-              className="p-3 sm:p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-sky-400 dark:hover:border-sky-600 bg-slate-50/80 dark:bg-slate-800/50 hover:bg-sky-50/50 dark:hover:bg-sky-950/20 transition-all text-left flex items-center gap-3 group cursor-pointer"
-            >
-              <div className="w-9 h-9 rounded-xl bg-sky-100 dark:bg-sky-900/40 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
-                <Play className="w-4 h-4 fill-sky-600" />
-              </div>
-              <div className="min-w-0">
-                <span className="text-xs font-black text-[#0F172A] dark:text-white group-hover:text-sky-600 transition-colors block truncate">
-                  Mulai Tur Hari Ini
-                </span>
-                <span className="text-[10px] text-slate-400 block truncate">Sesi & check-in tamu</span>
+                <span className="text-[10px] text-slate-400 block truncate">Permintaan booking masuk</span>
               </div>
             </button>
 
@@ -433,7 +417,7 @@ export const GuideDashboard: React.FC = () => {
                 <span className="text-xs font-black text-[#0F172A] dark:text-white group-hover:text-amber-600 transition-colors block truncate">
                   Lapor No-Show
                 </span>
-                <span className="text-[10px] text-slate-400 block truncate">Tamu tidak hadir</span>
+                <span className="text-[10px] text-slate-400 block truncate">Wisatawan tidak hadir</span>
               </div>
             </button>
 
@@ -449,7 +433,7 @@ export const GuideDashboard: React.FC = () => {
                 <span className="text-xs font-black text-[#0F172A] dark:text-white group-hover:text-red-600 transition-colors block truncate">
                   Ajukan Dispute
                 </span>
-                <span className="text-[10px] text-slate-400 block truncate">Resolusi escrow ZHS</span>
+                <span className="text-[10px] text-slate-400 block truncate">Resolusi sengketa escrow</span>
               </div>
             </button>
 
