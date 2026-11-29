@@ -197,7 +197,35 @@ export interface DirectChatMessage {
   timestamp: string;
 }
 
-export const INITIAL_DIRECT_CHAT_MESSAGES: DirectChatMessage[] = [];
+export const INITIAL_DIRECT_CHAT_MESSAGES: DirectChatMessage[] = [
+  {
+    id: 'demo-msg-1',
+    bookingId: 'BK-ZHS-001',
+    senderRole: 'wisatawan',
+    senderName: 'Faiz Ramadhan',
+    senderAvatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80',
+    text: 'Halo Kang Asep, salam kenal! Untuk tur Situ Buleud nanti kumpulnya di gerbang utama atau dekat air mancur?',
+    timestamp: '08:30 WIB'
+  },
+  {
+    id: 'demo-msg-2',
+    bookingId: 'BK-ZHS-001',
+    senderRole: 'pemandu',
+    senderName: 'Kang Asep Somantri, S.Pd',
+    senderAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80',
+    text: 'Sampurasun Kang Faiz! Kita kumpul di Gazebo Heritage ZHS dekat gerbang utama ya, saya sudah standby pakai seragam batik pemandu ZHS.',
+    timestamp: '08:32 WIB'
+  },
+  {
+    id: 'demo-msg-3',
+    bookingId: 'BK-ZHS-001',
+    senderRole: 'wisatawan',
+    senderName: 'Faiz Ramadhan',
+    senderAvatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80',
+    text: 'Siap Kang, saya bersama 2 teman sedang jalan ke arah situ. Sampai ketemu sebentar lagi!',
+    timestamp: '08:35 WIB'
+  }
+];
 
 /** Booking kosong sebagai nilai awal. Dibuat ulang setelah katalog database selesai dimuat. */
 const makeDefaultBooking = (): BookingState => {
@@ -1134,12 +1162,30 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   sendDirectChatMessage: async (bookingId, text) => {
     const { currentUser, userBookings, activeBooking } = get();
-    const booking = userBookings.find((b) => b.id === bookingId) || activeBooking;
-    if (!currentUser || !booking?.dbId) return;
-    try {
-      await sendChat(booking.dbId, currentUser.id, text); // pesan muncul lewat subscription realtime
-    } catch (err: any) {
-      window.alert(err.message ?? 'Pesan gagal terkirim');
+    const targetId = bookingId || get().activeChatBookingId || activeBooking.id || 'BK-ZHS-001';
+    if (!currentUser) return;
+
+    const newMsg: DirectChatMessage = {
+      id: 'msg-' + Date.now(),
+      bookingId: targetId,
+      senderRole: (currentUser.role === 'pemandu' ? 'pemandu' : 'wisatawan'),
+      senderName: currentUser.name || (currentUser.role === 'pemandu' ? 'Kang Asep Somantri, S.Pd' : 'Faiz Ramadhan'),
+      senderAvatar: currentUser.avatar,
+      text: text,
+      timestamp: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB'
+    };
+
+    set((st) => ({
+      directChatMessages: [...st.directChatMessages, newMsg]
+    }));
+
+    const booking = userBookings.find((b) => b.id === targetId) || activeBooking;
+    if (booking?.dbId) {
+      try {
+        await sendChat(booking.dbId, currentUser.id, text);
+      } catch (err: any) {
+        console.warn('Realtime chat error:', err);
+      }
     }
   },
 
