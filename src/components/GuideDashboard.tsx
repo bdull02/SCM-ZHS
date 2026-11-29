@@ -146,38 +146,52 @@ export const GuideDashboard: React.FC = () => {
               </div>
             </div>
 
-            {/* Availability Toggle Switch */}
-            <div className="bg-slate-50 border border-slate-200 p-4 rounded-2xl flex items-center justify-between md:justify-end gap-4 shadow-2xs">
+            {/* Availability Interactive Toggle Switch (ONLINE & OFFLINE) */}
+            <div className="bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 p-3.5 sm:p-4 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-2xs">
               <div>
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                <span className="text-[10px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider block">
                   STATUS OPERASIONAL
                 </span>
-                <span className={`text-xs font-black ${guideAvailability ? 'text-emerald-700' : 'text-slate-500'}`}>
-                  {guideAvailability ? '● SIAP TERIMA TOUR (ONLINE)' : '○ ISTIRAHAT (OFFLINE)'}
-                </span>
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <span className={`w-2.5 h-2.5 rounded-full ${guideAvailability ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`} />
+                  <span className={`text-xs font-black ${guideAvailability ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'}`}>
+                    {guideAvailability ? 'SIAP TERIMA TOUR (ONLINE)' : 'ISTIRAHAT (OFFLINE)'}
+                  </span>
+                </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              {/* Segmented Control Buttons: ONLINE vs OFFLINE */}
+              <div className="inline-flex p-1 bg-slate-200/80 dark:bg-slate-900/80 rounded-xl border border-slate-300/60 dark:border-slate-700">
                 <button
+                  type="button"
                   onClick={() => {
-                    alert('Mengunduh Buku Panduan Mitra Pemandu ZHS (Format PDF). Dokumen berisi SOP pendampingan, standar etika cagar budaya, dan alur pencairan escrow.');
+                    if (!guideAvailability) toggleGuideAvailability();
                   }}
-                  className="px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-xs bg-white border border-[#B8860B]/40 hover:bg-[#B8860B]/10 text-[#0F172A] flex items-center gap-1.5"
-                  title="Unduh Buku Panduan Resmi Pemandu"
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-black transition-all flex items-center gap-1.5 ${
+                    guideAvailability
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                  title="Aktifkan status Online untuk menerima pesanan tur baru"
                 >
-                  <Download className="w-3.5 h-3.5 text-[#B8860B]" />
-                  <span className="hidden sm:inline">Guide Book (PDF)</span>
+                  <span className={`w-2 h-2 rounded-full ${guideAvailability ? 'bg-white' : 'bg-slate-400'}`} />
+                  <span>ONLINE</span>
                 </button>
 
                 <button
-                  onClick={toggleGuideAvailability}
-                  className={`px-4 py-2 rounded-xl text-xs font-extrabold transition-all shadow-sm ${
-                    guideAvailability
-                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                      : 'bg-slate-200 hover:bg-slate-300 text-slate-700'
+                  type="button"
+                  onClick={() => {
+                    if (guideAvailability) toggleGuideAvailability();
+                  }}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-black transition-all flex items-center gap-1.5 ${
+                    !guideAvailability
+                      ? 'bg-slate-700 dark:bg-slate-700 text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
+                  title="Ubah ke Offline saat sedang istirahat"
                 >
-                  {guideAvailability ? 'Online' : 'Ubah ke Online'}
+                  <span className={`w-2 h-2 rounded-full ${!guideAvailability ? 'bg-white' : 'bg-slate-400'}`} />
+                  <span>OFFLINE</span>
                 </button>
               </div>
             </div>

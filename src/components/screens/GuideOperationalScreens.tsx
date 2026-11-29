@@ -3,7 +3,7 @@ import { useAppStore } from '../../store/useAppStore';
 import {
   ArrowLeft, MapPin, QrCode, CheckCircle2, Clock,
   Users, AlertTriangle, Check, X, Camera, Upload,
-  ChevronRight, Star, ShieldCheck, AlertCircle
+  ChevronRight, Star, ShieldCheck, AlertCircle, Download
 } from 'lucide-react';
 
 type AgendaStatus = 'done' | 'ongoing' | 'upcoming';
@@ -151,25 +151,54 @@ export const GuideStartTourScreen: React.FC = () => {
           </div>
 
           {!sessionActive ? (
-            <button
-              onClick={() => setShowActivateModal(true)}
-              className="w-full py-4 bg-[#19324d] hover:bg-[#122438] text-white font-extrabold text-sm uppercase tracking-wider rounded-2xl shadow-md transition-all flex items-center justify-center gap-2"
-            >
-              <span>Aktifkan Sesi Tur & Beritahu Wisatawan</span>
-            </button>
-          ) : (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-3">
               <button
-                onClick={() => setShowQrScanner(true)}
-                className="py-3 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5"
+                onClick={() => setShowActivateModal(true)}
+                className="w-full py-4 bg-[#19324d] hover:bg-[#122438] text-white font-extrabold text-sm uppercase tracking-wider rounded-2xl shadow-md transition-all flex items-center justify-center gap-2"
               >
-                <QrCode className="w-4 h-4" /> Check-In Digital
+                <span>Aktifkan Sesi Tur & Beritahu Wisatawan</span>
               </button>
+
+              {/* Guide Book PDF Button (Dipindahkan tepat di bawah tombol aktifkan sesi tur) */}
               <button
-                onClick={() => setShowFinishModal(true)}
-                className="py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5"
+                type="button"
+                onClick={() => {
+                  alert('Mengunduh Buku Panduan Mitra Pemandu ZHS (Format PDF). Dokumen berisi SOP pendampingan, standar etika cagar budaya, dan alur pencairan escrow.');
+                }}
+                className="w-full py-3.5 px-4 rounded-2xl border border-[#B8860B]/40 hover:bg-[#B8860B]/10 bg-white dark:bg-slate-800 text-[#0F172A] dark:text-white font-bold text-xs transition-all shadow-xs flex items-center justify-center gap-2"
+                title="Buka / Unduh Buku Panduan Resmi Mitra Pemandu ZHS"
               >
-                <CheckCircle2 className="w-4 h-4" /> Tur Selesai
+                <Download className="w-4 h-4 text-[#B8860B]" />
+                <span>Guide Book (PDF) - Panduan Operasional Tur</span>
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  onClick={() => setShowQrScanner(true)}
+                  className="py-3 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5"
+                >
+                  <QrCode className="w-4 h-4" /> Check-In Digital
+                </button>
+                <button
+                  onClick={() => setShowFinishModal(true)}
+                  className="py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5"
+                >
+                  <CheckCircle2 className="w-4 h-4" /> Tur Selesai
+                </button>
+              </div>
+
+              {/* Guide Book PDF Button */}
+              <button
+                type="button"
+                onClick={() => {
+                  alert('Mengunduh Buku Panduan Mitra Pemandu ZHS (Format PDF). Dokumen berisi SOP pendampingan, standar etika cagar budaya, dan alur pencairan escrow.');
+                }}
+                className="w-full py-3 px-4 rounded-xl border border-[#B8860B]/40 hover:bg-[#B8860B]/10 bg-white dark:bg-slate-800 text-[#0F172A] dark:text-white font-bold text-xs transition-all shadow-xs flex items-center justify-center gap-2"
+              >
+                <Download className="w-3.5 h-3.5 text-[#B8860B]" />
+                <span>Guide Book (PDF) - Panduan Operasional Tur</span>
               </button>
             </div>
           )}
