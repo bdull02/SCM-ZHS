@@ -5,10 +5,18 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 // CORS ditulis langsung di sini (bukan impor) supaya file ini berdiri sendiri: bisa ditempel utuh di editor
 // dashboard Supabase tanpa folder _shared.
-const corsHeaders = {
+const baseCors = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, GET, OPTIONS'
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-api-version',
+  'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
+  'Access-Control-Max-Age': '86400'
+};
+// Versi supabase-js yang berbeda mengirim header tambahan. Jika preflight tidak mengizinkannya, browser
+// membatalkan POST (tampil sebagai "permintaan-ditolak"), jadi header yang diminta browser dipantulkan balik.
+let corsHeaders: Record<string, string> = baseCors;
+const withCors = (req: Request) => {
+  const asked = req.headers.get('Access-Control-Request-Headers');
+  corsHeaders = asked ? { ...baseCors, 'Access-Control-Allow-Headers': `${baseCors['Access-Control-Allow-Headers']}, ${asked}` } : baseCors;
 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -120,6 +128,7 @@ function normalizeContents(history: any[], message: string) {
 }
 
 Deno.serve(async (req) => {
+  withCors(req);
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   // Cek kesehatan: buka alamat fungsi ini di browser. Tidak memuat rahasia apa pun.
   if (req.method === 'GET') {

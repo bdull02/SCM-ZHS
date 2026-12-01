@@ -5,6 +5,11 @@ import { supabase, isSupabaseConfigured, supabaseUrl } from '../lib/supabase';
  * Chat AI dipanggil lewat Edge Function `ai-chat`.
  * API key Gemini TIDAK ada di browser: tersimpan sebagai secret di Supabase.
  */
+/**
+ * Slug fungsi di URL Supabase (…/functions/v1/<slug>). Dashboard Supabase kadang membuat slug acak
+ * (mis. "clever-resp…") walau labelnya "ai-chat"; isi NEXT_PUBLIC_AI_FUNCTION dengan slug yang benar.
+ */
+const AI_FUNCTION = process.env.NEXT_PUBLIC_AI_FUNCTION?.trim() || 'ai-chat';
 export interface AiHistoryItem {
   sender: 'user' | 'ai' | 'admin';
   text: string;
@@ -42,7 +47,7 @@ async function diagnoseFetchFailure(): Promise<{ code: string; hint: string }> {
       hint: 'NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY tidak terbaca di build ini. Periksa Environment Variables di Vercel (atau .env.local), lalu Redeploy tanpa build cache.'
     };
   }
-  const url = `${supabaseUrl}/functions/v1/ai-chat`;
+  const url = `${supabaseUrl}/functions/v1/${AI_FUNCTION}`;
   try {
     const r = await fetch(url, { method: 'GET', signal: AbortSignal.timeout(6000) });
     return {
@@ -66,7 +71,7 @@ async function diagnoseFetchFailure(): Promise<{ code: string; hint: string }> {
 }
 
 export async function callGeminiApi(userMessage: string, history: AiHistoryItem[] = []): Promise<string> {
-  const { data, error } = await supabase.functions.invoke('ai-chat', {
+  const { data, error } = await supabase.functions.invoke(AI_FUNCTION, {
     body: {
       message: userMessage,
       history: history.slice(-10).map((m) => ({ role: m.sender === 'user' ? 'user' : 'model', text: m.text }))

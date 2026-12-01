@@ -116,7 +116,7 @@ export const DirectChatScreen: React.FC = () => {
         ? (b.touristAvatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80')
         : (b.guide?.avatar || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80'),
       partnerSubtitle: isGuideUser 
-        ? `${b.pax || 3} Peserta • Wisatawan Terverifikasi`
+        ? `${b.participants || 3} Peserta • Wisatawan Terverifikasi`
         : 'Mitra Pemandu BNSP #ID-BNSP-889',
       partnerRole: (isGuideUser ? 'wisatawan' : 'pemandu') as 'wisatawan' | 'pemandu',
       tourTitle: b.title || 'Tur Budaya & Alam Zamzam',

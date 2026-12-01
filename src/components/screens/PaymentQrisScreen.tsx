@@ -1,15 +1,23 @@
 import React, { useState, useEffect } from 'react';
 import { useAppStore } from '../../store/useAppStore';
 import { 
-  ArrowLeft, QrCode, ShieldCheck, Clock, Download, 
+  ArrowLeft, QrCode, ShieldCheck, Clock, Download, Copy,
   CheckCircle2, CreditCard, AlertCircle 
 } from 'lucide-react';
+
+/** QRIS statis merchant untuk demo (public/qris-demo.jpg). Nominal TIDAK tertanam di kode, pembayar mengetik sendiri. */
+const STATIC_QRIS_SRC = '/qris-demo.jpg';
 
 export const PaymentQrisScreen: React.FC = () => {
   const { activeBooking, paymentInfo, processPaymentSuccess, demoPayCurrent, setActiveScreen } = useAppStore();
   // Simpan gambar QR; jika peramban memblokir unduhan lintas-situs, buka gambarnya di tab baru
+  const useStatic = Boolean(paymentInfo?.demo && !paymentInfo?.qrUrl && !paymentInfo?.vaNumber);
+  const [copied, setCopied] = useState(false);
+  const copyAmount = async () => {
+    try { await navigator.clipboard.writeText(String(activeBooking.totalAmount)); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* diabaikan */ }
+  };
   const handleSaveQr = async () => {
-    const url = paymentInfo?.qrUrl;
+    const url = useStatic ? STATIC_QRIS_SRC : paymentInfo?.qrUrl;
     if (!url) return;
     try {
       const blob = await (await fetch(url)).blob();
@@ -78,6 +86,20 @@ export const PaymentQrisScreen: React.FC = () => {
 
         {/* QR CODE BOX (exact as Figma Page 42 & 45) */}
         <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 text-center space-y-4 shadow-sm max-w-md mx-auto">
+          {useStatic ? (
+            <div className="space-y-3">
+              <img src={STATIC_QRIS_SRC} alt="QRIS merchant ZHS" className="w-full max-w-[300px] mx-auto rounded-2xl border border-slate-300 shadow-sm" />
+              <div className="bg-amber-50 border border-amber-300 rounded-2xl p-3 text-left space-y-2">
+                <p className="text-xs text-amber-900 font-semibold">
+                  QRIS ini statis: nominal tidak terisi otomatis. Ketik nominal tepat
+                  <strong> Rp {activeBooking.totalAmount.toLocaleString('id-ID')}</strong> saat membayar.
+                </p>
+                <button type="button" onClick={() => void copyAmount()} className="inline-flex items-center gap-1.5 text-xs font-bold text-[#19324d] underline">
+                  <Copy className="w-3.5 h-3.5" /> {copied ? 'Nominal tersalin' : 'Salin nominal'}
+                </button>
+              </div>
+            </div>
+          ) : (
           <div className="relative p-6 bg-slate-50 border border-slate-200 rounded-3xl w-64 h-64 mx-auto flex flex-col items-center justify-center shadow-inner">
             {paymentInfo?.qrUrl ? (
               <img src={paymentInfo.qrUrl} alt="QRIS pembayaran" className="w-48 h-48 object-contain" />
@@ -101,6 +123,7 @@ export const PaymentQrisScreen: React.FC = () => {
               {paymentInfo?.vaNumber ? paymentInfo.method : 'QRIS NASIONAL ID'}
             </span>
           </div>
+          )}
 
           <span className="text-xs font-bold text-[#19324d] block">
             SCAN QRIS UNTUK MEMBAYAR
@@ -108,7 +131,7 @@ export const PaymentQrisScreen: React.FC = () => {
 
           <button
             type="button"
-            disabled={!paymentInfo?.qrUrl}
+            disabled={!useStatic && !paymentInfo?.qrUrl}
             onClick={() => void handleSaveQr()}
             className="inline-flex items-center gap-1.5 text-xs text-slate-600 hover:text-slate-900 font-semibold underline disabled:opacity-40 disabled:no-underline"
           >

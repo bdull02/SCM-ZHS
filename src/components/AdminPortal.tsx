@@ -39,6 +39,16 @@ export default function AdminPortal() {
     return true;
   };
 
+  // Panel admin hanya bertema terang; lepas class "dark" global (dipakai aplikasi publik) selama panel dibuka.
+  useEffect(() => {
+    const had = document.documentElement.classList.contains('dark') || document.body.classList.contains('dark');
+    document.documentElement.classList.remove('dark');
+    document.body.classList.remove('dark');
+    return () => {
+      if (had) { document.documentElement.classList.add('dark'); document.body.classList.add('dark'); }
+    };
+  }, []);
+
   useEffect(() => {
     void loadAdmin().then((ok) => setPhase(ok ? 'panel' : 'login'));
   }, []);

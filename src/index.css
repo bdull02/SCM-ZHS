@@ -276,3 +276,132 @@
 .pt-safe {
   padding-top: max(0.75rem, env(safe-area-inset-top, 0.75rem));
 }
+
+@layer base {
+/* =====================================================================
+   DARK MODE — pemetaan menyeluruh untuk kelas utilitas yang dipakai layar
+   wisatawan/pemandu (Home, Jelajahi, Riwayat Booking, Detail, dll.).
+   Panel admin tidak terpengaruh karena melepas class "dark".
+   Palet: latar #0E1A2B, kartu #172B46, kartu-tinggi #1F3A5F, teks #F2F4F7.
+   ===================================================================== */
+
+/* Permukaan */
+.dark .bg-\[\#F2F4F7\],
+.dark .bg-\[\#f2f4f7\],
+.dark .bg-gray-50 {
+  background-color: #0E1A2B !important;
+}
+.dark .bg-slate-100,
+.dark .bg-\[\#FFFFFF\] {
+  background-color: #172B46 !important;
+}
+.dark .bg-slate-200,
+.dark .bg-slate-300,
+.dark .hover\:bg-slate-100:hover,
+.dark .hover\:bg-slate-200:hover,
+.dark .hover\:bg-slate-50:hover {
+  background-color: #24446B !important;
+}
+.dark .bg-white\/90,
+.dark .bg-white\/95,
+.dark .bg-white\/80 {
+  background-color: rgba(23, 43, 70, 0.92) !important;
+}
+
+/* Tombol/aksen utama: navy gelap tak terlihat di latar gelap → biru lebih terang */
+.dark .bg-\[\#19324d\],
+.dark .bg-\[\#1F3A5F\],
+.dark .hover\:bg-\[\#122438\]:hover,
+.dark .hover\:bg-\[\#162B46\]:hover {
+  background-color: #2F5D95 !important;
+  color: #FFFFFF !important;
+}
+
+/* Teks */
+.dark .text-\[\#1F3A5F\],
+.dark .text-slate-700,
+.dark .text-slate-950,
+.dark .text-gray-900,
+.dark .text-gray-800,
+.dark .text-gray-700,
+.dark .hover\:text-\[\#2B2B2B\]:hover {
+  color: #F2F4F7 !important;
+}
+.dark .text-slate-400,
+.dark .text-gray-600,
+.dark .text-gray-500 {
+  color: #B6C2D2 !important;
+}
+.dark .placeholder\:text-\[\#7A818C\]::placeholder,
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: #8FA0B6 !important;
+  opacity: 1;
+}
+
+/* Border & Divider */
+.dark .border-slate-200\/80,
+.dark .border-slate-200\/90,
+.dark .border-gray-200,
+.dark .border-gray-300 {
+  border-color: rgba(255, 255, 255, 0.18) !important;
+}
+.dark .divide-slate-100 > :not(:last-child),
+.dark .divide-slate-200 > :not(:last-child) {
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+/* Input & select */
+.dark input:not([type="checkbox"]):not([type="radio"]),
+.dark select,
+.dark textarea {
+  background-color: #0E1A2B !important;
+  color: #F2F4F7 !important;
+  border-color: rgba(255, 255, 255, 0.25) !important;
+}
+.dark .focus\:bg-white:focus {
+  background-color: #172B46 !important;
+}
+
+/* Lencana/banner berwarna: latar gelap tembus + teks terang agar tetap terbaca */
+.dark .bg-emerald-50,
+.dark .bg-emerald-100 { background-color: rgba(47, 107, 58, 0.30) !important; border-color: rgba(111, 207, 138, 0.45) !important; }
+.dark .bg-sky-100       { background-color: rgba(58, 123, 213, 0.28) !important; border-color: rgba(125, 180, 255, 0.45) !important; }
+.dark .bg-amber-100     { background-color: rgba(224, 169, 58, 0.25) !important; border-color: rgba(245, 185, 122, 0.45) !important; }
+.dark .bg-red-50,
+.dark .bg-red-100       { background-color: rgba(201, 74, 74, 0.25) !important; border-color: rgba(255, 140, 140, 0.45) !important; }
+.dark .bg-orange-50,
+.dark .bg-orange-100    { background-color: rgba(245, 158, 11, 0.22) !important; border-color: rgba(245, 185, 122, 0.45) !important; }
+.dark .bg-violet-100,
+.dark .bg-indigo-100    { background-color: rgba(129, 140, 248, 0.25) !important; }
+
+.dark .text-emerald-600,
+.dark .text-emerald-700,
+.dark .text-emerald-800,
+.dark .text-emerald-900,
+.dark .text-\[\#2F6B3A\]  { color: #6FE0A0 !important; }
+.dark .text-sky-600,
+.dark .text-sky-700,
+.dark .text-sky-800,
+.dark .text-sky-900       { color: #9CC8FF !important; }
+.dark .text-amber-500,
+.dark .text-amber-600,
+.dark .text-amber-700,
+.dark .text-amber-800,
+.dark .text-orange-700,
+.dark .text-orange-950,
+.dark .text-\[\#E0A93A\]  { color: #FFCB85 !important; }
+.dark .text-red-500,
+.dark .text-red-600,
+.dark .text-red-700,
+.dark .text-red-800,
+.dark .text-\[\#C94A4A\]  { color: #FF9C9C !important; }
+.dark .border-sky-200,
+.dark .border-emerald-200,
+.dark .border-amber-200,
+.dark .border-red-200,
+.dark .border-orange-200 { border-color: rgba(255, 255, 255, 0.22) !important; }
+
+/* Kartu yang dikecualikan dari pemetaan di atas (mis. teks di atas foto) tetap putih */
+.dark .text-white { color: #FFFFFF !important; }
+}

@@ -44,6 +44,8 @@ export const RegisterScreen: React.FC = () => {
   // OTP
   const [otp, setOtp] = useState<string[]>(['', '', '', '', '', '']);
   const [secondsLeft, setSecondsLeft] = useState(300);
+  const [resendMsg, setResendMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [resending, setResending] = useState(false);
 
   useEffect(() => {
     if (step === 'otp' && secondsLeft > 0) {
@@ -103,7 +105,7 @@ export const RegisterScreen: React.FC = () => {
   const handleDirectGuideSignUp = async () => {
     setSubmitting(true);
     try {
-      await signUp({
+      const { needsOtp } = await signUp({
         name: name.trim(),
         email: email.trim(),
         password,
@@ -115,6 +117,8 @@ export const RegisterScreen: React.FC = () => {
         nationality,
         city: city.trim()
       });
+      if (!needsOtp) { setActiveScreen('guide-register'); return; }
+      setResendMsg(null);
       setStep('otp');
       setSecondsLeft(300);
     } catch (err: any) {
@@ -129,7 +133,7 @@ export const RegisterScreen: React.FC = () => {
     if (!validateStep2()) return;
     setSubmitting(true);
     try {
-      await signUp({
+      const { needsOtp } = await signUp({
         name: name.trim(),
         email: email.trim(),
         password,
@@ -147,6 +151,8 @@ export const RegisterScreen: React.FC = () => {
           phone: emergencyPhone.trim()
         }
       });
+      if (!needsOtp) { setStep('success'); return; }
+      setResendMsg(null);
       setStep('otp');
       setSecondsLeft(300);
     } catch (err: any) {
@@ -802,15 +808,27 @@ export const RegisterScreen: React.FC = () => {
                   </div>
                   <p className="text-[11px] text-slate-400 mt-0.5">Batas waktu verifikasi kode</p>
                   {otpError && <p className="text-xs text-red-500 mt-2 max-w-xs mx-auto font-semibold">{otpError}</p>}
-                  {secondsLeft === 0 && (
+                  {resendMsg && <p className={`text-xs mt-2 max-w-xs mx-auto font-semibold ${resendMsg.ok ? 'text-emerald-700' : 'text-red-500'}`}>{resendMsg.text}</p>}
+                  {secondsLeft <= 240 && (
                     <button
                       type="button"
-                      onClick={() => { setSecondsLeft(300); void resendSignUpOtp(email.trim()); }}
-                      className="text-xs text-[#B8860B] font-bold underline mt-2"
+                      disabled={resending}
+                      onClick={async () => {
+                        setResending(true); setResendMsg(null);
+                        try {
+                          await resendSignUpOtp(email.trim());
+                          setSecondsLeft(300);
+                          setResendMsg({ ok: true, text: 'Kode baru dikirim. Periksa juga folder Spam/Promosi.' });
+                        } catch (err: any) {
+                          setResendMsg({ ok: false, text: /rate limit|429|seconds/i.test(String(err?.message)) ? 'Terlalu sering meminta kode. Tunggu beberapa menit lalu coba lagi.' : (err?.message ?? 'Gagal mengirim ulang kode.') });
+                        } finally { setResending(false); }
+                      }}
+                      className="text-xs text-[#B8860B] font-bold underline mt-2 disabled:opacity-50"
                     >
-                      Kirim Ulang Kode
+                      {resending ? 'Mengirim…' : 'Kirim Ulang Kode'}
                     </button>
                   )}
+                  <p className="text-[11px] text-slate-500 mt-2 max-w-xs mx-auto">Tidak menerima email? Cek folder Spam/Promosi dan pastikan alamat email benar.</p>
                 </div>
               </div>
 
