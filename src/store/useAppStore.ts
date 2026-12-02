@@ -1248,7 +1248,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
     set({ bookingBusy: true, bookingError: null });
 
-    if (!isSupabaseConfigured || (user && !isUuid(user.id))) {
+    if (!isSupabaseConfigured || (user && !isUuid(user.id)) || !isUuid(draft.guide.id)) {
       const bookingId = draft.id && draft.id !== 'BK-BARU' ? draft.id : `BK-${Math.floor(10000 + Math.random() * 90000)}`;
       const paymentExpiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString(); // berlaku 1 jam
       const localBooking: BookingState = {
