@@ -1,12 +1,20 @@
 import { create } from 'zustand';
 import type { Guide, UMKM, Destination } from '../data/mockData';
 import { MOCK_GUIDES, MOCK_UMKM, MOCK_DESTINATIONS, AI_KNOWLEDGE_BASE } from '../data/mockData';
-import { callGeminiApi, AiError } from '../services/geminiService';
-import { supabase } from '../lib/supabase';
-import { defaultTourDate } from '../lib/dates';
+import { callGeminiApi, answerFromLiveCatalog } from '../services/geminiService';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { defaultTourDate, MONTHS_ID } from '../lib/dates';
 import { loadCatalog } from '../services/catalogService';
 import { fetchCurrentUser, signInWithPassword, signOut, updateProfileRow } from '../services/authService';
 import type { PaymentInfo } from '../services/bookingService';
+import {
+  isUuid, syncLocalGuidesToMock, syncFromServerBridge, getLocalGuideState, updateLocalGuideState, registerLocalGuideAccount,
+  getLocalBookingsForUser, upsertLocalBooking, updateLocalBooking, findLocalBookingByQr,
+  isGuideBookedOnDate, hasGuideActiveOrderOnDate, failCompetingPendingBookings,
+  getLocalChatMessages, appendLocalChatMessage, getLocalNotifications, pushLocalNotification,
+  markAllLocalNotificationsRead, getLocalPoints, addLocalPoints, releaseLocalEscrowToGuide,
+  withdrawLocalGuideBalance
+} from '../services/localDemoBridge';
 import {
   fetchNotifications, markNotificationRead, markAllNotificationsRead, subscribeNotifications,
   fetchAiHistory, saveAiMessages, fetchPaymentMode, demoPay, fetchPointsHistory, createTicket, ticketCode
@@ -92,6 +100,7 @@ export interface User {
 export interface BookingState {
   id: string;            // kode booking yang tampil di UI (BK-12345)
   dbId?: string;         // uuid baris di database
+  touristId?: string;    // id akun wisatawan pemesan
   touristName?: string;  // diisi untuk tampilan pemandu
   touristAvatar?: string;
   voucherCode?: string;
@@ -118,6 +127,8 @@ export interface BookingState {
   includeTransport?: boolean;
   notes?: string;
   createdAt: string;
+  paymentExpiresAt?: string;
+  failureReason?: string;
   completedAt?: string;
   reviewRating?: number;
   reviewComment?: string;
@@ -163,7 +174,8 @@ export interface SmartMatchCriteria {
 }
 
 export interface SmartMatchResult {
-  guide: Guide;
+  destination: DestinationItem;
+  availableGuidesCount: number;
   matchScore: number;
   scoringBreakdown: {
     ratingScore: number;
@@ -197,35 +209,7 @@ export interface DirectChatMessage {
   timestamp: string;
 }
 
-export const INITIAL_DIRECT_CHAT_MESSAGES: DirectChatMessage[] = [
-  {
-    id: 'demo-msg-1',
-    bookingId: 'BK-ZHS-001',
-    senderRole: 'wisatawan',
-    senderName: 'Faiz Ramadhan',
-    senderAvatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80',
-    text: 'Halo Kang Asep, salam kenal! Untuk tur Situ Buleud nanti kumpulnya di gerbang utama atau dekat air mancur?',
-    timestamp: '08:30 WIB'
-  },
-  {
-    id: 'demo-msg-2',
-    bookingId: 'BK-ZHS-001',
-    senderRole: 'pemandu',
-    senderName: 'Kang Asep Somantri, S.Pd',
-    senderAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80',
-    text: 'Sampurasun Kang Faiz! Kita kumpul di Gazebo Heritage ZHS dekat gerbang utama ya, saya sudah standby pakai seragam batik pemandu ZHS.',
-    timestamp: '08:32 WIB'
-  },
-  {
-    id: 'demo-msg-3',
-    bookingId: 'BK-ZHS-001',
-    senderRole: 'wisatawan',
-    senderName: 'Faiz Ramadhan',
-    senderAvatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80',
-    text: 'Siap Kang, saya bersama 2 teman sedang jalan ke arah situ. Sampai ketemu sebentar lagi!',
-    timestamp: '08:35 WIB'
-  }
-];
+export const INITIAL_DIRECT_CHAT_MESSAGES: DirectChatMessage[] = [];
 
 /** Booking kosong sebagai nilai awal. Dibuat ulang setelah katalog database selesai dimuat. */
 const makeDefaultBooking = (): BookingState => {
@@ -238,7 +222,7 @@ const makeDefaultBooking = (): BookingState => {
     destinationId: dest?.id,
     destinationImage: dest?.image,
     unitPrice: unit,
-    guide: MOCK_GUIDES[0] ?? null,
+    guide: null,
     coGuides: [],
     guidesCount: 1,
     date: defaultTourDate(),
@@ -338,7 +322,9 @@ interface AppState {
   executeSmartMatch: () => Promise<void>;
   startBooking: (guide: Guide, destination?: Destination, bundledUMKM?: UMKM) => void;
   confirmPayment: (method: 'QRIS' | 'BCA Virtual Account' | 'GoPay' | 'ShopeePay') => Promise<void>;
-  guideConfirmBooking: () => Promise<void>;
+  resumePendingPayment: (bookingId: string) => void;
+  expirePendingBooking: (bookingId: string) => void;
+  guideConfirmBooking: (bookingId?: string) => Promise<void>;
   setActiveBookingById: (bookingId: string) => void;
   markTourCompleted: (bookingId?: string) => void;
   completeTourCheckOut: (rating: number, reviewText: string, bookingId?: string) => Promise<void>;
@@ -362,6 +348,8 @@ interface AppState {
   guideValidateQr: (qrCode: string) => Promise<{ success: boolean; message: string }>;
   guideManagedDestinations: string[];
   setGuideManagedDestinations: (destIds: string[]) => Promise<void>;
+  updateGuidePricingSettings: (pricePerDay: number, location: string, maxPax: number) => Promise<void>;
+  refreshLocalSync: () => Promise<void>;
 }
 
 // ---------- helper realtime ----------
@@ -458,7 +446,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     {
       id: 'm-welcome',
       sender: 'ai',
-      text: 'Halo! Saya Asisten AI Resmi Zam Zam Hidden Spot (didukung Gemini API). Anda bisa menanyakan rekomendasi tur, sejarah & cagar budaya, sistem Escrow Dana Aman Terjaga, atau pertanyaan umum apa saja!',
+      text: 'Halo! Saya Phoenix, Asisten AI Resmi Zam Zam Hidden Spot. Anda bisa menanyakan rekomendasi tur, sejarah & cagar budaya, sistem Escrow Dana Aman Terjaga, atau pertanyaan umum apa saja!',
       timestamp: '10:00 WIB'
     }
   ],
@@ -494,6 +482,11 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   loadNotifications: async () => {
+    const user = get().currentUser;
+    if (user && !isUuid(user.id)) {
+      set({ notifications: getLocalNotifications(user.id) });
+      return;
+    }
     try {
       set({ notifications: await fetchNotifications() });
     } catch (e) {
@@ -502,7 +495,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   markNotificationRead: async (id) => {
+    const user = get().currentUser;
     set((s) => ({ notifications: s.notifications.map((n) => (n.id === id ? { ...n, isRead: true } : n)) }));
+    if (user && !isUuid(user.id)) return;
     try { await markNotificationRead(id); } catch (e) { console.error(e); }
   },
 
@@ -510,6 +505,10 @@ export const useAppStore = create<AppState>((set, get) => ({
     const user = get().currentUser;
     if (!user) return;
     set((s) => ({ notifications: s.notifications.map((n) => ({ ...n, isRead: true })) }));
+    if (!isUuid(user.id)) {
+      markAllLocalNotificationsRead(user.id);
+      return;
+    }
     try { await markAllNotificationsRead(user.id); } catch (e) { console.error(e); }
   },
 
@@ -553,7 +552,63 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   demoPayCurrent: async () => {
     const booking = get().activeBooking;
+    const user = get().currentUser;
     if (!booking.dbId) return;
+    if (booking.dbId.startsWith('local-') || (user && !isUuid(user.id))) {
+      await syncFromServerBridge();
+
+      // 1) Cek apakah batas waktu 1 jam sudah habis
+      if (booking.paymentExpiresAt && Date.now() > new Date(booking.paymentExpiresAt).getTime()) {
+        const expiredBooking = updateLocalBooking(booking.dbId, (b) => ({
+          ...b,
+          status: 'expired',
+          failureReason: 'Batas waktu pembayaran 1 jam telah habis.'
+        })) ?? { ...booking, status: 'expired' as const, failureReason: 'Batas waktu pembayaran 1 jam telah habis.' };
+        set((state) => ({
+          activeBooking: expiredBooking,
+          userBookings: state.userBookings.map((b) => (b.id === expiredBooking.id ? expiredBooking : b)),
+          activeScreen: 'payment-failed'
+        }));
+        return;
+      }
+
+      // 2) Cek apakah ada wisatawan lain yang sudah membayar duluan di tanggal yang sama
+      if (booking.guide?.id && isGuideBookedOnDate(booking.guide.id, booking.date, booking.id)) {
+        const reason = `Pembayaran gagal: pemandu ${booking.guide.name} sudah dibooking oleh orang lain pada tanggal ${booking.date}.`;
+        const failedBooking = updateLocalBooking(booking.dbId, (b) => ({
+          ...b,
+          status: 'cancelled',
+          failureReason: reason
+        })) ?? { ...booking, status: 'cancelled' as const, failureReason: reason };
+        set((state) => ({
+          activeBooking: failedBooking,
+          userBookings: state.userBookings.map((b) => (b.id === failedBooking.id ? failedBooking : b)),
+          activeScreen: 'payment-failed'
+        }));
+        return;
+      }
+
+      const updated = updateLocalBooking(booking.dbId, (b) => ({
+        ...b,
+        status: 'escrow_locked'
+      }));
+      if (updated) {
+        if (updated.guide?.id) {
+          failCompetingPendingBookings(updated.guide.id, updated.date, updated.id);
+          pushLocalNotification(updated.guide.id, {
+            title: 'Permintaan Booking Baru Masuk!',
+            body: `${updated.touristName || 'Wisatawan'} memesan "${updated.title}" (${updated.date}). Dana Rp ${updated.totalAmount.toLocaleString('id-ID')} sudah aman di Escrow.`,
+            linkScreen: 'guide-booking-request'
+          });
+        }
+        set((state) => ({
+          activeBooking: updated,
+          userBookings: state.userBookings.map((b) => (b.id === updated.id ? updated : b)),
+          activeScreen: 'payment-success'
+        }));
+      }
+      return;
+    }
     try {
       await demoPay(booking.dbId);
       await get().processPaymentSuccess();
@@ -563,7 +618,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   initApp: async () => {
+    syncLocalGuidesToMock();
     await loadCatalog();
+    await syncFromServerBridge();
     set({ catalogReady: true, activeBooking: makeDefaultBooking() });
     await get().hydrateUser();
     if (!authListenerBound) {
@@ -597,6 +654,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (opts?.navigate || onAuthScreen) {
       next = redirectAfterLogin && !isGuide ? redirectAfterLogin : isGuide ? 'guide-dashboard' : 'home';
     }
+    syncLocalGuidesToMock();
     set((state) => ({
       currentUser: user,
       userBookings: bookings,
@@ -631,20 +689,37 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   signIn: async (email, password) => {
     const user = await signInWithPassword(email, password);
-    if (user && user.id.startsWith('guide-dummy')) {
-      // Mock login untuk pemandu
+    if (user && !isUuid(user.id)) {
+      await syncFromServerBridge();
+      syncLocalGuidesToMock();
+      const bookings = getLocalBookingsForUser(user.id, user.role);
+      const notifications = getLocalNotifications(user.id);
+      const chatMessages = getLocalChatMessages();
+
+      if (user.role === 'pemandu') {
+        const gState = getLocalGuideState(user.id);
+        set({
+          currentUser: user,
+          activeScreen: 'guide-dashboard',
+          userBookings: bookings,
+          activeBooking: bookings[0] ?? makeDefaultBooking(),
+          guideWithdrawableBalance: gState?.withdrawableBalance ?? 0,
+          guideAvailability: gState?.isAvailable ?? true,
+          guideManagedDestinations: gState?.destinationIds ?? ['situ-buleud', 'pasir-langlang', 'curug-tilu', 'gracia-spa'],
+          notifications,
+          directChatMessages: chatMessages
+        });
+        return;
+      }
+
+      const pts = getLocalPoints(user.id);
       set({
-        currentUser: user,
-        activeScreen: 'guide-dashboard',
-        guideWithdrawableBalance: 2450000,
-        guideManagedDestinations: ['situ-buleud', 'pasir-langlang', 'curug-tilu', 'gracia-spa']
-      });
-      return;
-    }
-    if (user && user.id.startsWith('tourist-dummy')) {
-      // Mock login untuk wisatawan
-      set({
-        currentUser: user,
+        currentUser: { ...user, points: pts },
+        pointsBalance: pts,
+        userBookings: bookings,
+        activeBooking: get().currentDraftBooking ? get().activeBooking : (bookings[0] ?? makeDefaultBooking()),
+        notifications,
+        directChatMessages: chatMessages,
         activeScreen: get().redirectAfterLogin || 'home',
         redirectAfterLogin: null
       });
@@ -684,11 +759,9 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       reply = await callGeminiApi(text, history);
     } catch (err) {
-      console.error('Error fetching AI response:', err);
+      console.warn('AI Edge Function fallback ke pencarian database lokal:', err);
       failed = true;
-      reply = err instanceof AiError
-        ? err.userMessage
-        : 'Maaf, asisten AI sedang tidak dapat dihubungi. Silakan coba beberapa saat lagi.';
+      reply = answerFromLiveCatalog(text);
     }
     const me = get().currentUser;
     if (me && !failed) void saveAiMessages(me.id, [{ sender: 'user', body: text }, { sender: 'ai', body: reply }]);
@@ -698,10 +771,20 @@ export const useAppStore = create<AppState>((set, get) => ({
     }));
   },
 
-  redeemVoucher: async (_pointsCost, voucherCode) => {
+  redeemVoucher: async (pointsCost, voucherCode) => {
+    const user = get().currentUser;
+    if (user && !isUuid(user.id)) {
+      const currentPts = getLocalPoints(user.id);
+      if (currentPts < pointsCost) {
+        window.alert('Poin loyalitas Anda belum mencukupi untuk menukar voucher ini.');
+        return;
+      }
+      const nextPts = addLocalPoints(user.id, -pointsCost);
+      set({ pointsBalance: nextPts, appliedVoucherCode: voucherCode, activeScreen: 'voucher-success' });
+      return;
+    }
     try {
       await redeemVoucherRpc(voucherCode); // potong poin & catat voucher di server
-      const user = get().currentUser;
       const points = user ? await fetchPoints(user.id) : 0;
       set({ pointsBalance: points, appliedVoucherCode: voucherCode, activeScreen: 'voucher-success' });
     } catch (err: any) {
@@ -721,15 +804,20 @@ export const useAppStore = create<AppState>((set, get) => ({
       if (found) targetDest = found;
     }
 
-    let targetGuide: Guide = MOCK_GUIDES[0];
+    let targetGuide: Guide | null = null;
     if (guide && typeof guide === 'object') {
-      targetGuide = guide;
+      if (guide.isAvailable !== false) targetGuide = guide;
     } else if (typeof guide === 'string') {
       const foundGuide = MOCK_GUIDES.find(g => 
-        g.name.toLowerCase().includes(guide.toLowerCase()) ||
-        g.location.toLowerCase().includes(guide.toLowerCase())
+        g.isAvailable !== false && (
+          g.name.toLowerCase().includes(guide.toLowerCase()) ||
+          g.location.toLowerCase().includes(guide.toLowerCase())
+        )
       );
       if (foundGuide) targetGuide = foundGuide;
+    }
+    if (targetGuide && targetGuide.destinationIds && !targetGuide.destinationIds.includes(targetDest.id)) {
+      targetGuide = null;
     }
 
     const initialParticipants = 3;
@@ -769,8 +857,15 @@ export const useAppStore = create<AppState>((set, get) => ({
   setBookingDestination: (dest) => {
     set((state) => {
       const draft = state.currentDraftBooking || state.activeBooking || makeDefaultBooking();
+      const keepGuide =
+        draft.guide &&
+        draft.guide.isAvailable !== false &&
+        (!draft.guide.destinationIds || draft.guide.destinationIds.includes(dest.id))
+          ? draft.guide
+          : null;
       const updated = computeBookingTotals({
         ...draft,
+        guide: keepGuide,
         title: dest.title,
         destination: dest.location,
         destinationId: dest.id,
@@ -948,10 +1043,39 @@ export const useAppStore = create<AppState>((set, get) => ({
   cancelActiveBooking: () => get().cancelBookingById(),
 
   cancelBookingById: async (bookingId) => {
+    const user = get().currentUser;
     const target = bookingId
       ? get().userBookings.find((b) => b.id === bookingId)
       : get().activeBooking;
     if (!target?.dbId) { set({ isCancelModalOpen: false }); return; }
+
+    if (target.dbId.startsWith('local-') || (user && !isUuid(user.id))) {
+      const updated = updateLocalBooking(target.dbId, (b) => ({ ...b, status: 'cancelled' }));
+      if (updated) {
+        if (user?.role === 'pemandu' && updated.touristId) {
+          pushLocalNotification(updated.touristId, {
+            title: 'Booking Dibatalkan Pemandu',
+            body: `Permintaan booking "${updated.title}" (${updated.id}) dibatalkan. Dana escrow dikembalikan penuh.`,
+            linkScreen: 'booking-detail'
+          });
+        } else if (updated.guide?.id) {
+          pushLocalNotification(updated.guide.id, {
+            title: 'Booking Dibatalkan Wisatawan',
+            body: `${updated.touristName || 'Wisatawan'} membatalkan booking "${updated.title}" (${updated.id}).`,
+            linkScreen: 'guide-dashboard'
+          });
+        }
+        set((state) => ({
+          userBookings: state.userBookings.map((b) => (b.id === updated.id ? updated : b)),
+          activeBooking: state.activeBooking.id === updated.id ? updated : state.activeBooking,
+          isCancelModalOpen: false
+        }));
+      } else {
+        set({ isCancelModalOpen: false });
+      }
+      return;
+    }
+
     try {
       await cancelBookingRpc(target.dbId);
       const fresh = await fetchBookingByDbId(target.dbId);
@@ -979,29 +1103,77 @@ export const useAppStore = create<AppState>((set, get) => ({
   })),
 
   executeSmartMatch: async () => {
-    const { interest, budget } = get().smartMatchCriteria;
-    try {
-      const rows = await runSmartMatch(interest, budget);
-      const results: SmartMatchResult[] = rows
-        .map((r, idx) => {
-          const guide = MOCK_GUIDES.find((g) => g.id === r.guide_id);
-          if (!guide) return null;
-          return {
-            guide,
-            matchScore: r.match_score,
-            scoringBreakdown: {
-              ratingScore: r.rating_score, interestScore: r.interest_score, distanceScore: r.distance_score,
-              budgetScore: r.budget_score, historyScore: r.history_score, responseScore: r.response_score
-            },
-            recommendedUMKM: MOCK_UMKM[idx % Math.max(1, MOCK_UMKM.length)]
-          } as SmartMatchResult;
-        })
-        .filter(Boolean) as SmartMatchResult[];
-      set({ smartMatchResults: results });
-    } catch (err) {
-      console.error('Smart Match gagal:', err);
-      set({ smartMatchResults: [] });
-    }
+    const { interest, budget, date, manualCity, useGps, participants } = get().smartMatchCriteria;
+    syncLocalGuidesToMock();
+
+    // Konversi YYYY-MM-DD ke format tanggal Indonesia ('2 Desember 2026') agar cocok dengan booking.date
+    const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec((date || '').trim());
+    const targetDateId = isoMatch
+      ? `${parseInt(isoMatch[3], 10)} ${MONTHS_ID[parseInt(isoMatch[2], 10) - 1]} ${isoMatch[1]}`
+      : date;
+
+    const cityQuery = !useGps ? (manualCity || '').trim().toLowerCase() : '';
+    const interestTokens = (interest || '')
+      .toLowerCase()
+      .split(/[\s,&]+/)
+      .filter((w) => w.length > 2);
+
+    const matchedDests = AVAILABLE_DESTINATIONS.filter((dest) => {
+      if (!cityQuery) return true;
+      const hay = `${dest.title} ${dest.location} ${dest.category}`.toLowerCase();
+      return hay.includes(cityQuery);
+    });
+
+    const pax = Math.max(1, participants || 1);
+    const results: SmartMatchResult[] = matchedDests
+      .map((dest, idx) => {
+        const destText = `${dest.title} ${dest.category} ${dest.location} ${dest.description} ${(dest.highlights ?? []).join(' ')}`.toLowerCase();
+        const hitCount = interestTokens.filter((t) => destText.includes(t)).length;
+
+        // Hitung jumlah pemandu online & belum dibooking di tanggal target yang melayani destinasi ini
+        const availableGuidesCount = MOCK_GUIDES.filter((g) => {
+          if (g.isAvailable === false) return false;
+          if (g.destinationIds && !g.destinationIds.includes(dest.id)) return false;
+          if (targetDateId && isGuideBookedOnDate(g.id, targetDateId)) return false;
+          return true;
+        }).length;
+
+        const ratingVal = dest.ratingAvg && dest.ratingAvg > 0 ? dest.ratingAvg : 4.5;
+        const ratingScore = Math.round((ratingVal / 5) * 25);
+        const interestScore = hitCount > 0 ? Math.min(25, 16 + hitCount * 3) : 14;
+        const distanceScore = cityQuery ? 15 : 13;
+        const estimatedCost = dest.unitPrice * pax;
+        const budgetScore = estimatedCost <= budget ? 15 : dest.unitPrice <= budget ? 11 : 6;
+        const historyScore = Math.min(10, 5 + Math.floor((dest.reviewsCount || 0) / 10));
+        const responseScore = availableGuidesCount > 0 ? 10 : 3;
+
+        const matchScore = Math.min(
+          99,
+          ratingScore + interestScore + distanceScore + budgetScore + historyScore + responseScore
+        );
+
+        const cityUmkm = MOCK_UMKM.find((u) =>
+          u.location.toLowerCase().includes(dest.location.split(',')[0].toLowerCase())
+        );
+
+        return {
+          destination: dest,
+          availableGuidesCount,
+          matchScore,
+          scoringBreakdown: {
+            ratingScore,
+            interestScore,
+            distanceScore,
+            budgetScore,
+            historyScore,
+            responseScore
+          },
+          recommendedUMKM: cityUmkm || MOCK_UMKM[idx % Math.max(1, MOCK_UMKM.length)]
+        } as SmartMatchResult;
+      })
+      .sort((a, b) => b.matchScore - a.matchScore);
+
+    set({ smartMatchResults: results });
   },
 
   startBooking: (guide, destination, bundledUMKM = MOCK_UMKM[0]) => {
@@ -1061,7 +1233,48 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   confirmPayment: async (method) => {
     const draft = get().currentDraftBooking || get().activeBooking;
+    const user = get().currentUser;
+    if (!draft.guide || draft.guide.isAvailable === false) {
+      const msg = 'Anda wajib memilih pemandu wisata yang tersedia terlebih dahulu sebelum melanjutkan checkout.';
+      set({ bookingError: msg });
+      window.alert(msg);
+      return;
+    }
+    if (isGuideBookedOnDate(draft.guide.id, draft.date, draft.id)) {
+      const msg = `Pemandu ${draft.guide.name} sudah dibooking pada tanggal ${draft.date}. Hanya pembooking pertama yang dapat memesan tanggal tersebut. Pilih tanggal lain atau ganti pemandu.`;
+      set({ bookingError: msg });
+      window.alert(msg);
+      return;
+    }
     set({ bookingBusy: true, bookingError: null });
+
+    if (!isSupabaseConfigured || (user && !isUuid(user.id))) {
+      const bookingId = draft.id && draft.id !== 'BK-BARU' ? draft.id : `BK-${Math.floor(10000 + Math.random() * 90000)}`;
+      const paymentExpiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString(); // berlaku 1 jam
+      const localBooking: BookingState = {
+        ...draft,
+        id: bookingId,
+        dbId: `local-${bookingId}`,
+        touristId: user?.id ?? 'tourist-dummy-01',
+        touristName: user?.name ?? 'Wisatawan',
+        touristAvatar: user?.avatar,
+        paymentMethod: method,
+        status: 'pending_payment',
+        paymentExpiresAt,
+        createdAt: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+      };
+      upsertLocalBooking(localBooking);
+      set((state) => ({
+        bookingBusy: false,
+        paymentInfo: { method, demo: true, expiresAt: paymentExpiresAt },
+        currentDraftBooking: null,
+        activeBooking: localBooking,
+        userBookings: [localBooking, ...state.userBookings.filter((b) => b.id !== localBooking.id)],
+        activeScreen: 'payment-qris'
+      }));
+      return;
+    }
+
     try {
       const created = await createBooking({ ...draft, paymentMethod: method });   // harga dihitung ulang di server
       const mode = await fetchPaymentMode();
@@ -1084,9 +1297,86 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  guideConfirmBooking: async () => {
-    const target = get().activeBooking;
+  resumePendingPayment: (bookingId) => {
+    const target = get().userBookings.find((b) => b.id === bookingId);
+    if (!target) return;
+    if (target.paymentExpiresAt && Date.now() > new Date(target.paymentExpiresAt).getTime()) {
+      const expired = updateLocalBooking(target.id, (b) => ({
+        ...b,
+        status: 'expired',
+        failureReason: 'Batas waktu pembayaran 1 jam telah habis.'
+      })) ?? { ...target, status: 'expired' as const, failureReason: 'Batas waktu pembayaran 1 jam telah habis.' };
+      set((state) => ({
+        activeBooking: expired,
+        userBookings: state.userBookings.map((b) => (b.id === expired.id ? expired : b)),
+        activeScreen: 'payment-failed'
+      }));
+      return;
+    }
+    if (target.guide?.id && isGuideBookedOnDate(target.guide.id, target.date, target.id)) {
+      const reason = `Pembayaran gagal: pemandu ${target.guide.name} sudah dibooking orang lain pada tanggal ${target.date}.`;
+      const failed = updateLocalBooking(target.id, (b) => ({
+        ...b,
+        status: 'cancelled',
+        failureReason: reason
+      })) ?? { ...target, status: 'cancelled' as const, failureReason: reason };
+      set((state) => ({
+        activeBooking: failed,
+        userBookings: state.userBookings.map((b) => (b.id === failed.id ? failed : b)),
+        activeScreen: 'payment-failed'
+      }));
+      return;
+    }
+    set({
+      activeBooking: target,
+      paymentInfo: { method: target.paymentMethod, demo: true, expiresAt: target.paymentExpiresAt },
+      activeScreen: 'payment-qris'
+    });
+  },
+
+  expirePendingBooking: (bookingId) => {
+    const updated = updateLocalBooking(bookingId, (b) => ({
+      ...b,
+      status: 'expired',
+      failureReason: b.failureReason || 'Batas waktu pembayaran 1 jam telah habis.'
+    }));
+    set((state) => ({
+      activeBooking: updated ?? { ...state.activeBooking, status: 'expired', failureReason: 'Batas waktu pembayaran 1 jam telah habis.' },
+      userBookings: updated ? state.userBookings.map((b) => (b.id === updated.id ? updated : b)) : state.userBookings,
+      activeScreen: 'payment-failed'
+    }));
+  },
+
+  guideConfirmBooking: async (bookingId) => {
+    const user = get().currentUser;
+    const target = bookingId
+      ? get().userBookings.find((b) => b.id === bookingId || b.dbId === bookingId) || get().activeBooking
+      : get().activeBooking;
     if (!target.dbId) return;
+
+    if (target.dbId.startsWith('local-') || (user && !isUuid(user.id))) {
+      const guideId = target.guide?.id || user?.id || '';
+      if (guideId && hasGuideActiveOrderOnDate(guideId, target.date, target.id)) {
+        window.alert(`Anda sudah memiliki 1 orderan aktif pada tanggal ${target.date}. Pemandu hanya dapat mengambil 1 orderan di 1 hari yang sama.`);
+        return;
+      }
+      const updated = updateLocalBooking(target.dbId, (b) => ({ ...b, status: 'confirmed_by_guide' }));
+      if (updated) {
+        if (updated.touristId) {
+          pushLocalNotification(updated.touristId, {
+            title: 'Booking Dikonfirmasi Pemandu!',
+            body: `${user?.name || 'Pemandu'} telah menerima reservasi "${updated.title}" (${updated.id}). E-Tiket QR Anda siap digunakan!`,
+            linkScreen: 'booking-detail'
+          });
+        }
+        set((state) => ({
+          activeBooking: updated,
+          userBookings: state.userBookings.map((b) => (b.id === updated.id ? updated : b))
+        }));
+      }
+      return;
+    }
+
     try {
       await guideConfirmRpc(target.dbId);
       const fresh = await fetchBookingByDbId(target.dbId);
@@ -1109,24 +1399,86 @@ export const useAppStore = create<AppState>((set, get) => ({
     });
   },
 
-  // Hanya navigasi/UI. Status "completed" & pencairan escrow terjadi di server lewat completeTourCheckOut.
   markTourCompleted: (bookingId) => {
-    set((state) => {
-      const targetId = bookingId || state.activeBooking.id;
-      const patch = { completedAt: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) };
-      return {
-        activeBooking: state.activeBooking.id === targetId ? { ...state.activeBooking, ...patch } : state.activeBooking
-      };
-    });
+    const user = get().currentUser;
+    const targetId = bookingId || get().activeBooking.id;
+    const target = get().userBookings.find((b) => b.id === targetId) || get().activeBooking;
+    const completedAt = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+
+    if (target?.dbId?.startsWith('local-') || (user && !isUuid(user.id))) {
+      if (target.status !== 'completed') {
+        const updated = updateLocalBooking(target.id, (b) => ({ ...b, status: 'completed', completedAt }));
+        if (updated) {
+          const guideId = updated.guide?.id || user?.id;
+          const g = guideId ? releaseLocalEscrowToGuide(guideId, updated.totalAmount) : null;
+          if (updated.touristId) {
+            addLocalPoints(updated.touristId, 50);
+            pushLocalNotification(updated.touristId, {
+              title: 'Tur Selesai! Beri Ulasan Anda',
+              body: `Tur "${updated.title}" telah diselesaikan pemandu. Anda mendapat +50 Poin Loyalitas!`,
+              linkScreen: 'review'
+            });
+          }
+          set((state) => ({
+            activeBooking: state.activeBooking.id === updated.id ? updated : state.activeBooking,
+            userBookings: state.userBookings.map((b) => (b.id === updated.id ? updated : b)),
+            guideWithdrawableBalance: g ? g.withdrawableBalance : state.guideWithdrawableBalance
+          }));
+          return;
+        }
+      }
+    }
+
+    set((state) => ({
+      activeBooking: state.activeBooking.id === targetId ? { ...state.activeBooking, completedAt } : state.activeBooking
+    }));
   },
 
   completeTourCheckOut: async (rating, reviewText, bookingId) => {
+    const user = get().currentUser;
     const target = bookingId ? get().userBookings.find((b) => b.id === bookingId) : get().activeBooking;
     if (!target?.dbId) return;
+
+    if (target.dbId.startsWith('local-') || (user && !isUuid(user.id))) {
+      const wasCompleted = target.status === 'completed';
+      const completedAt = target.completedAt || new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+      const updated = updateLocalBooking(target.id, (b) => ({
+        ...b,
+        status: 'completed',
+        completedAt,
+        reviewRating: rating,
+        reviewComment: reviewText
+      }));
+      if (updated) {
+        if (updated.guide?.id) {
+          releaseLocalEscrowToGuide(
+            updated.guide.id,
+            wasCompleted ? 0 : updated.totalAmount,
+            rating,
+            updated.destinationId,
+            !wasCompleted
+          );
+          pushLocalNotification(updated.guide.id, {
+            title: `Ulasan Baru (${rating}★) dari ${updated.touristName || 'Wisatawan'}`,
+            body: reviewText || 'Wisatawan telah menyelesaikan tur dan memberikan penilaian.',
+            linkScreen: 'guide-dashboard'
+          });
+        }
+        const pts = user ? (wasCompleted ? getLocalPoints(user.id) : addLocalPoints(user.id, 50)) : get().pointsBalance;
+        set((state) => ({
+          activeBooking: updated,
+          userBookings: state.userBookings.map((b) => (b.id === updated.id ? updated : b)),
+          pointsBalance: pts,
+          activeScreen: 'review'
+        }));
+      }
+      return;
+    }
+
     try {
       await completeTourRpc(target.dbId, rating, reviewText); // simpan ulasan, cairkan escrow, tambah poin
-      const [fresh, user] = [await fetchBookingByDbId(target.dbId), get().currentUser];
-      const points = user ? await fetchPoints(user.id) : get().pointsBalance;
+      const [fresh, curUser] = [await fetchBookingByDbId(target.dbId), get().currentUser];
+      const points = curUser ? await fetchPoints(curUser.id) : get().pointsBalance;
       set((state) => ({
         activeBooking: fresh ?? state.activeBooking,
         userBookings: state.userBookings.map((b) => (b.dbId === target.dbId && fresh ? fresh : b)),
@@ -1145,6 +1497,13 @@ export const useAppStore = create<AppState>((set, get) => ({
     const booking = state.userBookings.find((b) => b.id === targetId) || state.activeBooking;
     const me = state.currentUser;
     if (!booking?.dbId || !me) return;
+    if (booking.dbId.startsWith('local-') || !isUuid(me.id)) {
+      const localMsgs = getLocalChatMessages(booking.id);
+      set((st) => ({
+        directChatMessages: [...st.directChatMessages.filter((m) => m.bookingId !== booking.id), ...localMsgs]
+      }));
+      return;
+    }
     const ctx = chatContext(booking, me);
     try {
       const messages = await fetchChat(booking.dbId, booking.id, ctx);
@@ -1162,25 +1521,38 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   sendDirectChatMessage: async (bookingId, text) => {
     const { currentUser, userBookings, activeBooking } = get();
-    const targetId = bookingId || get().activeChatBookingId || activeBooking.id || 'BK-ZHS-001';
-    if (!currentUser) return;
+    const targetId = bookingId || get().activeChatBookingId || activeBooking.id || '';
+    if (!currentUser || !targetId) return;
 
     const newMsg: DirectChatMessage = {
       id: 'msg-' + Date.now(),
       bookingId: targetId,
       senderRole: (currentUser.role === 'pemandu' ? 'pemandu' : 'wisatawan'),
-      senderName: currentUser.name || (currentUser.role === 'pemandu' ? 'Kang Asep Somantri, S.Pd' : 'Faiz Ramadhan'),
+      senderName: currentUser.name,
       senderAvatar: currentUser.avatar,
       text: text,
       timestamp: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB'
     };
 
+    appendLocalChatMessage(newMsg);
     set((st) => ({
       directChatMessages: [...st.directChatMessages, newMsg]
     }));
 
     const booking = userBookings.find((b) => b.id === targetId) || activeBooking;
-    if (booking?.dbId) {
+    if (booking?.dbId && booking.dbId.startsWith('local-')) {
+      const recipientId = currentUser.role === 'pemandu' ? booking.touristId : booking.guide?.id;
+      if (recipientId) {
+        pushLocalNotification(recipientId, {
+          title: `Pesan Baru dari ${currentUser.name}`,
+          body: text,
+          linkScreen: 'direct-chat'
+        });
+      }
+      return;
+    }
+
+    if (booking?.dbId && isUuid(currentUser.id)) {
       try {
         await sendChat(booking.dbId, currentUser.id, text);
       } catch (err: any) {
@@ -1192,14 +1564,15 @@ export const useAppStore = create<AppState>((set, get) => ({
   setGuideAvailability: async (next: boolean) => {
     set({ guideAvailability: next });
     const user = get().currentUser;
-    // Cek apakah id user adalah UUID PostgreSQL yang valid agar akun demo tidak memicu error syntax
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user?.id ?? '');
-    if (user && isUuid) {
-      try {
-        await supabase.from('guides').update({ is_available: next }).eq('id', user.id);
-      } catch (err) {
-        console.warn('Gagal sinkron status operasional pemandu ke Supabase:', err);
-      }
+    if (!user) return;
+    if (!updateLocalGuideState(user.id, { isAvailable: next })) {
+      registerLocalGuideAccount({ id: user.id, name: user.name, avatar: user.avatar, isAvailable: next });
+    }
+    if (!isUuid(user.id)) return;
+    try {
+      await supabase.from('guides').update({ is_available: next }).eq('id', user.id);
+    } catch (err) {
+      console.warn('Gagal sinkron status operasional pemandu ke Supabase:', err);
     }
   },
 
@@ -1212,6 +1585,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     const amount = get().guideWithdrawableBalance;
     const user = get().currentUser;
     if (amount <= 0 || !user) return;
+    if (!isUuid(user.id)) {
+      const next = withdrawLocalGuideBalance(user.id);
+      set({ guideWithdrawableBalance: next });
+      return;
+    }
     try {
       await requestWithdrawalRpc(amount);
       set({ guideWithdrawableBalance: await fetchWalletBalance(user.id) });
@@ -1221,6 +1599,76 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   guideValidateQr: async (qrCode) => {
+    const user = get().currentUser;
+    if (!isSupabaseConfigured || (user && !isUuid(user.id))) {
+      const found = findLocalBookingByQr(qrCode, user?.id);
+      if (!found) {
+        return { success: false, message: 'Kode tiket QR tidak ditemukan atau belum dibayar.' };
+      }
+
+      // 1) Jika sudah selesai, tidak bisa dipindai ulang
+      if (found.status === 'completed') {
+        return { success: false, message: 'E-Tiket ini sudah selesai (Check-Out sudah dilakukan).' };
+      }
+
+      // 2) Jika status sedang berjalan (in_tour) -> lakukan CHECK-OUT otomatis menjadi 'completed'
+      if (found.status === 'in_tour') {
+        const completedAt = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+        const updated = updateLocalBooking(found.id, (b) => ({
+          ...b,
+          status: 'completed',
+          completedAt
+        }));
+        if (updated) {
+          const guideId = updated.guide?.id || user?.id;
+          const g = guideId
+            ? releaseLocalEscrowToGuide(guideId, updated.totalAmount, undefined, updated.destinationId, true)
+            : null;
+          if (updated.touristId) {
+            addLocalPoints(updated.touristId, 50);
+            pushLocalNotification(updated.touristId, {
+              title: 'Tur Telah Selesai! Silakan Beri Rating',
+              body: `Pemandu telah memindai E-Tiket Check-Out (${updated.checkInQrCode}) untuk "${updated.title}". Anda mendapat +50 Poin! Silakan beri rating pemandu.`,
+              linkScreen: 'review'
+            });
+          }
+          set((state) => ({
+            activeBooking: updated,
+            userBookings: state.userBookings.some((b) => b.id === updated.id)
+              ? state.userBookings.map((b) => (b.id === updated.id ? updated : b))
+              : [updated, ...state.userBookings],
+            guideWithdrawableBalance: g ? g.withdrawableBalance : state.guideWithdrawableBalance
+          }));
+        }
+        return {
+          success: true,
+          message: `Check-Out Berhasil! Tur ${found.id} kini berstatus 'Telah Selesai' dan dana escrow dicairkan ke saldo Anda.`
+        };
+      }
+
+      // 3) Jika status confirmed_by_guide / escrow_locked -> lakukan CHECK-IN otomatis menjadi 'in_tour'
+      const updated = updateLocalBooking(found.id, (b) => ({ ...b, status: 'in_tour' }));
+      if (updated) {
+        if (updated.touristId) {
+          pushLocalNotification(updated.touristId, {
+            title: 'Tur Sedang Berjalan! Check-In QR Berhasil',
+            body: `Pemandu telah memvalidasi E-Tiket Check-In (${updated.checkInQrCode}) untuk "${updated.title}". Status tur Anda sekarang: Sedang Berjalan.`,
+            linkScreen: 'live-tour'
+          });
+        }
+        set((state) => ({
+          activeBooking: updated,
+          userBookings: state.userBookings.some((b) => b.id === updated.id)
+            ? state.userBookings.map((b) => (b.id === updated.id ? updated : b))
+            : [updated, ...state.userBookings]
+        }));
+      }
+      return {
+        success: true,
+        message: `Check-In Berhasil! E-Tiket ${found.checkInQrCode} valid. Status diubah menjadi 'Sedang Berjalan'.`
+      };
+    }
+
     try {
       const bookingId = await guideStartTourRpc(qrCode.trim());
       const fresh = await fetchBookingByDbId(bookingId);
@@ -1241,5 +1689,54 @@ export const useAppStore = create<AppState>((set, get) => ({
   setGuideManagedDestinations: async (destIds) => {
     set({ guideManagedDestinations: destIds });
     const user = get().currentUser;
-    if (user) await saveGuideDestinations(user.id, destIds).catch((e) => console.error('Gagal menyimpan destinasi:', e));
-  }}));
+    if (!user) return;
+    if (!updateLocalGuideState(user.id, { destinationIds: destIds })) {
+      registerLocalGuideAccount({ id: user.id, name: user.name, avatar: user.avatar, destinationIds: destIds });
+    }
+    if (!isUuid(user.id)) return;
+    await saveGuideDestinations(user.id, destIds).catch((e) => console.error('Gagal menyimpan destinasi:', e));
+  },
+
+  updateGuidePricingSettings: async (pricePerDay, location, maxPax) => {
+    const user = get().currentUser;
+    if (!user) return;
+    if (!updateLocalGuideState(user.id, { pricePerDay, location, maxPax })) {
+      registerLocalGuideAccount({ id: user.id, name: user.name, avatar: user.avatar, pricePerDay, location, maxPax });
+    }
+    if (!isUuid(user.id)) return;
+    try {
+      await supabase.from('guides').update({ price_per_day: pricePerDay, base_location: location }).eq('id', user.id);
+    } catch (e) {
+      console.error('Gagal menyimpan pengaturan tarif:', e);
+    }
+  },
+
+  refreshLocalSync: async () => {
+    const ok = await syncFromServerBridge();
+    if (!ok) return;
+    const user = get().currentUser;
+    if (!user || isUuid(user.id)) return;
+    const bookings = getLocalBookingsForUser(user.id, user.role);
+    const notifications = getLocalNotifications(user.id);
+    const chatMessages = getLocalChatMessages();
+    if (user.role === 'pemandu') {
+      const gState = getLocalGuideState(user.id);
+      set((state) => ({
+        userBookings: bookings,
+        activeBooking: bookings.find((b) => b.id === state.activeBooking.id) ?? state.activeBooking,
+        guideWithdrawableBalance: gState?.withdrawableBalance ?? state.guideWithdrawableBalance,
+        notifications,
+        directChatMessages: chatMessages
+      }));
+    } else {
+      const pts = getLocalPoints(user.id);
+      set((state) => ({
+        userBookings: bookings,
+        activeBooking: bookings.find((b) => b.id === state.activeBooking.id) ?? state.activeBooking,
+        pointsBalance: pts,
+        notifications,
+        directChatMessages: chatMessages
+      }));
+    }
+  }
+}));

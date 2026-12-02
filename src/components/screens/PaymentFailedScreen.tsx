@@ -16,9 +16,11 @@ export const PaymentFailedScreen: React.FC = () => {
         <div className="space-y-1.5">
           <h1 className="text-xl font-black text-[#19324d]">{expired ? 'Waktu Pembayaran Habis' : 'Pembayaran Tidak Berhasil'}</h1>
           <p className="text-sm text-slate-500 leading-relaxed">
-            {expired
-              ? 'Pesanan dibatalkan otomatis karena pembayaran tidak diterima tepat waktu. Tidak ada dana yang terpotong.'
-              : 'Pesanan ini dibatalkan. Jika dana Anda sudah terpotong, refund akan diproses sesuai kebijakan ZHS.'}
+            {activeBooking.failureReason
+              ? activeBooking.failureReason
+              : expired
+                ? 'Pesanan dibatalkan otomatis karena batas waktu pembayaran 1 jam telah habis. Tidak ada dana yang terpotong.'
+                : 'Pesanan ini dibatalkan. Jika dana Anda sudah terpotong, refund akan diproses sesuai kebijakan ZHS.'}
           </p>
           {activeBooking.id && <p className="text-[11px] font-mono text-slate-400">Pesanan {activeBooking.id}</p>}
         </div>

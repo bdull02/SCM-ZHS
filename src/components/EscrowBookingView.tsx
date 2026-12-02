@@ -245,7 +245,7 @@ export const EscrowBookingView: React.FC = () => {
                     Simulasi Sistem (Aksi Pemandu):
                   </span>
                   <button
-                    onClick={guideConfirmBooking}
+                    onClick={() => void guideConfirmBooking()}
                     className="w-full py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-lg transition-colors flex items-center justify-center gap-1.5"
                   >
                     <UserCheck className="w-4 h-4" />

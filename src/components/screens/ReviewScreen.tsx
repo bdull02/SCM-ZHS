@@ -71,6 +71,30 @@ export const ReviewScreen: React.FC = () => {
     setIsSuccess(true);
   };
 
+  if (activeBooking.status !== 'completed') {
+    return (
+      <div className="min-h-screen bg-[#f8fafc] text-slate-800 flex items-center justify-center p-5">
+        <div className="max-w-md w-full bg-white border border-slate-200 rounded-3xl p-8 text-center space-y-4 shadow-sm">
+          <div className="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto">
+            <QrCode className="w-8 h-8" />
+          </div>
+          <h2 className="text-lg font-black text-[#19324d]">
+            Menunggu Check-Out E-Tiket QR
+          </h2>
+          <p className="text-xs text-slate-500 leading-relaxed">
+            Rating dan ulasan pemandu hanya dapat diberikan setelah pemandu memindai <strong>E-Tiket Check-Out QR</strong> Anda dan status tur berubah menjadi <strong>Telah Selesai</strong>.
+          </p>
+          <button
+            onClick={() => setActiveScreen('live-tour')}
+            className="w-full py-3 bg-[#19324d] hover:bg-[#122438] text-white font-bold text-xs uppercase tracking-wider rounded-2xl shadow-sm cursor-pointer"
+          >
+            Buka E-Tiket &amp; Live Tour
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-800 flex flex-col p-5 sm:p-8 max-w-lg mx-auto">
 

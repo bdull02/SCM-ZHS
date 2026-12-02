@@ -6,12 +6,15 @@ export interface Guide {
   rating: number;
   reviewsCount: number;
   verified: boolean;
+  isAvailable?: boolean;
   specialties: string[];
   languages: string[];
   pricePerDay: number;
+  maxPax?: number;
   location: string;
   responseRate: number; // percentage
   completedTours: number;
+  joinedAt?: string;
   bio: string;
   certifications: string[];
   badgeVerified: boolean;
@@ -48,55 +51,25 @@ export interface Destination {
 
 export const MOCK_GUIDES: Guide[] = [
   {
-    id: 'g-1',
-    name: 'Ahmad Fauzi, S.Par',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
-    rating: 4.95,
-    reviewsCount: 142,
+    id: 'guide-dummy-01',
+    destinationIds: ['situ-buleud', 'pasir-langlang', 'curug-tilu', 'gracia-spa'],
+    name: 'Kang Asep Somantri, S.Pd',
+    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80',
+    rating: 0,
+    reviewsCount: 0,
     verified: true,
+    isAvailable: true,
     badgeVerified: true,
-    specialties: ['Sejarah & Heritage', 'Hidden Spot Alam', 'Fotografi Wisata'],
-    languages: ['Indonesia', 'English', 'Arabic'],
+    specialties: ['Budaya & Sejarah', 'Wisata Alam', 'Curug & Hidden Spot'],
+    languages: ['Indonesia', 'Sunda', 'Inggris'],
     pricePerDay: 350000,
-    location: 'Banyuwangi & Sekitarnya',
-    responseRate: 98,
-    completedTours: 184,
-    bio: 'Pemandu lokal bersertifikat BNSP dengan pengalaman 6+ tahun menyingkap spot tersembunyi yang belum terjamah turis umum.',
-    certifications: ['Pemandu Wisata Madya BNSP', 'Wilderness First Aid', 'ZHS Certified Guide']
-  },
-  {
-    id: 'g-2',
-    name: 'Siti Rahmawati',
-    avatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=400&q=80',
-    rating: 4.88,
-    reviewsCount: 96,
-    verified: true,
-    badgeVerified: true,
-    specialties: ['Wisata Kuliner Tradisional', 'Edukasi UMKM & Kriya', 'Family Tour'],
-    languages: ['Indonesia', 'Jawa'],
-    pricePerDay: 300000,
-    location: 'Yogyakarta & Bantul',
-    responseRate: 95,
-    completedTours: 112,
-    bio: 'Menghubungkan wisatawan langsung dengan maestro perajin lokal dan dapur autentik warisan leluhur.',
-    certifications: ['Himpunan Pramuwisata Indonesia (HPI)', 'Hospitality Excellence']
-  },
-  {
-    id: 'g-3',
-    name: 'Budi Santoso',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80',
-    rating: 4.92,
-    reviewsCount: 128,
-    verified: true,
-    badgeVerified: true,
-    specialties: ['Trekking & Geowisata', 'Camping & Sunrise Spot', 'Eco-Tourism'],
-    languages: ['Indonesia', 'English'],
-    pricePerDay: 400000,
-    location: 'Lombok Timur & Rinjani Foothill',
-    responseRate: 100,
-    completedTours: 160,
-    bio: 'Pencinta alam sejati yang menguasai jalur rahasia air terjun dan savana tersembunyi dengan keamanan terstandar.',
-    certifications: ['Pemandu Ekowisata BNSP', 'Mountaineering Safety Level 2']
+    maxPax: 10,
+    location: 'Purwakarta, Subang & Bandung Barat',
+    responseRate: 0,
+    completedTours: 0,
+    joinedAt: 'Desember 2026',
+    bio: 'Mitra pemandu resmi bersertifikat BNSP untuk wilayah Purwakarta, Subang, dan Bandung Barat.',
+    certifications: ['Lisensi BNSP #ID-BNSP-889', 'Mitra Terverifikasi ZHS']
   }
 ];
 

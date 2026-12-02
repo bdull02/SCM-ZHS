@@ -3,6 +3,7 @@ import { MOCK_GUIDES, MOCK_UMKM, MOCK_DESTINATIONS } from '../data/mockData';
 import type { Guide, UMKM, Destination } from '../data/mockData';
 import { AVAILABLE_DESTINATIONS, TRANSPORT_OPTIONS, FOOD_ADDON_ITEMS } from '../data/bookingExtras';
 import type { DestinationItem, TransportOption, FoodAddOnItem } from '../data/bookingExtras';
+import { syncLocalGuidesToMock } from './localDemoBridge';
 
 /**
  * JEMBATAN MIGRASI
@@ -22,6 +23,7 @@ export const rowToGuide = (r: any, certs: string[] = []): Guide => ({
   rating: Number(r.rating_avg ?? 0),
   reviewsCount: r.reviews_count ?? 0,
   verified: r.verification === 'approved',
+  isAvailable: r.is_available !== false,
   badgeVerified: !!r.badge_verified,
   specialties: r.specialties ?? [],
   languages: r.languages ?? [],
@@ -150,6 +152,7 @@ export async function loadCatalog(): Promise<boolean> {
       MOCK_GUIDES,
       (guides.data ?? []).map((g: any) => ({ ...rowToGuide(g, certMap.get(g.id)), destinationIds: destMap.get(g.id) ?? [] }))
     );
+    syncLocalGuidesToMock();
 
     return true;
   } catch (err) {

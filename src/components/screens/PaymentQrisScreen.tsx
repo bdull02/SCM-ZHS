@@ -9,7 +9,7 @@ import {
 const STATIC_QRIS_SRC = '/qris-demo.jpg';
 
 export const PaymentQrisScreen: React.FC = () => {
-  const { activeBooking, paymentInfo, processPaymentSuccess, demoPayCurrent, setActiveScreen } = useAppStore();
+  const { activeBooking, paymentInfo, processPaymentSuccess, demoPayCurrent, expirePendingBooking, setActiveScreen } = useAppStore();
   // Simpan gambar QR; jika peramban memblokir unduhan lintas-situs, buka gambarnya di tab baru
   const useStatic = Boolean(paymentInfo?.demo && !paymentInfo?.qrUrl && !paymentInfo?.vaNumber);
   const [copied, setCopied] = useState(false);
@@ -31,7 +31,8 @@ export const PaymentQrisScreen: React.FC = () => {
     }
   };
   const [seconds, setSeconds] = useState(() => {
-    const exp = paymentInfo?.expiresAt ? Math.floor((new Date(paymentInfo.expiresAt).getTime() - Date.now()) / 1000) : 900;
+    const expIso = paymentInfo?.expiresAt || activeBooking.paymentExpiresAt;
+    const exp = expIso ? Math.floor((new Date(expIso).getTime() - Date.now()) / 1000) : 3600;
     return Math.max(0, Math.min(exp, 24 * 3600));
   });
 
@@ -41,6 +42,12 @@ export const PaymentQrisScreen: React.FC = () => {
     }, 1000);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (seconds === 0 && activeBooking.status === 'pending_payment') {
+      expirePendingBooking(activeBooking.id);
+    }
+  }, [seconds, activeBooking.id, activeBooking.status, expirePendingBooking]);
 
   const formatTimer = (s: number) => {
     const m = Math.floor(s / 60);

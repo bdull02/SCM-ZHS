@@ -20,14 +20,26 @@ export const SmartMatchView: React.FC<SmartMatchViewProps> = ({
     setSmartMatchCriteria, 
     executeSmartMatch, 
     smartMatchResults, 
-    startBooking,
+    openDestination,
+    initDraftBooking,
+    currentUser,
+    setRedirectAfterLogin,
     toggleAiDrawer,
     setActiveScreen
   } = useAppStore();
 
   const [hasSearched, setHasSearched] = useState(smartMatchResults.length > 0);
   const [isCalculating, setIsCalculating] = useState(false);
-  const [guideBookingModal, setGuideBookingModal] = useState<{ guide: any; recommendedUMKM: any } | null>(null);
+
+  const handleBookDestination = (dest: any) => {
+    initDraftBooking(dest);
+    if (!currentUser) {
+      setRedirectAfterLogin('booking-confirm');
+      setActiveScreen('login');
+      return;
+    }
+    setActiveScreen('booking-confirm');
+  };
 
   const interestsList = [
     'Hidden Spot Alam & Mata Air',
@@ -76,10 +88,10 @@ export const SmartMatchView: React.FC<SmartMatchViewProps> = ({
               <span>Smart Search: Demand & Supply Matching</span>
             </div>
             <h2 className="text-xl sm:text-2xl font-black text-[#19324d] tracking-tight">
-              Pencocokan Cerdas Wisatawan & Pemandu Terverifikasi
+              Pencarian Cerdas Destinasi Wisata &amp; Paket Tur
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Algoritma sistem mencocokkan preferensi Anda dengan supply pemandu resmi berlisensi BNSP dan kemitraan UMKM kuliner berdasarkan kalkulasi bobot 6 faktor (100%).
+              Algoritma sistem mencocokkan minat, lokasi, dan budget Anda langsung dengan database destinasi wisata Zamzam Hidden Spot, ketersediaan pemandu BNSP, dan mitra UMKM lokal.
             </p>
           </div>
 
@@ -268,15 +280,15 @@ export const SmartMatchView: React.FC<SmartMatchViewProps> = ({
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="font-extrabold text-[#19324d] text-base flex items-center gap-2">
-                  <span>Hasil Rekomendasi Pemandu Teratas</span>
+                  <span>Hasil Rekomendasi Destinasi Wisata</span>
                   {smartMatchResults.length > 0 && (
                     <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold border border-emerald-200">
-                      {smartMatchResults.length} Rekomendasi
+                      {smartMatchResults.length} Destinasi
                     </span>
                   )}
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Pemandu terverifikasi resmi BNSP dengan kesesuaian minat dan jadwal tertinggi.
+                  Destinasi wisata dari database dengan kesesuaian minat, budget, dan ketersediaan pemandu tertinggi.
                 </p>
               </div>
             </div>
@@ -286,48 +298,72 @@ export const SmartMatchView: React.FC<SmartMatchViewProps> = ({
                 <div className="w-16 h-16 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center mx-auto border border-amber-200">
                   <Sparkles className="w-8 h-8" />
                 </div>
-                <h4 className="text-base font-extrabold text-[#19324d]">Siap Mencari Pemandu Terbaik?</h4>
+                <h4 className="text-base font-extrabold text-[#19324d]">Siap Mencari Destinasi Wisata Terbaik?</h4>
                 <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
-                  Tentukan kriteria minat wisata dan budget Anda di form sebelah kiri, lalu klik <strong>"Jalankan Smart Match"</strong> untuk mendapatkan peringkat pemandu yang paling relevan.
+                  Tentukan kriteria minat wisata, kota tujuan, dan budget Anda di form sebelah kiri, lalu klik <strong>"Jalankan Smart Match"</strong> untuk menemukan destinasi wisata yang paling sesuai.
                 </p>
                 <button
                   onClick={handleMatch}
-                  className="px-6 py-2.5 bg-[#19324d] hover:bg-[#122438] text-white text-xs font-bold rounded-xl shadow-sm transition-all"
+                  className="px-6 py-2.5 bg-[#19324d] hover:bg-[#122438] text-white text-xs font-bold rounded-xl shadow-sm transition-all cursor-pointer"
                 >
-                  Kalkulasi Pemandu Sekarang
+                  Cari Wisata Sekarang
                 </button>
+              </div>
+            ) : smartMatchResults.length === 0 ? (
+              <div className="p-12 rounded-3xl bg-white border border-slate-200 text-center space-y-3 shadow-sm">
+                <div className="w-14 h-14 rounded-2xl bg-red-50 text-[#C94A4A] flex items-center justify-center mx-auto text-2xl border border-red-200">
+                  🔍
+                </div>
+                <h4 className="text-base font-extrabold text-[#19324d]">
+                  Tidak Ada Wisata Cocok di Database
+                </h4>
+                <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
+                  Tidak ditemukan destinasi wisata yang sesuai dengan kata kunci kota/lokasi tersebut. Coba ubah kota tujuan atau aktifkan mode GPS.
+                </p>
               </div>
             ) : (
               <div className="space-y-4">
                 {smartMatchResults.map((result, idx) => (
                   <div
-                    key={result.guide.id}
+                    key={result.destination.id}
                     className="p-5 bg-white rounded-3xl border border-slate-200 hover:border-slate-300 hover:shadow-md transition-all shadow-sm space-y-4"
                   >
-                    {/* Top Row: Guide Identity + Match Score Badge */}
+                    {/* Top Row: Destination Identity + Match Score Badge */}
                     <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-3.5 min-w-0">
                         <img
-                          src={result.guide.avatar}
-                          alt={result.guide.name}
-                          className="w-14 h-14 rounded-2xl object-cover border-2 border-amber-400 shadow-xs"
+                          src={result.destination.image}
+                          alt={result.destination.title}
+                          className="w-16 h-16 rounded-2xl object-cover border border-slate-200 shadow-xs shrink-0"
                         />
-                        <div>
+                        <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 font-bold border border-blue-200">
                               #{idx + 1} Best Match
                             </span>
-                            <span className="text-sm font-extrabold text-[#19324d]">{result.guide.name}</span>
-                            <span title="Terverifikasi BNSP"><CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /></span>
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 font-bold border border-amber-200">
+                              {result.destination.category}
+                            </span>
                           </div>
-                          <p className="text-xs text-slate-500 mt-0.5">{result.guide.location}</p>
-                          <div className="flex items-center gap-2 mt-1 text-xs">
+                          <h4 className="text-sm sm:text-base font-extrabold text-[#19324d] truncate mt-1">
+                            {result.destination.title}
+                          </h4>
+                          <p className="text-xs text-slate-500 truncate">{result.destination.location}</p>
+                          <div className="flex items-center gap-2 mt-1 text-xs flex-wrap">
                             <span className="text-amber-500 font-bold flex items-center gap-0.5">
                               <Star className="w-3.5 h-3.5 fill-amber-400" />
-                              <span>{result.guide.rating}</span>
+                              <span>{result.destination.rating}</span>
                             </span>
-                            <span className="text-slate-400">({result.guide.reviewsCount} review)</span>
-                            <span className="text-emerald-700 font-semibold">⚡ {result.guide.responseRate}% respon</span>
+                            <span className="text-slate-400">({result.destination.reviewsCount || 0} ulasan)</span>
+                            <span className={`font-semibold text-[11px] px-2 py-0.5 rounded-full ${
+                              result.availableGuidesCount > 0
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : 'bg-red-50 text-[#C94A4A]'
+                            }`}>
+                              {result.availableGuidesCount > 0
+                                ? `✓ ${result.availableGuidesCount} Pemandu Tersedia`
+                                : 'Belum ada pemandu tersedia'}
+                            </span>
                           </div>
                         </div>
                       </div>
@@ -346,58 +382,69 @@ export const SmartMatchView: React.FC<SmartMatchViewProps> = ({
                     {/* Breakdown Bar */}
                     <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 text-[11px] space-y-1.5">
                       <div className="flex justify-between text-slate-500 text-[10px]">
-                        <span>Detail Nilai: Rating {result.scoringBreakdown.ratingScore}/25 · Minat {result.scoringBreakdown.interestScore}/25 · GPS {result.scoringBreakdown.distanceScore}/15 · Budget {result.scoringBreakdown.budgetScore}/15</span>
+                        <span>Detail Nilai: Rating {result.scoringBreakdown.ratingScore}/25 · Minat {result.scoringBreakdown.interestScore}/25 · Lokasi {result.scoringBreakdown.distanceScore}/15 · Budget {result.scoringBreakdown.budgetScore}/15</span>
                       </div>
                       <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden flex">
                         <div style={{ width: `${(result.scoringBreakdown.ratingScore/25)*25}%` }} className="bg-amber-400" title="Rating 25%" />
                         <div style={{ width: `${(result.scoringBreakdown.interestScore/25)*25}%` }} className="bg-orange-500" title="Minat 25%" />
-                        <div style={{ width: `${(result.scoringBreakdown.distanceScore/15)*15}%` }} className="bg-sky-500" title="GPS 15%" />
+                        <div style={{ width: `${(result.scoringBreakdown.distanceScore/15)*15}%` }} className="bg-sky-500" title="Lokasi 15%" />
                         <div style={{ width: `${(result.scoringBreakdown.budgetScore/15)*15}%` }} className="bg-emerald-500" title="Budget 15%" />
-                        <div style={{ width: `${(result.scoringBreakdown.historyScore/10)*10}%` }} className="bg-purple-500" title="Riwayat 10%" />
-                        <div style={{ width: `${(result.scoringBreakdown.responseScore/10)*10}%` }} className="bg-cyan-500" title="Response 10%" />
+                        <div style={{ width: `${(result.scoringBreakdown.historyScore/10)*10}%` }} className="bg-purple-500" title="Populer 10%" />
+                        <div style={{ width: `${(result.scoringBreakdown.responseScore/10)*10}%` }} className="bg-cyan-500" title="Ketersediaan 10%" />
                       </div>
                     </div>
 
                     {/* Bundling Mitra UMKM */}
-                    <div className="p-3 bg-amber-50/70 border border-amber-200 rounded-2xl flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2.5">
-                        <Store className="w-4 h-4 text-amber-600 shrink-0" />
-                        <div>
-                          <span className="text-[10px] text-amber-900 font-bold uppercase tracking-wider block">
-                            Bundling Kemitraan UMKM:
-                          </span>
-                          <span className="text-xs font-bold text-[#19324d]">
-                            {result.recommendedUMKM.name} — {result.recommendedUMKM.featuredProduct}
-                          </span>
+                    {result.recommendedUMKM && (
+                      <div className="p-3 bg-amber-50/70 border border-amber-200 rounded-2xl flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5">
+                          <Store className="w-4 h-4 text-amber-600 shrink-0" />
+                          <div>
+                            <span className="text-[10px] text-amber-900 font-bold uppercase tracking-wider block">
+                              Rekomendasi Mitra UMKM Terdekat:
+                            </span>
+                            <span className="text-xs font-bold text-[#19324d]">
+                              {result.recommendedUMKM.name} — {result.recommendedUMKM.featuredProduct}
+                            </span>
+                          </div>
                         </div>
+                        {result.recommendedUMKM.discountVoucher && (
+                          <span className="text-[10px] font-bold text-amber-900 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full whitespace-nowrap">
+                            Diskon {result.recommendedUMKM.discountVoucher}
+                          </span>
+                        )}
                       </div>
-                      <span className="text-[10px] font-bold text-amber-900 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full whitespace-nowrap">
-                        Diskon {result.recommendedUMKM.discountVoucher}
-                      </span>
-                    </div>
+                    )}
 
                     {/* Action Buttons */}
-                    <div className="flex items-center justify-between pt-1">
+                    <div className="flex items-center justify-between pt-1 flex-wrap gap-2">
                       <div>
-                        <span className="text-[10px] text-slate-400 block font-medium">Tarif Tur Harian</span>
+                        <span className="text-[10px] text-slate-400 block font-medium">Harga Tiket Wisata</span>
                         <span className="text-base font-black text-[#19324d]">
-                          Rp {result.guide.pricePerDay.toLocaleString('id-ID')}
+                          Rp {result.destination.unitPrice.toLocaleString('id-ID')} <span className="text-[11px] font-semibold text-slate-500">/ orang</span>
                         </span>
                       </div>
 
                       <div className="flex items-center gap-2">
                         <button
                           onClick={() => toggleAiDrawer(true)}
-                          className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-colors"
+                          className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-colors cursor-pointer"
                         >
                           Tanya AI
                         </button>
 
                         <button
-                          onClick={() => setGuideBookingModal({ guide: result.guide, recommendedUMKM: result.recommendedUMKM })}
-                          className="px-4 py-2 bg-[#19324d] hover:bg-[#122438] text-white text-xs font-bold rounded-xl shadow-sm transition-all flex items-center gap-1.5 active:scale-98"
+                          onClick={() => openDestination(result.destination.id)}
+                          className="px-3.5 py-2 bg-white hover:bg-slate-50 text-[#19324d] border border-slate-300 text-xs font-bold rounded-xl transition-colors cursor-pointer"
                         >
-                          <span>Pesan Sekarang</span>
+                          Detail
+                        </button>
+
+                        <button
+                          onClick={() => handleBookDestination(result.destination)}
+                          className="px-4 py-2 bg-[#19324d] hover:bg-[#122438] text-white text-xs font-bold rounded-xl shadow-sm transition-all flex items-center gap-1.5 active:scale-98 cursor-pointer"
+                        >
+                          <span>Booking Wisata Ini</span>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </button>
                       </div>
@@ -413,89 +460,6 @@ export const SmartMatchView: React.FC<SmartMatchViewProps> = ({
         </div>
 
       </div>
-
-      {/* MODAL PILIH DESTINASI SETELAH MEMILIH PEMANDU (TIDAK LANGSUNG TERKUNCI) */}
-      {guideBookingModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white border border-slate-200 text-slate-800 rounded-3xl p-6 max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 shrink-0">
-              <div className="flex items-center gap-3">
-                <img
-                  src={guideBookingModal.guide.avatar}
-                  alt={guideBookingModal.guide.name}
-                  className="w-12 h-12 rounded-xl object-cover border-2 border-amber-400 shrink-0"
-                />
-                <div>
-                  <h3 className="font-extrabold text-sm sm:text-base text-[#19324d]">
-                    Pilih Destinasi untuk Tur
-                  </h3>
-                  <span className="text-xs text-slate-500 font-semibold block">
-                    Didampingi oleh <strong>{guideBookingModal.guide.name}</strong>
-                  </span>
-                </div>
-              </div>
-              <button 
-                onClick={() => setGuideBookingModal(null)} 
-                className="text-slate-400 hover:text-slate-700 p-1 rounded-full"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-3 bg-sky-50 border border-sky-200 rounded-2xl text-xs text-sky-900">
-              <Compass className="w-4 h-4 text-sky-600 inline mr-1.5" />
-              <span>Memilih pemandu tidak mengunci wisata. Anda bisa bebas mengubah destinasi di form reservasi kapan saja.</span>
-            </div>
-
-            <div className="overflow-y-auto space-y-3 py-1 pr-1 flex-1">
-              {AVAILABLE_DESTINATIONS.map((dest) => (
-                <div
-                  key={dest.id}
-                  onClick={() => {
-                    startBooking(guideBookingModal.guide, dest as any, guideBookingModal.recommendedUMKM);
-                    setGuideBookingModal(null);
-                  }}
-                  className="p-3.5 bg-slate-50 border border-slate-200 hover:border-[#19324d] hover:bg-white rounded-2xl cursor-pointer transition-all flex items-center gap-3.5 group shadow-2xs"
-                >
-                  <img
-                    src={dest.image}
-                    alt={dest.title}
-                    className="w-16 h-16 rounded-xl object-cover shrink-0 group-hover:scale-105 transition-transform"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <span className="text-[10px] bg-sky-100 text-[#19324d] border border-sky-200 px-2 py-0.5 rounded-full font-bold">
-                      {dest.category}
-                    </span>
-                    <h4 className="font-bold text-xs sm:text-sm text-[#19324d] mt-1 line-clamp-1 group-hover:text-blue-700">
-                      {dest.title}
-                    </h4>
-                    <p className="text-[11px] text-slate-500 truncate mt-0.5">
-                      {dest.location}
-                    </p>
-                    <span className="text-xs font-black text-[#19324d] mt-1 block">
-                      Mulai Rp {dest.unitPrice.toLocaleString('id-ID')} / orang
-                    </span>
-                  </div>
-                  <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#19324d] shrink-0" />
-                </div>
-              ))}
-            </div>
-
-            <div className="pt-2 border-t border-slate-100 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  startBooking(guideBookingModal.guide, undefined, guideBookingModal.recommendedUMKM);
-                  setGuideBookingModal(null);
-                }}
-                className="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-colors"
-              >
-                Lewati & Tentukan Nanti di Formulir
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
     </div>
   );

@@ -1,5 +1,8 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured, supabaseUrl } from '../lib/supabase';
+import { MOCK_GUIDES, MOCK_UMKM } from '../data/mockData';
+import { AVAILABLE_DESTINATIONS, TRANSPORT_OPTIONS } from '../data/bookingExtras';
+import { syncLocalGuidesToMock } from './localDemoBridge';
 
 /**
  * Chat AI dipanggil lewat Edge Function `ai-chat`.
@@ -70,11 +73,103 @@ async function diagnoseFetchFailure(): Promise<{ code: string; hint: string }> {
   }
 }
 
+/** Bangun ringkasan database/katalog langsung dari data aktif aplikasi untuk konteks AI. */
+export function buildLiveCatalogContext(): string {
+  syncLocalGuidesToMock();
+  const rupiah = (n: number) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+  const dests = AVAILABLE_DESTINATIONS.map(
+    (d) => `- ${d.title} (${d.location}) | ${d.category} | ${rupiah(d.unitPrice)}/orang | Rating ${d.rating}`
+  ).join('\n');
+  const guides = MOCK_GUIDES.map(
+    (g) =>
+      `- ${g.name} | Status: ${g.isAvailable === false ? 'Offline' : 'Online'} | Lokasi: ${g.location} | Tarif: ${rupiah(g.pricePerDay)}/hari | Rating: ${g.rating > 0 ? g.rating.toFixed(1) : 'Baru'} (${g.completedTours} tur) | Spesialis: ${g.specialties.join(', ')}`
+  ).join('\n');
+  const umkms = MOCK_UMKM.map(
+    (u) => `- ${u.name} (${u.category}, ${u.location}) | Produk: ${u.featuredProduct}${u.discountVoucher ? ` | Voucher: ${u.discountVoucher}` : ''}`
+  ).join('\n');
+  const transports = TRANSPORT_OPTIONS.map((t) => `- ${t.name}: ${rupiah(t.price)} (${t.capacityText})`).join('\n');
+
+  return [
+    'KATALOG AKTIF APLIKASI SAAT INI:',
+    `DESTINASI (${AVAILABLE_DESTINATIONS.length}):\n${dests || '- Belum ada destinasi'}`,
+    `PEMANDU TERDAFTAR (${MOCK_GUIDES.length}):\n${guides || '- Belum ada pemandu'}`,
+    `MITRA UMKM (${MOCK_UMKM.length}):\n${umkms || '- Belum ada UMKM'}`,
+    `TRANSPORTASI:\n${transports || '-'}`
+  ].join('\n\n');
+}
+
+/** Pencarian cerdas langsung ke database/katalog lokal saat Edge Function tidak aktif/offline. */
+export function answerFromLiveCatalog(query: string): string {
+  syncLocalGuidesToMock();
+  const q = query.trim().toLowerCase();
+  const tokens = q.split(/\s+/).filter((w) => w.length > 2);
+  const rupiah = (n: number) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+
+  const matchedDests = AVAILABLE_DESTINATIONS.filter((d) => {
+    const hay = `${d.title} ${d.location} ${d.category} ${d.description} ${(d.highlights ?? []).join(' ')}`.toLowerCase();
+    return tokens.some((t) => hay.includes(t));
+  });
+
+  const matchedGuides = MOCK_GUIDES.filter((g) => {
+    const hay = `${g.name} ${g.location} ${g.specialties.join(' ')} ${g.bio}`.toLowerCase();
+    return tokens.some((t) => hay.includes(t));
+  });
+
+  const matchedUmkm = MOCK_UMKM.filter((u) => {
+    const hay = `${u.name} ${u.category} ${u.location} ${u.featuredProduct}`.toLowerCase();
+    return tokens.some((t) => hay.includes(t));
+  });
+
+  const parts: string[] = [];
+
+  if (matchedDests.length > 0 || /wisata|destinasi|tempat|curug|danau|harga|tiket/.test(q)) {
+    const list = (matchedDests.length > 0 ? matchedDests : AVAILABLE_DESTINATIONS).slice(0, 4);
+    parts.push(
+      `📍 **Destinasi dari Database ZHS (${list.length}):**\n` +
+        list.map((d) => `• **${d.title}** (${d.location}) — ${rupiah(d.unitPrice)}/orang`).join('\n')
+    );
+  }
+
+  if (matchedGuides.length > 0 || /pemandu|guide|booking|pesan|tersedia|online/.test(q)) {
+    const list = (matchedGuides.length > 0 ? matchedGuides : MOCK_GUIDES).slice(0, 4);
+    parts.push(
+      `🧭 **Pemandu Terdaftar di Database (${list.length}):**\n` +
+        list
+          .map(
+            (g) =>
+              `• **${g.name}** (${g.isAvailable === false ? 'Offline' : 'Online'}) — ${g.location}, ${rupiah(g.pricePerDay)}/hari`
+          )
+          .join('\n')
+    );
+  }
+
+  if (matchedUmkm.length > 0 || /kuliner|makan|umkm|kopi|sate|oleh/.test(q)) {
+    const list = (matchedUmkm.length > 0 ? matchedUmkm : MOCK_UMKM).slice(0, 3);
+    parts.push(
+      `🍽️ **Mitra UMKM Terverifikasi (${list.length}):**\n` +
+        list.map((u) => `• **${u.name}** (${u.location}) — ${u.featuredProduct}`).join('\n')
+    );
+  }
+
+  if (parts.length === 0) {
+    parts.push(
+      `Berikut ringkasan data yang tersedia di database ZHS saat ini:\n` +
+        `• **${AVAILABLE_DESTINATIONS.length} Destinasi Wisata** (mulai ${rupiah(Math.min(...AVAILABLE_DESTINATIONS.map((d) => d.unitPrice)))})\n` +
+        `• **${MOCK_GUIDES.filter((g) => g.isAvailable !== false).length} Pemandu Online** dari ${MOCK_GUIDES.length} pemandu terdaftar\n` +
+        `• **${MOCK_UMKM.length} Mitra UMKM Lokal**\n\n` +
+        `Silakan tanyakan nama destinasi, pemandu, atau kuliner tertentu untuk detail lebih lanjut!`
+    );
+  }
+
+  return parts.join('\n\n');
+}
+
 export async function callGeminiApi(userMessage: string, history: AiHistoryItem[] = []): Promise<string> {
   const { data, error } = await supabase.functions.invoke(AI_FUNCTION, {
     body: {
       message: userMessage,
-      history: history.slice(-10).map((m) => ({ role: m.sender === 'user' ? 'user' : 'model', text: m.text }))
+      history: history.slice(-10).map((m) => ({ role: m.sender === 'user' ? 'user' : 'model', text: m.text })),
+      catalogContext: buildLiveCatalogContext()
     }
   });
 

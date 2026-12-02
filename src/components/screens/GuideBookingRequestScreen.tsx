@@ -10,16 +10,47 @@ import {
 // GUIDE BOOKING REQUEST SCREEN (Konfirmasi Booking by Pemandu)
 // ============================================================
 export const GuideBookingRequestScreen: React.FC = () => {
-  const { setActiveScreen, activeBooking, guideConfirmBooking, cancelBookingById } = useAppStore();
+  const { setActiveScreen, activeBooking, userBookings, guideConfirmBooking } = useAppStore();
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [showRejectFlow, setShowRejectFlow] = useState(false);
   const [bookingConfirmed, setBookingConfirmed] = useState(false);
 
-  const handleConfirm = () => {
-    guideConfirmBooking();
+  const pendingRequests = userBookings.filter((b) => b.status === 'escrow_locked');
+  const targetBooking =
+    (activeBooking.status === 'escrow_locked' ? activeBooking : pendingRequests[0]) || null;
+
+  const handleConfirm = async () => {
+    if (!targetBooking) return;
+    await guideConfirmBooking(targetBooking.id);
     setShowConfirmModal(false);
     setBookingConfirmed(true);
   };
+
+  if (!bookingConfirmed && !targetBooking) {
+    return (
+      <div className="min-h-screen bg-[#f8fafc] flex items-center justify-center px-4 py-12">
+        <div className="max-w-md w-full bg-white border border-slate-200 rounded-3xl p-8 shadow-sm text-center space-y-5">
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center text-3xl">
+            📭
+          </div>
+          <div className="space-y-2">
+            <h2 className="text-xl font-black text-[#19324d]">Belum Ada Permintaan Booking Masuk</h2>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Saat wisatawan memesan paket tur Anda dan menyelesaikan pembayaran ke Rekening Escrow ZHS, permintaan booking akan otomatis muncul di sini.
+            </p>
+          </div>
+          <button
+            onClick={() => setActiveScreen('guide-dashboard')}
+            className="w-full py-3.5 bg-[#19324d] hover:bg-[#122438] text-white font-bold text-xs uppercase tracking-wider rounded-2xl shadow-md cursor-pointer"
+          >
+            Kembali ke Dashboard
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const bookingView = targetBooking || activeBooking;
 
   if (bookingConfirmed) {
     return (
@@ -43,11 +74,11 @@ export const GuideBookingRequestScreen: React.FC = () => {
             </ul>
           </div>
           <div className="p-3 bg-sky-50 border border-sky-200 rounded-xl text-xs text-sky-800 font-semibold">
-            💰 Komisi Escrow: <strong className="text-sky-900">Rp {activeBooking.totalAmount.toLocaleString('id-ID')}</strong> diamankan
+            💰 Komisi Escrow: <strong className="text-sky-900">Rp {bookingView.totalAmount.toLocaleString('id-ID')}</strong> diamankan
           </div>
           <button
             onClick={() => setActiveScreen('guide-dashboard')}
-            className="w-full py-3.5 bg-[#19324d] hover:bg-[#122438] text-white font-bold text-sm rounded-2xl shadow-md"
+            className="w-full py-3.5 bg-[#19324d] hover:bg-[#122438] text-white font-bold text-sm rounded-2xl shadow-md cursor-pointer"
           >
             Kembali ke Dashboard
           </button>
@@ -59,7 +90,7 @@ export const GuideBookingRequestScreen: React.FC = () => {
   if (showRejectFlow) {
     return <GuideRejectBookingScreen
       onBack={() => setShowRejectFlow(false)}
-      booking={activeBooking}
+      booking={bookingView}
     />;
   }
 
@@ -100,7 +131,7 @@ export const GuideBookingRequestScreen: React.FC = () => {
               className="w-14 h-14 rounded-full object-cover border-2 border-slate-200"
             />
             <div className="space-y-1">
-              <h4 className="font-extrabold text-[#19324d]">{activeBooking.touristName || 'Wisatawan'}</h4>
+              <h4 className="font-extrabold text-[#19324d]">{bookingView.touristName || 'Wisatawan'}</h4>
               <div className="flex items-center gap-1 text-amber-500 text-xs font-bold">
                 <Star className="w-3.5 h-3.5 fill-amber-400" />
                 <span>4.8 (12 tur)</span>
@@ -119,41 +150,41 @@ export const GuideBookingRequestScreen: React.FC = () => {
 
           <div className="aspect-video rounded-2xl overflow-hidden border border-slate-100">
             <img
-              src={activeBooking.destinationImage || 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80'}
-              alt={activeBooking.title}
+              src={bookingView.destinationImage || 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80'}
+              alt={bookingView.title}
               className="w-full h-full object-cover"
             />
           </div>
 
-          <h4 className="text-base font-black text-[#19324d]">{activeBooking.title}</h4>
+          <h4 className="text-base font-black text-[#19324d]">{bookingView.title}</h4>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div className="flex items-center gap-2 text-slate-700">
               <Calendar className="w-4 h-4 text-emerald-600 shrink-0" />
               <div>
                 <span className="text-slate-500 block">Tanggal Tur</span>
-                <strong>{activeBooking.date}</strong>
+                <strong>{bookingView.date}</strong>
               </div>
             </div>
             <div className="flex items-center gap-2 text-slate-700">
               <Users className="w-4 h-4 text-sky-600 shrink-0" />
               <div>
                 <span className="text-slate-500 block">Jumlah Peserta</span>
-                <strong>{activeBooking.participants} Orang</strong>
+                <strong>{bookingView.participants} Orang</strong>
               </div>
             </div>
             <div className="flex items-center gap-2 text-slate-700">
               <MapPin className="w-4 h-4 text-red-500 shrink-0" />
               <div>
                 <span className="text-slate-500 block">Titik Penjemputan</span>
-                <strong>{activeBooking.meetingPoint}</strong>
+                <strong>{bookingView.meetingPoint}</strong>
               </div>
             </div>
             <div className="flex items-center gap-2 text-slate-700">
               <DollarSign className="w-4 h-4 text-emerald-600 shrink-0" />
               <div>
                 <span className="text-slate-500 block">Nilai Escrow</span>
-                <strong className="text-emerald-700">Rp {activeBooking.totalAmount.toLocaleString('id-ID')}</strong>
+                <strong className="text-emerald-700">Rp {bookingView.totalAmount.toLocaleString('id-ID')}</strong>
               </div>
             </div>
           </div>
@@ -163,37 +194,54 @@ export const GuideBookingRequestScreen: React.FC = () => {
             <MapPin className="w-5 h-5 mr-1" /> Peta Titik Penjemputan
           </div>
 
-          {activeBooking.notes && (
+          {bookingView.notes && (
             <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800">
               <span className="font-bold block">Catatan dari Wisatawan:</span>
-              <p className="mt-0.5">"{activeBooking.notes}"</p>
+              <p className="mt-0.5">"{bookingView.notes}"</p>
             </div>
           )}
         </div>
 
         {/* Action Buttons */}
-        <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm space-y-3">
-          <div className="text-xs text-slate-500 text-center">
-            <Clock className="w-3.5 h-3.5 inline mr-1 text-amber-500" />
-            Batas konfirmasi: <strong className="text-amber-700">24 jam</strong> setelah permintaan diterima
-          </div>
+        {(() => {
+          const sameDayActive = userBookings.find(
+            (b) =>
+              b.id !== bookingView.id &&
+              b.date === bookingView.date &&
+              (b.status === 'confirmed_by_guide' || b.status === 'in_tour')
+          );
+          return (
+            <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm space-y-3">
+              {sameDayActive ? (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-2xl text-xs text-red-700 font-semibold text-center">
+                  ⚠️ Anda sudah memiliki 1 orderan aktif ({sameDayActive.id}) pada tanggal {bookingView.date}. Pemandu hanya dapat mengambil 1 orderan di 1 hari yang sama.
+                </div>
+              ) : (
+                <div className="text-xs text-slate-500 text-center">
+                  <Clock className="w-3.5 h-3.5 inline mr-1 text-amber-500" />
+                  Batas konfirmasi: <strong className="text-amber-700">24 jam</strong> setelah permintaan diterima
+                </div>
+              )}
 
-          <button
-            onClick={() => setShowConfirmModal(true)}
-            className="w-full py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm uppercase tracking-wider rounded-2xl shadow-md transition-all flex items-center justify-center gap-2"
-          >
-            <Check className="w-5 h-5" />
-            Konfirmasi Booking
-          </button>
+              <button
+                disabled={!!sameDayActive}
+                onClick={() => setShowConfirmModal(true)}
+                className="w-full py-4 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white font-extrabold text-sm uppercase tracking-wider rounded-2xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Check className="w-5 h-5" />
+                {sameDayActive ? 'Sudah Ada 1 Orderan di Tanggal Ini' : 'Konfirmasi Booking'}
+              </button>
 
-          <button
-            onClick={() => setShowRejectFlow(true)}
-            className="w-full py-3 bg-red-50 hover:bg-red-100 border border-red-300 text-red-700 font-bold text-sm rounded-2xl transition-all flex items-center justify-center gap-2"
-          >
-            <X className="w-4 h-4" />
-            Tolak Booking
-          </button>
-        </div>
+              <button
+                onClick={() => setShowRejectFlow(true)}
+                className="w-full py-3 bg-red-50 hover:bg-red-100 border border-red-300 text-red-700 font-bold text-sm rounded-2xl transition-all flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+                Tolak Booking
+              </button>
+            </div>
+          );
+        })()}
 
       </div>
 
@@ -204,7 +252,7 @@ export const GuideBookingRequestScreen: React.FC = () => {
             <ShieldCheck className="w-12 h-12 text-emerald-600 mx-auto" />
             <h3 className="text-lg font-black text-[#19324d]">Konfirmasi Booking?</h3>
             <p className="text-xs text-slate-500">
-              Dengan menekan <strong>Ya, Kunci Jadwal</strong>, tanggal {activeBooking.date} akan dikunci di kalender Anda dan Anda berkomitmen untuk memandu tur ini.
+              Dengan menekan <strong>Ya, Kunci Jadwal</strong>, tanggal {bookingView.date} akan dikunci di kalender Anda dan Anda berkomitmen untuk memandu tur ini.
             </p>
             <div className="flex gap-3 pt-2">
               <button

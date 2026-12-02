@@ -138,7 +138,7 @@ Deno.serve(async (req) => {
     const apiKey = Deno.env.get('GEMINI_API_KEY');
     if (!apiKey) return json({ error: 'GEMINI_API_KEY belum diatur di Supabase secrets' }, 500);
 
-    const { message, history = [] } = await req.json();
+    const { message, history = [], catalogContext = '' } = await req.json();
     if (typeof message !== 'string' || !message.trim() || message.length > 2000) {
       return json({ error: 'Pesan tidak valid' }, 400);
     }
@@ -167,7 +167,10 @@ Deno.serve(async (req) => {
       return json({ reply: 'Anda mengirim terlalu banyak pesan dalam waktu singkat. Mohon tunggu beberapa menit, atau hubungi Tim Bantuan lewat Pusat Bantuan.', rateLimited: true });
     }
 
-    const system = (await buildKnowledge(admin)) + (userClient ? '\n\n' + (await buildUserContext(userClient)) : '');
+    const extraCatalog = typeof catalogContext === 'string' && catalogContext.trim()
+      ? '\n\n' + catalogContext.trim().slice(0, 4000)
+      : '';
+    const system = (await buildKnowledge(admin)) + extraCatalog + (userClient ? '\n\n' + (await buildUserContext(userClient)) : '');
     const contents = normalizeContents(history, message.trim());
 
     for (const model of MODELS) {

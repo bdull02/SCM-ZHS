@@ -70,7 +70,7 @@ export async function fetchCurrentUser(): Promise<User | null> {
   return profileToUser(profile, session.user.email ?? '');
 }
 
-// Mock Demo Accounts untuk Presentasi & Pengujian Cepat
+// Mock Demo Accounts untuk Presentasi & Pengujian Cepat (statistik awal mulai dari 0)
 export const DUMMY_GUIDE_ACCOUNT: User = {
   id: 'guide-dummy-01',
   name: 'Kang Asep Somantri, S.Pd',
@@ -79,8 +79,8 @@ export const DUMMY_GUIDE_ACCOUNT: User = {
   role: 'pemandu',
   phone: '081298765432',
   avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80',
-  points: 450,
-  level: 'Master Guide BNSP',
+  points: 0,
+  level: 'Mitra Pemandu BNSP',
   isVerified: true,
   city: 'Purwakarta',
   country: 'Indonesia',
@@ -96,8 +96,8 @@ export const DUMMY_TOURIST_ACCOUNT: User = {
   role: 'wisatawan',
   phone: '081234567890',
   avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80',
-  points: 250,
-  level: 'Explorer Nusantara',
+  points: 0,
+  level: 'Explorer Baru',
   isVerified: true,
   city: 'Bandung',
   country: 'Indonesia',

@@ -34,14 +34,14 @@ export const AIChatbotDrawer: React.FC = () => {
         <div className="px-5 py-4 bg-[#172d47] border-b border-slate-700/80 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="relative">
-              <div className="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-cyan-300">
-                <Bot className="w-6 h-6" />
+              <div className="w-10 h-10 rounded-full bg-white border-2 border-amber-400/70 flex items-center justify-center overflow-hidden">
+                <img src="/phoenix-logo.png" alt="Phoenix AI" className="w-full h-full object-cover" />
               </div>
-              <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-emerald-500 border-2 border-[#172d47] rounded-full" />
+              <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-emerald-500 border-2 border-[#172d47] rounded-full" />
             </div>
             <div>
               <div className="flex items-center gap-1.5">
-                <h3 className="font-bold text-white text-sm">AI Chatbot ZHS</h3>
+                <h3 className="font-bold text-white text-sm">Phoenix • AI Chatbot ZHS</h3>
                 <span className="text-[10px] bg-cyan-400/20 text-cyan-300 px-1.5 py-0.2 rounded font-semibold border border-cyan-400/30">
                   Anti-Halusinasi
                 </span>

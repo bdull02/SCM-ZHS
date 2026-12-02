@@ -31,9 +31,16 @@ export const DirectChatScreen: React.FC = () => {
     activeBooking, 
     directChatMessages, 
     sendDirectChatMessage, 
+    refreshLocalSync,
     setActiveScreen,
     darkMode
   } = useAppStore();
+
+  useEffect(() => {
+    void refreshLocalSync();
+    const t = setInterval(() => void refreshLocalSync(), 3500);
+    return () => clearInterval(t);
+  }, [refreshLocalSync]);
 
   const [inputMessage, setInputMessage] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -42,96 +49,36 @@ export const DirectChatScreen: React.FC = () => {
 
   const isGuideUser = currentUser?.role === 'pemandu';
 
-  // Seed / Fallback demo conversations so the chat is never empty and always responsive
-  const demoConversations: ChatConversationItem[] = isGuideUser
-    ? [
-        {
-          id: 'BK-ZHS-001',
-          partnerName: 'Faiz Ramadhan',
-          partnerAvatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80',
-          partnerSubtitle: 'Wisatawan Terverifikasi • 3 Peserta',
-          partnerRole: 'wisatawan',
-          tourTitle: 'Eksplorasi Situ Buleud & Air Mancur Sri Baduga',
-          tourDate: 'Hari Ini, 09:00 WIB',
-          meetingPoint: 'Gazebo Heritage ZHS, Gerbang Barat',
-          statusText: 'Tur Berjalan',
-          lastMessage: 'Siap Kang, saya bersama 2 teman sedang jalan ke arah situ...',
-          timestamp: '08:35 WIB',
-          unreadCount: 0
-        },
-        {
-          id: 'BK-ZHS-002',
-          partnerName: 'Siti Rahmawati',
-          partnerAvatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&q=80',
-          partnerSubtitle: 'Wisatawan Terverifikasi • 2 Peserta',
-          partnerRole: 'wisatawan',
-          tourTitle: 'Curug Tilu & Hamparan Teh Ciater',
-          tourDate: 'Besok, 08:30 WIB',
-          meetingPoint: 'Rest Area KM 72 Tol Cipularang',
-          statusText: 'Terkonfirmasi',
-          lastMessage: 'Halo kang, apakah di Curug Tilu perlu bawa pakaian ganti ekstra?',
-          timestamp: 'Kemarin',
-          unreadCount: 1
-        },
-        {
-          id: 'BK-ZHS-003',
-          partnerName: 'Budi Santoso',
-          partnerAvatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80',
-          partnerSubtitle: 'Wisatawan Terverifikasi • 4 Peserta',
-          partnerRole: 'wisatawan',
-          tourTitle: 'Desa Wisata Pasir Langlang Panyawangan',
-          tourDate: '1 Des 2026',
-          meetingPoint: 'Pusat Informasi Wisata Pasir Langlang',
-          statusText: 'Booking Masuk',
-          lastMessage: 'Terima kasih Kang Asep, sampai jumpa hari Minggu nanti!',
-          timestamp: '27 Nov',
-          unreadCount: 0
-        }
-      ]
-    : [
-        {
-          id: 'BK-ZHS-001',
-          partnerName: 'Kang Asep Somantri, S.Pd',
-          partnerAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80',
-          partnerSubtitle: 'Mitra Pemandu BNSP #ID-BNSP-889 • Rating 4.95',
-          partnerRole: 'pemandu',
-          tourTitle: 'Eksplorasi Situ Buleud & Air Mancur Sri Baduga',
-          tourDate: 'Hari Ini, 09:00 WIB',
-          meetingPoint: 'Gazebo Heritage ZHS, Gerbang Barat',
-          statusText: 'Pemandu Standby',
-          lastMessage: 'Sampurasun Kang Faiz! Kita kumpul di Gazebo Heritage ZHS ya...',
-          timestamp: '08:32 WIB',
-          unreadCount: 0
-        }
-      ];
-
-  // Merge real bookings from userBookings if available
-  const activeConversationList: ChatConversationItem[] = [
-    ...userBookings.map((b) => ({
-      id: b.id,
-      partnerName: isGuideUser 
-        ? (b.touristName && b.touristName !== 'Wisatawan' ? b.touristName : 'Faiz Ramadhan')
-        : (b.guide?.name || 'Kang Asep Somantri, S.Pd'),
-      partnerAvatar: isGuideUser 
-        ? (b.touristAvatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80')
-        : (b.guide?.avatar || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80'),
-      partnerSubtitle: isGuideUser 
-        ? `${b.participants || 3} Peserta • Wisatawan Terverifikasi`
-        : 'Mitra Pemandu BNSP #ID-BNSP-889',
-      partnerRole: (isGuideUser ? 'wisatawan' : 'pemandu') as 'wisatawan' | 'pemandu',
-      tourTitle: b.title || 'Tur Budaya & Alam Zamzam',
-      tourDate: b.date || 'Hari Ini',
-      meetingPoint: b.meetingPoint || 'Gazebo Heritage ZHS',
-      statusText: b.status === 'in_tour' ? 'Tur Berjalan' : b.status === 'completed' ? 'Selesai' : 'Terkonfirmasi',
-      lastMessage: 'Percakapan koordinasi aktif untuk booking ini',
-      timestamp: 'Aktif'
-    })),
-    ...demoConversations.filter(d => !userBookings.some(b => b.id === d.id))
-  ];
+  // Build conversation list strictly from real userBookings (exclude unpaid drafts)
+  const activeConversationList: ChatConversationItem[] = userBookings
+    .filter((b) => b.status !== 'pending_payment')
+    .map((b) => {
+      const msgsForBooking = directChatMessages.filter((m) => m.bookingId === b.id);
+      const latest = msgsForBooking[msgsForBooking.length - 1];
+      return {
+        id: b.id,
+        partnerName: isGuideUser
+          ? (b.touristName || 'Wisatawan')
+          : (b.guide?.name || 'Pemandu ZHS'),
+        partnerAvatar: isGuideUser
+          ? (b.touristAvatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80')
+          : (b.guide?.avatar || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80'),
+        partnerSubtitle: isGuideUser
+          ? `${b.participants || 1} Peserta • Wisatawan Terverifikasi`
+          : 'Mitra Pemandu BNSP',
+        partnerRole: (isGuideUser ? 'wisatawan' : 'pemandu') as 'wisatawan' | 'pemandu',
+        tourTitle: b.title || 'Tur Budaya & Alam Zamzam',
+        tourDate: b.date || 'Hari Ini',
+        meetingPoint: b.meetingPoint || 'Gazebo Heritage ZHS',
+        statusText: b.status === 'in_tour' ? 'Tur Berjalan' : b.status === 'completed' ? 'Selesai' : 'Terkonfirmasi',
+        lastMessage: latest ? latest.text : 'Belum ada pesan. Mulai koordinasi di sini.',
+        timestamp: latest ? latest.timestamp : (b.date || 'Aktif')
+      };
+    });
 
   // Selected conversation ID
-  const selectedBookingId = activeChatBookingId || activeConversationList[0]?.id || 'BK-ZHS-001';
-  const selectedConversation = activeConversationList.find(c => c.id === selectedBookingId) || activeConversationList[0];
+  const selectedBookingId = activeChatBookingId || activeConversationList[0]?.id || '';
+  const selectedConversation = activeConversationList.find(c => c.id === selectedBookingId) || activeConversationList[0] || null;
 
   // Filter messages for currently selected booking ID
   const currentMessages = directChatMessages.filter(
@@ -179,6 +126,34 @@ export const DirectChatScreen: React.FC = () => {
     c.tourTitle.toLowerCase().includes(searchQuery.toLowerCase()) ||
     c.id.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  if (!selectedConversation) {
+    return (
+      <div className={`min-h-[calc(100vh-64px)] py-8 px-4 flex items-center justify-center transition-colors ${
+        darkMode ? 'bg-[#0E1A2B] text-slate-100' : 'bg-[#F2F4F7] text-[#2B2B2B]'
+      }`}>
+        <div className="max-w-md w-full bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 rounded-3xl p-8 text-center space-y-4 shadow-md">
+          <div className="w-16 h-16 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 flex items-center justify-center text-3xl mx-auto">
+            💬
+          </div>
+          <h2 className="text-lg font-black text-[#1F3A5F] dark:text-white">
+            Belum Ada Percakapan Aktif
+          </h2>
+          <p className="text-xs text-[#7A818C] dark:text-slate-400 leading-relaxed">
+            {isGuideUser
+              ? 'Kanal chat akan otomatis aktif setelah ada wisatawan yang memesan tur Anda.'
+              : 'Kanal chat dengan pemandu akan otomatis aktif setelah Anda membuat reservasi tur.'}
+          </p>
+          <button
+            onClick={() => setActiveScreen(isGuideUser ? 'guide-dashboard' : 'explore')}
+            className="w-full py-3 bg-[#1F3A5F] hover:bg-[#162B46] text-white font-extrabold text-xs uppercase tracking-wider rounded-2xl transition-all cursor-pointer shadow-xs"
+          >
+            {isGuideUser ? 'Kembali ke Dashboard' : 'Jelajahi Paket Wisata'}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={`min-h-[calc(100vh-64px)] py-4 sm:py-6 px-3 sm:px-6 transition-colors ${

@@ -1,6 +1,7 @@
 import { QRCodeSVG } from 'qrcode.react';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAppStore } from '../../store/useAppStore';
+import { buildDynamicQrPayload, getQrSecondsRemaining, getQrTimeBucket } from '../../lib/qrToken';
 import { 
   ArrowLeft, QrCode, Phone, AlertTriangle, ShieldCheck, 
   MapPin, Clock, MessageSquare, CheckCircle2, ChevronRight, Star 
@@ -8,10 +9,27 @@ import {
 
 export const LiveTourScreen: React.FC = () => {
   const { activeBooking, setActiveScreen, currentUser, markTourCompleted, openDirectChat } = useAppStore();
-  const [activeTab, setActiveTab] = useState<'ticket' | 'session'>('session');
+  const [activeTab, setActiveTab] = useState<'ticket' | 'session'>('ticket');
   const [emergencyOpen, setEmergencyOpen] = useState(false);
+  const [qrBucket, setQrBucket] = useState(() => getQrTimeBucket());
+  const [qrSecs, setQrSecs] = useState(() => getQrSecondsRemaining());
+
+  useEffect(() => {
+    const t = setInterval(() => {
+      setQrBucket(getQrTimeBucket());
+      setQrSecs(getQrSecondsRemaining());
+    }, 1000);
+    return () => clearInterval(t);
+  }, []);
 
   const isCompleted = activeBooking.status === 'completed';
+  const isInTour = activeBooking.status === 'in_tour';
+  const dynamicQrValue = buildDynamicQrPayload(
+    activeBooking.id,
+    activeBooking.checkInQrCode,
+    activeBooking.status,
+    qrBucket
+  );
 
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-800 pb-24">
@@ -67,29 +85,52 @@ export const LiveTourScreen: React.FC = () => {
               <span className={`px-3 py-1 rounded-full text-[11px] font-bold border inline-block ${
                 isCompleted 
                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
-                  : 'bg-sky-50 text-sky-700 border-sky-200'
+                  : isInTour
+                    ? 'bg-amber-50 text-amber-800 border-amber-200'
+                    : 'bg-sky-50 text-sky-700 border-sky-200'
               }`}>
-                {isCompleted ? '✓ Tiket Telah Digunakan & Tur Selesai' : 'Tiket Aktif dalam Escrow'}
+                {isCompleted
+                  ? '✓ Tiket Telah Digunakan & Tur Selesai'
+                  : isInTour
+                    ? '● Tur Sedang Berjalan — Tunjukkan QR Check-Out saat Selesai'
+                    : 'Tiket Aktif — Siap Scan Check-In'}
               </span>
               <h2 className="text-xl font-extrabold text-[#19324d] pt-1">
                 {activeBooking.title}
               </h2>
               <p className="text-xs text-slate-500 uppercase tracking-widest font-semibold">
-                KODE QR CHECK-IN: {activeBooking.checkInQrCode}
+                {isInTour ? 'QR CHECK-OUT' : 'QR CHECK-IN'}: {activeBooking.checkInQrCode}
               </p>
             </div>
 
-            <div className="p-6 bg-[#19324d] rounded-3xl w-60 h-60 mx-auto flex items-center justify-center shadow-lg">
+            <div className="p-6 bg-[#19324d] rounded-3xl w-60 h-60 mx-auto flex flex-col items-center justify-center shadow-lg">
               <div className="bg-white p-3 rounded-2xl">
-                <QRCodeSVG value={activeBooking.checkInQrCode || 'ZHS'} size={160} level="M" fgColor="#19324d" />
+                <QRCodeSVG value={dynamicQrValue} size={160} level="M" fgColor="#19324d" />
               </div>
             </div>
 
+            {!isCompleted && (
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-700">
+                <span>🔄 QR Dinamis • Diperbarui dalam {qrSecs} detik</span>
+              </div>
+            )}
+
             <p className="text-xs text-slate-600 leading-relaxed max-w-xs mx-auto">
               {isCompleted 
-                ? 'Tur ini telah resmi diselesaikan. E-Tiket ini tersimpan sebagai bukti riwayat perjalanan sah.' 
-                : 'Tunjukkan kode ini kepada pemandu di pintu masuk atau pindai di terminal mandiri.'}
+                ? 'Tur ini telah resmi diselesaikan. Silakan berikan rating dan ulasan untuk pemandu Anda.' 
+                : isInTour
+                  ? 'Status tur Anda sedang berjalan. Saat tur berakhir, pemandu wajib memindai QR Check-Out ini untuk menyelesaikan tur.'
+                  : 'Tunjukkan QR dinamis ini kepada pemandu untuk memulai tur (status akan berubah menjadi Sedang Berjalan).'}
             </p>
+
+            {isCompleted && (
+              <button
+                onClick={() => setActiveScreen('review')}
+                className="w-full py-3 bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs uppercase tracking-wider rounded-full shadow-md cursor-pointer"
+              >
+                ★ Beri Rating &amp; Ulasan Pemandu
+              </button>
+            )}
 
             <button
               onClick={() => setActiveTab('session')}

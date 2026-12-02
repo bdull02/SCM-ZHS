@@ -186,8 +186,12 @@ export const Navbar: React.FC = () => {
                 : 'bg-[#F2F4F7] text-[#1F3A5F] border-[#1F3A5F]/20 hover:bg-slate-200'
             }`}
           >
-            <MessageSquareText className="w-4 h-4 text-[#F5B97A]" />
-            <span className="hidden sm:inline">Tanya AI</span>
+            <img
+              src="/phoenix-logo.png"
+              alt="Phoenix AI"
+              className="w-5 h-5 rounded-full object-cover bg-white border border-[#F5B97A]/70 shrink-0"
+            />
+            <span className="hidden sm:inline">Tanya Phoenix</span>
           </button>
 
           {/* GUEST: DAFTAR, JADI PEMANDU, & MASUK / LOGIN */}

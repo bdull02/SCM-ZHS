@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { MONTHS_ID, formatDateId } from '../../lib/dates';
 import { useAppStore } from '../../store/useAppStore';
 import { MOCK_GUIDES } from '../../data/mockData';
@@ -12,6 +12,7 @@ import {
   FoodCartItem,
   calculatePerPaxPrice
 } from '../../data/bookingExtras';
+import { getGuideTestimonials, getLocalGuides, isGuideBookedOnDate, syncFromServerBridge, syncLocalGuidesToMock } from '../../services/localDemoBridge';
 import { 
   ArrowLeft, Calendar, MapPin, User, Users, CheckCircle2, 
   ShieldCheck, AlertCircle, Sparkles, X, ChevronRight, Check,
@@ -45,6 +46,15 @@ export const BookingConfirmScreen: React.FC = () => {
   const [calMonth, setCalMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const [meetingModalOpen, setMeetingModalOpen] = useState(false);
   const [guideModalOpen, setGuideModalOpen] = useState(false);
+  const [previewGuideId, setPreviewGuideId] = useState<string | null>(null);
+  const [syncTick, setSyncTick] = useState(0);
+
+  useEffect(() => {
+    void syncFromServerBridge().then((ok) => {
+      if (ok) setSyncTick((t) => t + 1);
+    });
+  }, [guideModalOpen]);
+  void syncTick;
   const [transportDetailModal, setTransportDetailModal] = useState<TransportOption | null>(null);
   
   // ShopeeFood Add-on Modal State
@@ -132,10 +142,26 @@ export const BookingConfirmScreen: React.FC = () => {
     setActiveFoodModalItem(null);
   };
 
-  // Hanya pemandu yang melayani destinasi ini (dari data database). Tanpa data destinasi (mode lokal) tampilkan semua.
-  const availableGuides = MOCK_GUIDES.filter(
-    (g) => !g.destinationIds || g.destinationIds.includes(activeBooking.destinationId ?? '')
+  // Pastikan katalog pemandu selalu tersinkron dengan status online & destinasi terbaru
+  syncLocalGuidesToMock();
+  const localGuides = getLocalGuides();
+  const mergedGuides = [
+    ...localGuides,
+    ...MOCK_GUIDES.filter((g) => !localGuides.some((lg) => lg.id === g.id))
+  ];
+  // Hanya pemandu yang aktif (online) dan melayani destinasi ini.
+  const availableGuides = mergedGuides.filter(
+    (g) =>
+      g.isAvailable !== false &&
+      (!activeBooking.destinationId || !g.destinationIds || g.destinationIds.includes(activeBooking.destinationId))
   );
+  const selectedGuide =
+    activeBooking.guide && availableGuides.some((g) => g.id === activeBooking.guide?.id)
+      ? activeBooking.guide
+      : null;
+  const isSelectedGuideBookedOnDate = selectedGuide
+    ? !!isGuideBookedOnDate(selectedGuide.id, activeBooking.date, activeBooking.id)
+    : false;
 
   const handleSelectGuide = (guide: typeof MOCK_GUIDES[0]) => {
     setBookingGuide(guide);
@@ -317,43 +343,71 @@ export const BookingConfirmScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setGuideModalOpen(true)}
-                  className="text-xs font-bold text-[#19324d] underline hover:text-sky-700"
+                  className="text-xs font-bold text-[#19324d] underline hover:text-sky-700 cursor-pointer"
                 >
-                  Ganti Pemandu
+                  {selectedGuide ? 'Ganti Pemandu' : 'Pilih Pemandu'}
                 </button>
               </div>
 
-              <div 
-                onClick={() => setGuideModalOpen(true)}
-                className="w-full p-3.5 bg-slate-50 border border-slate-200 hover:border-[#19324d] rounded-2xl flex items-center justify-between cursor-pointer transition-all"
-              >
-                <div className="flex items-center gap-3">
-                  <img
-                    src={activeBooking.guide?.avatar || MOCK_GUIDES[0].avatar}
-                    alt="Guide"
-                    className="w-14 h-14 rounded-2xl object-cover border-2 border-amber-400 shrink-0 shadow-2xs"
-                  />
-                  <div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-bold text-sm text-[#19324d]">
-                        {activeBooking.guide?.name || MOCK_GUIDES[0].name}
+              {selectedGuide ? (
+                <div 
+                  onClick={() => setGuideModalOpen(true)}
+                  className="w-full p-3.5 bg-slate-50 border border-slate-200 hover:border-[#19324d] rounded-2xl flex items-center justify-between cursor-pointer transition-all"
+                >
+                  <div className="flex items-center gap-3">
+                    <img
+                      src={selectedGuide.avatar}
+                      alt={selectedGuide.name}
+                      className="w-14 h-14 rounded-2xl object-cover border-2 border-amber-400 shrink-0 shadow-2xs"
+                    />
+                    <div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-bold text-sm text-[#19324d]">
+                          {selectedGuide.name}
+                        </span>
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      </div>
+                      <span className="text-xs text-slate-500">
+                        ★ {selectedGuide.rating > 0 ? selectedGuide.rating.toFixed(1) : 'Baru'} • {selectedGuide.specialties[0] || 'Cagar Budaya'}
                       </span>
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      <span className="text-[10px] text-emerald-700 font-semibold block mt-0.5">
+                        ⚡ {selectedGuide.completedTours} Tur Tuntas • Berlisensi Resmi BNSP
+                      </span>
                     </div>
-                    <span className="text-xs text-slate-500">
-                      ★ {activeBooking.guide?.rating || 4.9} • {activeBooking.guide?.specialties[0] || 'Cagar Budaya'}
-                    </span>
-                    <span className="text-[10px] text-emerald-700 font-semibold block mt-0.5">
-                      ⚡ Respon {activeBooking.guide?.responseRate || 98}% • Berlisensi Resmi BNSP
-                    </span>
+                  </div>
+
+                  <div className="text-right">
+                    <span className="text-xs font-bold text-[#19324d] underline block">Ubah</span>
+                    <span className="text-[10px] text-slate-400">Pemandu Utama</span>
                   </div>
                 </div>
-
-                <div className="text-right">
-                  <span className="text-xs font-bold text-[#19324d] underline block">Ubah</span>
-                  <span className="text-[10px] text-slate-400">Pemandu Utama</span>
-                </div>
-              </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setGuideModalOpen(true)}
+                  className={`w-full p-4 rounded-2xl border-2 border-dashed flex items-center justify-between text-left transition-all cursor-pointer ${
+                    availableGuides.length === 0
+                      ? 'bg-red-50/70 border-red-300 text-red-900'
+                      : 'bg-amber-50/70 border-amber-300 hover:border-[#19324d] text-amber-950'
+                  }`}
+                >
+                  <div className="space-y-0.5 pr-3">
+                    <span className="font-extrabold text-xs sm:text-sm block">
+                      {availableGuides.length === 0
+                        ? 'Tidak Ada Pemandu Tersedia untuk Destinasi Ini'
+                        : 'Wajib Pilih Pemandu Wisata'}
+                    </span>
+                    <span className="text-[11px] opacity-80 block">
+                      {availableGuides.length === 0
+                        ? 'Saat ini belum ada pemandu yang online atau melayani destinasi ini. Anda tidak dapat melanjutkan checkout tanpa pemandu.'
+                        : 'Klik di sini untuk memilih pemandu resmi yang tersedia sebelum melakukan checkout.'}
+                    </span>
+                  </div>
+                  <span className="px-3 py-1.5 rounded-xl bg-[#19324d] text-white text-xs font-bold shrink-0">
+                    {availableGuides.length === 0 ? 'Cek Daftar' : 'Pilih Pemandu'}
+                  </span>
+                </button>
+              )}
             </div>
 
             {/* CARD 3: JUMLAH PESERTA & HARGA DINAMIS & ATURAN 1 PEMANDU PER 10 ORANG */}
@@ -957,14 +1011,32 @@ export const BookingConfirmScreen: React.FC = () => {
                 </div>
               </div>
 
+              {(!selectedGuide || isSelectedGuideBookedOnDate) && (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-2xl text-[11px] font-bold text-[#C94A4A] text-center">
+                  {isSelectedGuideBookedOnDate
+                    ? `Pemandu ${selectedGuide?.name} sudah dibooking pada tanggal ${activeBooking.date}. Pilih tanggal lain atau ganti pemandu.`
+                    : availableGuides.length === 0
+                      ? 'Tidak ada pemandu tersedia untuk destinasi ini. Checkout tidak dapat dilanjutkan.'
+                      : 'Wajib memilih pemandu wisata terlebih dahulu sebelum melanjutkan checkout.'}
+                </div>
+              )}
+
               {/* Submit CTA */}
               <button
                 type="button"
-                disabled={bookingBusy}
+                disabled={bookingBusy || !selectedGuide || isSelectedGuideBookedOnDate}
                 onClick={() => void confirmPayment('QRIS')}
-                className="w-full py-3.5 bg-[#19324d] hover:bg-[#122438] text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider rounded-full shadow-md active:scale-98 transition-all flex items-center justify-center gap-2"
+                className="w-full py-3.5 bg-[#19324d] hover:bg-[#122438] disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider rounded-full shadow-md active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
-                <span>{bookingBusy ? 'MEMBUAT PESANAN…' : 'LANJUT KE PEMBAYARAN QRIS →'}</span>
+                <span>
+                  {bookingBusy
+                    ? 'MEMBUAT PESANAN…'
+                    : isSelectedGuideBookedOnDate
+                      ? 'TANGGAL SUDAH DIBOOKING'
+                      : !selectedGuide
+                        ? 'PILIH PEMANDU TERLEBIH DAHULU'
+                        : 'LANJUT KE PEMBAYARAN QRIS →'}
+                </span>
               </button>
             </div>
 
@@ -1040,33 +1112,119 @@ export const BookingConfirmScreen: React.FC = () => {
                   Belum ada pemandu yang melayani destinasi ini. Coba destinasi lain atau kembali lagi nanti.
                 </p>
               )}
-              {availableGuides.map((guide) => (
+              {availableGuides.map((guide) => {
+                const isBookedOnDate = !!isGuideBookedOnDate(guide.id, activeBooking.date, activeBooking.id);
+                const testimonials = getGuideTestimonials(guide.id);
+                const isExpanded = previewGuideId === guide.id;
+                return (
                 <div
                   key={guide.id}
-                  onClick={() => handleSelectGuide(guide)}
-                  className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex gap-3 items-center hover:border-[#19324d] ${
-                    activeBooking.guide?.id === guide.id
-                      ? 'border-[#19324d] bg-sky-50/60 ring-2 ring-[#19324d]/10'
-                      : 'border-slate-200 hover:bg-slate-50'
+                  className={`p-3.5 rounded-2xl border transition-all space-y-3 ${
+                    isBookedOnDate
+                      ? 'border-red-200 bg-red-50/60 opacity-80'
+                      : activeBooking.guide?.id === guide.id
+                        ? 'border-[#19324d] bg-sky-50/60 ring-2 ring-[#19324d]/10'
+                        : 'border-slate-200 hover:border-[#19324d]/50 bg-white'
                   }`}
                 >
-                  <img
-                    src={guide.avatar}
-                    alt={guide.name}
-                    className="w-14 h-14 rounded-xl object-cover shrink-0 border border-slate-300"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-1">
-                      <h4 className="font-bold text-sm text-[#19324d] truncate">{guide.name}</h4>
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <div className="flex gap-3 items-start">
+                    <img
+                      src={guide.avatar}
+                      alt={guide.name}
+                      className="w-14 h-14 rounded-xl object-cover shrink-0 border border-slate-300"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-1 flex-wrap">
+                        <h4 className="font-bold text-sm text-[#19324d] truncate">{guide.name}</h4>
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        {isBookedOnDate && (
+                          <span className="ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-[#C94A4A]">
+                            Sudah Dibooking
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 mt-0.5 text-xs flex-wrap">
+                        <span className="text-amber-500 font-bold">
+                          ★ {guide.rating > 0 ? guide.rating.toFixed(1) : '0.0'} ({guide.reviewsCount} ulasan)
+                        </span>
+                        <span className="text-slate-300">•</span>
+                        <span className="text-[11px] text-slate-600 font-medium">
+                          {guide.completedTours} Tur Tuntas
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Bergabung sejak <strong>{guide.joinedAt || 'Desember 2026'}</strong> • {guide.location}
+                      </p>
+                      <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                        {isBookedOnDate ? `Tidak tersedia pada ${activeBooking.date}` : guide.specialties.join(', ')}
+                      </p>
                     </div>
-                    <span className="text-xs text-amber-500 font-semibold block">
-                      ★ {guide.rating} ({guide.reviewsCount} review)
-                    </span>
-                    <p className="text-[11px] text-slate-500 truncate">{guide.specialties.join(', ')}</p>
                   </div>
+
+                  {/* Action bar: Lihat Testimoni vs Pilih Pemandu */}
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewGuideId(isExpanded ? null : guide.id)}
+                      className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#19324d] text-[11px] font-bold transition-colors cursor-pointer"
+                    >
+                      {isExpanded ? 'Tutup Testimoni ▲' : `Lihat Profil & Testimoni (${testimonials.length}) ▼`}
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={isBookedOnDate}
+                      onClick={() => {
+                        if (!isBookedOnDate) handleSelectGuide(guide);
+                      }}
+                      className="px-3.5 py-1.5 rounded-xl bg-[#19324d] hover:bg-[#122438] disabled:bg-slate-200 disabled:text-slate-400 text-white text-[11px] font-bold transition-all cursor-pointer disabled:cursor-not-allowed"
+                    >
+                      {isBookedOnDate ? 'Tanggal Penuh' : 'Pilih Pemandu'}
+                    </button>
+                  </div>
+
+                  {/* Expanded Profile & Tourist Testimonials */}
+                  {isExpanded && (
+                    <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-2.5 text-xs animate-in fade-in">
+                      <p className="text-[11px] text-slate-600 leading-relaxed">{guide.bio}</p>
+                      <div className="flex flex-wrap gap-1">
+                        {guide.certifications.map((c, idx) => (
+                          <span key={idx} className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold">
+                            ✓ {c}
+                          </span>
+                        ))}
+                      </div>
+                      <div className="pt-1 border-t border-slate-200/80 space-y-2">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#19324d] block">
+                          Testimoni Wisatawan Lain ({testimonials.length})
+                        </span>
+                        {testimonials.length === 0 ? (
+                          <p className="text-[11px] text-slate-400 italic">
+                            Belum ada testimoni dari wisatawan lain untuk pemandu ini.
+                          </p>
+                        ) : (
+                          <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
+                            {testimonials.map((t) => (
+                              <div key={t.id} className="p-2.5 bg-white rounded-xl border border-slate-200 space-y-1">
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="flex items-center gap-1.5">
+                                    <img src={t.touristAvatar} alt={t.touristName} className="w-5 h-5 rounded-full object-cover" />
+                                    <span className="font-bold text-[11px] text-[#19324d]">{t.touristName}</span>
+                                  </div>
+                                  <span className="text-amber-500 font-bold text-[11px]">★ {t.rating}/5</span>
+                                </div>
+                                <p className="text-[11px] text-slate-600 italic">"{t.comment}"</p>
+                                <span className="text-[10px] text-slate-400 block">{t.destinationTitle} • {t.completedAt}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
@@ -1409,18 +1567,24 @@ export const BookingConfirmScreen: React.FC = () => {
                 const isPast = date <= todayStart; // minimal H+1
                 const dateStr = formatDateId(date);
                 const isSelected = activeBooking.date === dateStr;
+                const isBookedDay = selectedGuide
+                  ? !!isGuideBookedOnDate(selectedGuide.id, dateStr, activeBooking.id)
+                  : false;
                 return (
                   <button
                     key={day}
                     type="button"
-                    disabled={isPast}
+                    disabled={isPast || isBookedDay}
                     onClick={() => {
                       setBookingDate(dateStr);
                       setDateModalOpen(false);
                     }}
+                    title={isBookedDay ? 'Pemandu sudah dibooking di tanggal ini' : undefined}
                     className={`py-2 rounded-xl font-bold transition-all ${
                       isSelected
                         ? 'bg-[#19324d] text-white shadow-sm'
+                        : isBookedDay
+                        ? 'bg-red-50 text-[#C94A4A] line-through cursor-not-allowed'
                         : isPast
                         ? 'text-slate-300 cursor-not-allowed'
                         : 'hover:bg-slate-100 text-slate-700'
@@ -1431,6 +1595,11 @@ export const BookingConfirmScreen: React.FC = () => {
                 );
               })}
             </div>
+            {selectedGuide && (
+              <p className="text-[10px] text-[#C94A4A] text-center font-semibold pt-1">
+                Tanggal merah/tercoret menandakan {selectedGuide.name} sudah dibooking wisatawan lain.
+              </p>
+            )}
           </div>
         </div>
       )}

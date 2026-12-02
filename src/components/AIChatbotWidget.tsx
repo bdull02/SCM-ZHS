@@ -37,18 +37,22 @@ export const AIChatbotWidget: React.FC = () => {
     return null;
   }
 
-  // Floating trigger button when closed — ikon bulat kompak
+  // Floating trigger button when closed — ikon bulat Phoenix AI
   if (!isAiDrawerOpen) {
     return (
       <button
         onClick={() => toggleAiDrawer(true)}
-        className="fixed bottom-[calc(72px+env(safe-area-inset-bottom,0px))] sm:bottom-8 right-3 z-40 w-9 h-9 bg-[#19324d] hover:bg-[#122438] text-white rounded-full shadow-lg flex items-center justify-center border border-cyan-400/40 hover:scale-110 active:scale-95 transition-all"
-        title="Tanya AI ZHS"
+        className="fixed bottom-[calc(72px+env(safe-area-inset-bottom,0px))] sm:bottom-8 right-3 z-40 w-11 h-11 bg-white hover:bg-amber-50 rounded-full shadow-lg flex items-center justify-center border-2 border-[#B8860B] hover:scale-110 active:scale-95 transition-all"
+        title="Tanya Phoenix • Asisten AI ZHS"
       >
-        <div className="relative">
-          <Sparkles className="w-4 h-4 text-cyan-300" />
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 absolute -top-0.5 -right-0.5 animate-ping" />
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 absolute -top-0.5 -right-0.5" />
+        <div className="relative w-full h-full">
+          <img
+            src="/phoenix-logo.png"
+            alt="Phoenix AI"
+            className="w-full h-full object-cover rounded-full"
+          />
+          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-white absolute -top-0.5 -right-0.5 animate-ping" />
+          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white absolute -top-0.5 -right-0.5" />
         </div>
       </button>
     );
@@ -80,20 +84,24 @@ export const AIChatbotWidget: React.FC = () => {
         {/* Header Bar (Pages 74 & 75) */}
         <div className="p-3.5 bg-[#19324d] text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 flex items-center justify-center font-bold text-xs relative">
-              <Sparkles className="w-4 h-4 text-cyan-300" />
-              <span className="w-2 h-2 rounded-full bg-emerald-400 absolute top-0 right-0" />
+            <div className="w-9 h-9 rounded-full bg-white border-2 border-amber-400/80 flex items-center justify-center relative shrink-0">
+              <img
+                src="/phoenix-logo.png"
+                alt="Phoenix AI"
+                className="w-full h-full object-cover rounded-full"
+              />
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#19324d] absolute -bottom-0.5 -right-0.5" />
             </div>
             <div>
               <div className="flex items-center gap-1.5 leading-none">
-                <span className="font-bold text-xs">Asisten AI ZHS</span>
-                <span className="text-[9px] bg-cyan-400/30 text-cyan-200 px-1 py-0.2 rounded font-mono font-bold">
-                  Gemini 3.5 Live
+                <span className="font-bold text-xs">Phoenix</span>
+                <span className="text-[9px] bg-amber-400/20 text-amber-200 px-1.5 py-0.5 rounded font-mono font-bold">
+                  AI ZHS
                 </span>
               </div>
               <span className="text-[10px] text-cyan-200/80 flex items-center gap-1 mt-0.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                <span>Online • Respon Real-time Google Gemini</span>
+                <span>Online • Asisten Wisata Cerdas</span>
               </span>
             </div>
           </div>
@@ -220,8 +228,8 @@ export const AIChatbotWidget: React.FC = () => {
               {isAiLoading && (
                 <div className="flex flex-col items-start animate-in fade-in">
                   <div className="p-3 bg-white border border-slate-200 rounded-2xl rounded-tl-none shadow-sm flex items-center gap-2 text-slate-600">
-                    <Sparkles className="w-3.5 h-3.5 text-cyan-500 animate-spin" />
-                    <span className="text-[11px] font-medium">Gemini AI sedang berpikir...</span>
+                    <Sparkles className="w-3.5 h-3.5 text-amber-500 animate-spin" />
+                    <span className="text-[11px] font-medium">Phoenix sedang berpikir...</span>
                     <div className="flex gap-1 ml-1.5">
                       <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 animate-bounce [animation-delay:-0.3s]" />
                       <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 animate-bounce [animation-delay:-0.15s]" />

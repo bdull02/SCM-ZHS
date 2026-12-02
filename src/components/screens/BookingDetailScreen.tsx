@@ -1,6 +1,7 @@
 import { QRCodeSVG } from 'qrcode.react';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAppStore, BookingState } from '../../store/useAppStore';
+import { buildDynamicQrPayload, getQrSecondsRemaining, getQrTimeBucket } from '../../lib/qrToken';
 import { 
   ArrowLeft, MapPin, Star, Ticket, FileText, 
   MessageSquare, Compass, Calendar, Sparkles, CheckCircle2, 
@@ -14,25 +15,43 @@ export const BookingDetailScreen: React.FC = () => {
     toggleCancelModal, 
     openDestination, 
     setActiveBookingById, 
-    markTourCompleted,
+    resumePendingPayment,
+    refreshLocalSync,
     openDirectChat,
     pointsBalance 
   } = useAppStore();
 
+  useEffect(() => {
+    void refreshLocalSync();
+    const t = setInterval(() => void refreshLocalSync(), 4000);
+    return () => clearInterval(t);
+  }, [refreshLocalSync]);
+
   const [filterTab, setFilterTab] = useState<'Semua' | 'Aktif' | 'Selesai' | 'Dibatalkan'>('Semua');
   const [detailModalBooking, setDetailModalBooking] = useState<BookingState | null>(null);
+  const [qrBucket, setQrBucket] = useState(() => getQrTimeBucket());
+  const [qrSecs, setQrSecs] = useState(() => getQrSecondsRemaining());
+
+  useEffect(() => {
+    if (!detailModalBooking) return;
+    const t = setInterval(() => {
+      setQrBucket(getQrTimeBucket());
+      setQrSecs(getQrSecondsRemaining());
+    }, 1000);
+    return () => clearInterval(t);
+  }, [detailModalBooking]);
 
   // Filter calculations
   const activeBookings = userBookings.filter(b => 
     b.status === 'confirmed_by_guide' || b.status === 'in_tour' || b.status === 'pending_payment' || b.status === 'escrow_locked'
   );
   const completedBookings = userBookings.filter(b => b.status === 'completed');
-  const cancelledBookings = userBookings.filter(b => b.status === 'cancelled');
+  const cancelledBookings = userBookings.filter(b => b.status === 'cancelled' || b.status === 'expired');
 
   const filteredList = userBookings.filter((b) => {
     if (filterTab === 'Aktif') return b.status === 'confirmed_by_guide' || b.status === 'in_tour' || b.status === 'pending_payment' || b.status === 'escrow_locked';
     if (filterTab === 'Selesai') return b.status === 'completed';
-    if (filterTab === 'Dibatalkan') return b.status === 'cancelled';
+    if (filterTab === 'Dibatalkan') return b.status === 'cancelled' || b.status === 'expired';
     return true; // 'Semua'
   });
 
@@ -45,11 +64,18 @@ export const BookingDetailScreen: React.FC = () => {
             <span>Selesai & Escrow Dicairkan</span>
           </span>
         );
+      case 'expired':
+        return (
+          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">
+            <Clock className="w-3.5 h-3.5 text-amber-600" />
+            <span>Kedaluwarsa (Batas 1 Jam Habis)</span>
+          </span>
+        );
       case 'cancelled':
         return (
           <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700 border border-red-300">
             <AlertCircle className="w-3.5 h-3.5 text-red-600" />
-            <span>Dibatalkan (100% Refund)</span>
+            <span>Dibatalkan / Gagal</span>
           </span>
         );
       case 'pending_payment':
@@ -175,13 +201,19 @@ export const BookingDetailScreen: React.FC = () => {
         ) : (
           <div className="space-y-4">
             {filteredList.map((booking) => {
-              const isOngoing = booking.status === 'confirmed_by_guide' || booking.status === 'in_tour';
+              const isPendingPayment = booking.status === 'pending_payment';
+              const isOngoing = booking.status === 'escrow_locked' || booking.status === 'confirmed_by_guide' || booking.status === 'in_tour';
               const isDone = booking.status === 'completed';
 
               return (
                 <div
                   key={booking.id}
-                  className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 shadow-sm hover:shadow-md transition-all space-y-4"
+                  onClick={() => {
+                    if (isPendingPayment) resumePendingPayment(booking.id);
+                  }}
+                  className={`bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 shadow-sm hover:shadow-md transition-all space-y-4 ${
+                    isPendingPayment ? 'cursor-pointer hover:border-[#E0A93A]' : ''
+                  }`}
                 >
                   {/* Top Bar of Card: ID, Date Created, and Status Badge */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
@@ -280,44 +312,69 @@ export const BookingDetailScreen: React.FC = () => {
                       <span className="text-lg sm:text-xl font-black text-[#19324d] block">
                         Rp {booking.totalAmount.toLocaleString('id-ID')}
                       </span>
-                      <span className="text-[10px] text-emerald-700 font-bold block">
-                        {isDone ? '✓ Escrow Resmi Dicairkan' : '✓ Dana Terkunci di Escrow'}
+                      <span className={`text-[10px] font-bold block ${
+                        isPendingPayment
+                          ? 'text-[#E0A93A]'
+                          : booking.status === 'cancelled'
+                            ? 'text-[#C94A4A]'
+                            : 'text-emerald-700'
+                      }`}>
+                        {isPendingPayment
+                          ? `⏳ Berlaku 1 jam${booking.paymentExpiresAt ? ` (s/d ${new Date(booking.paymentExpiresAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} WIB)` : ''} — Klik Bayar`
+                          : booking.status === 'cancelled' || booking.status === 'expired'
+                            ? (booking.failureReason || '✕ Dibatalkan / Kedaluwarsa')
+                            : isDone
+                              ? '✓ Escrow Resmi Dicairkan'
+                              : '✓ Dana Terkunci di Escrow'}
                       </span>
                     </div>
 
                   </div>
 
                   {/* Bottom Action Buttons */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
                     <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => setDetailModalBooking(booking)}
-                        className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-[#19324d] text-xs font-bold rounded-xl transition-colors flex items-center gap-1.5"
-                      >
-                        <FileText className="w-3.5 h-3.5" />
-                        <span>Rincian & Invoice</span>
-                      </button>
+                      {!isPendingPayment && (
+                        <button
+                          onClick={() => setDetailModalBooking(booking)}
+                          className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-[#19324d] text-xs font-bold rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <FileText className="w-3.5 h-3.5" />
+                          <span>Rincian &amp; Invoice</span>
+                        </button>
+                      )}
 
-                      {isOngoing && (
+                      {(isPendingPayment || isOngoing) && (
                         <button
                           onClick={() => {
                             setActiveBookingById(booking.id);
                             toggleCancelModal(true);
                           }}
-                          className="px-3 py-2 text-red-600 hover:text-red-800 text-xs font-bold rounded-xl transition-colors hover:bg-red-50"
+                          className="px-3 py-2 text-red-600 hover:text-red-800 text-xs font-bold rounded-xl transition-colors hover:bg-red-50 cursor-pointer"
                         >
                           Batalkan
                         </button>
                       )}
                     </div>
 
-                    <div className="flex items-center gap-2">
-                      {/* If Ongoing: Button to chat with guide, view digital ticket and finish tour */}
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {/* If Pending Payment: Direct CTA to QRIS payment */}
+                      {isPendingPayment && (
+                        <button
+                          onClick={() => resumePendingPayment(booking.id)}
+                          className="px-4 py-2 bg-[#1F3A5F] hover:bg-[#162B46] text-white text-xs font-extrabold rounded-xl shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <QrCode className="w-3.5 h-3.5 text-[#F5B97A]" />
+                          <span>Bayar Sekarang (QRIS) →</span>
+                        </button>
+                      )}
+
+                      {/* If Paid & Ongoing: Button to chat with guide and view dynamic digital ticket */}
                       {isOngoing && (
                         <>
                           <button
                             onClick={() => openDirectChat(booking.id)}
-                            className="px-3.5 py-2 bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 shadow-2xs"
+                            className="px-3.5 py-2 bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer"
                             title="Chat langsung dengan pemandu tur"
                           >
                             <MessageSquare className="w-3.5 h-3.5 text-sky-600" />
@@ -329,22 +386,10 @@ export const BookingDetailScreen: React.FC = () => {
                               setActiveBookingById(booking.id);
                               setActiveScreen('live-tour');
                             }}
-                            className="px-4 py-2 bg-[#19324d] hover:bg-[#122438] text-white text-xs font-bold rounded-xl shadow-sm transition-all flex items-center gap-1.5"
+                            className="px-4 py-2 bg-[#19324d] hover:bg-[#122438] text-white text-xs font-bold rounded-xl shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
                           >
                             <Ticket className="w-3.5 h-3.5" />
-                            <span>Buka E-Tiket & Live Tour</span>
-                          </button>
-
-                          <button
-                            onClick={() => {
-                              markTourCompleted(booking.id);
-                              setActiveBookingById(booking.id);
-                              setActiveScreen('review');
-                            }}
-                            className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition-all flex items-center gap-1.5"
-                          >
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>Selesaikan Tur</span>
+                            <span>{booking.status === 'in_tour' ? 'E-Tiket Check-Out & Live Tour' : 'Buka E-Tiket & Live Tour'}</span>
                           </button>
                         </>
                       )}
@@ -451,16 +496,25 @@ export const BookingDetailScreen: React.FC = () => {
                 </div>
               </div>
 
-              {/* QR Code Section */}
+              {/* Dynamic QR Code Section */}
               <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl text-center space-y-2">
                 <span className="text-[10px] font-bold text-[#19324d] uppercase tracking-wider block">
-                  KODE QR CHECK-IN RESMI
+                  {detailModalBooking.status === 'in_tour' ? 'KODE QR CHECK-OUT (SELESAI TUR)' : 'KODE QR CHECK-IN DINAMIS'}
                 </span>
-                <div className="w-28 h-28 bg-white border border-slate-200 rounded-2xl mx-auto flex items-center justify-center p-2 shadow-xs">
-                  <QRCodeSVG value={detailModalBooking.checkInQrCode || 'ZHS'} size={112} level="M" className="w-full h-full" fgColor="#19324d" />
+                <div className="w-32 h-32 bg-white border border-slate-200 rounded-2xl mx-auto flex items-center justify-center p-2 shadow-xs">
+                  <QRCodeSVG
+                    value={buildDynamicQrPayload(detailModalBooking.id, detailModalBooking.checkInQrCode, detailModalBooking.status, qrBucket)}
+                    size={112}
+                    level="M"
+                    className="w-full h-full"
+                    fgColor="#19324d"
+                  />
                 </div>
                 <span className="text-[11px] font-mono font-bold text-slate-700 block">
                   {detailModalBooking.checkInQrCode}
+                </span>
+                <span className="text-[10px] text-emerald-700 font-semibold block">
+                  🔄 QR Dinamis aktif • Diperbarui otomatis ({qrSecs}d)
                 </span>
               </div>
 

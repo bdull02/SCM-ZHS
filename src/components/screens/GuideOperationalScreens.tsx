@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAppStore } from '../../store/useAppStore';
+import { QrScannerBox } from '../QrScannerBox';
+import { parseQrPayload } from '../../lib/qrToken';
 import {
   ArrowLeft, MapPin, QrCode, CheckCircle2, Clock,
   Users, AlertTriangle, Check, X, Camera, Upload,
@@ -25,16 +27,20 @@ interface Participant {
 // GUIDE START TUR SCREEN (Tur Hari Ini & Sesi Aktif)
 // ============================================================
 export const GuideStartTourScreen: React.FC = () => {
-  const { activeBooking, setActiveScreen } = useAppStore();
-  const [sessionActive, setSessionActive] = useState(false);
+  const { activeBooking, userBookings, setActiveScreen, guideValidateQr, markTourCompleted } = useAppStore();
+  const activeTours = userBookings.filter((b) => b.status === 'confirmed_by_guide' || b.status === 'in_tour');
+  const currentTour =
+    (activeBooking.status === 'confirmed_by_guide' || activeBooking.status === 'in_tour'
+      ? activeBooking
+      : activeTours[0]) || null;
+
+  const [sessionActive, setSessionActive] = useState(currentTour?.status === 'in_tour');
   const [showActivateModal, setShowActivateModal] = useState(false);
   const [showQrScanner, setShowQrScanner] = useState(false);
   const [qrInput, setQrInput] = useState('');
   const [qrResult, setQrResult] = useState<{ success: boolean; message: string } | null>(null);
   const [participants, setParticipants] = useState<Participant[]>([
-    { name: activeBooking.touristName || 'Wisatawan', code: activeBooking.checkInQrCode, checkedIn: false },
-    { name: 'Peserta 2', code: 'ZHS-QR-GUEST2', checkedIn: false },
-    { name: 'Peserta 3', code: 'ZHS-QR-GUEST3', checkedIn: false },
+    { name: currentTour?.touristName || 'Wisatawan', code: currentTour?.checkInQrCode || 'ZHS-QR', checkedIn: false }
   ]);
   const [agenda, setAgenda] = useState<AgendaItem[]>([
     { time: '09:00', title: 'Meeting Point & Check-In', desc: activeBooking.meetingPoint || 'Plaza Air Mancur Gerbang Barat', status: 'upcoming' },
@@ -68,18 +74,26 @@ export const GuideStartTourScreen: React.FC = () => {
     setAgenda(prev => prev.map((item, i) => i === 0 ? { ...item, status: 'ongoing' } : item));
   };
 
-  const handleScanQr = () => {
-    const code = qrInput.trim().toUpperCase();
-    const participant = participants.find(p => p.code.toUpperCase() === code);
-    if (participant) {
-      setParticipants(prev =>
-        prev.map(p => p.code.toUpperCase() === code ? { ...p, checkedIn: true } : p)
+  const processScanQr = async (rawCode: string) => {
+    const parsed = parseQrPayload(rawCode);
+    const code = parsed.code.trim().toUpperCase();
+    const res = await guideValidateQr(rawCode);
+    if (res.success) {
+      setParticipants((prev) =>
+        prev.map((p) => (p.code.toUpperCase() === code ? { ...p, checkedIn: true } : p))
       );
-      setQrResult({ success: true, message: `Verifikasi Berhasil! ${participant.name} telah check-in.` });
+      setSessionActive(true);
+      setQrResult({ success: true, message: res.message });
       setQrInput('');
     } else {
-      setQrResult({ success: false, message: 'Kode QR tidak ditemukan atau tidak valid.' });
+      setQrResult({ success: false, message: res.message });
     }
+  };
+
+  const handleScanQr = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!qrInput.trim()) return;
+    void processScanQr(qrInput);
   };
 
   const markAgendaDone = (idx: number) => {
@@ -91,6 +105,7 @@ export const GuideStartTourScreen: React.FC = () => {
   };
 
   const handleFinishTour = () => {
+    if (currentTour) markTourCompleted(currentTour.id);
     setTourFinished(true);
     setShowFinishModal(false);
     setActiveScreen('guide-tour-summary');
@@ -100,6 +115,30 @@ export const GuideStartTourScreen: React.FC = () => {
   const checkedCount = participants.filter(p => p.checkedIn).length;
 
   if (tourFinished) return null;
+
+  if (!currentTour) {
+    return (
+      <div className="min-h-screen bg-[#f8fafc] flex items-center justify-center px-4 py-12">
+        <div className="max-w-md w-full bg-white border border-slate-200 rounded-3xl p-8 shadow-sm text-center space-y-5">
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center text-3xl">
+            🧭
+          </div>
+          <div className="space-y-2">
+            <h2 className="text-xl font-black text-[#19324d]">Belum Ada Tur Terkonfirmasi</h2>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Anda belum memiliki sesi tur aktif hari ini. Terima permintaan booking dari wisatawan terlebih dahulu untuk memulai tur.
+            </p>
+          </div>
+          <button
+            onClick={() => setActiveScreen('guide-dashboard')}
+            className="w-full py-3.5 bg-[#19324d] hover:bg-[#122438] text-white font-bold text-xs uppercase tracking-wider rounded-2xl shadow-md cursor-pointer"
+          >
+            Kembali ke Dashboard
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-800 pb-24">
@@ -351,46 +390,33 @@ export const GuideStartTourScreen: React.FC = () => {
       {/* QR Scanner Modal */}
       {showQrScanner && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4">
+          <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-[#19324d]">Check-In Digital</h3>
-              <button onClick={() => { setShowQrScanner(false); setQrResult(null); }} className="text-slate-400">
+              <h3 className="font-bold text-[#19324d]">
+                {currentTour?.status === 'in_tour' ? 'Scan QR Check-Out (Selesai Tur)' : 'Scan QR Check-In (Mulai Tur)'}
+              </h3>
+              <button onClick={() => { setShowQrScanner(false); setQrResult(null); }} className="text-slate-400 cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* QR viewfinder */}
-            <div className="w-full h-40 bg-slate-900 rounded-2xl flex items-center justify-center relative overflow-hidden">
-              <div className="absolute inset-4 border-2 border-amber-400/60 rounded-xl" />
-              <QrCode className="w-16 h-16 text-white/40" />
-              <div className="absolute inset-x-0 top-1/2 h-0.5 bg-amber-400/40 animate-bounce" />
-            </div>
-
-            <div>
-              <p className="text-xs text-slate-500 text-center mb-2">Atau masukkan kode booking secara manual:</p>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  placeholder="Kode booking (contoh: ZHS-QR-BK99201)"
-                  value={qrInput}
-                  onChange={e => setQrInput(e.target.value)}
-                  className="flex-1 px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-[#19324d]"
-                />
-                <button
-                  onClick={handleScanQr}
-                  className="px-4 py-2 bg-[#19324d] text-white text-xs font-bold rounded-xl"
-                >
-                  Cek
-                </button>
-              </div>
-            </div>
+            <QrScannerBox
+              onScan={(decoded) => {
+                setQrInput(decoded);
+                void processScanQr(decoded);
+              }}
+              manualValue={qrInput}
+              onManualChange={setQrInput}
+              onManualSubmit={handleScanQr}
+              submitLabel="Validasi QR"
+            />
 
             {qrResult && (
               <div className={`p-3 rounded-xl text-xs font-semibold flex items-center gap-2 ${
                 qrResult.success ? 'bg-emerald-50 text-emerald-800 border border-emerald-300' : 'bg-red-50 text-red-700 border border-red-300'
               }`}>
-                {qrResult.success ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
-                {qrResult.message}
+                {qrResult.success ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
+                <span>{qrResult.message}</span>
               </div>
             )}
           </div>

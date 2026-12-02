@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAppStore } from '../store/useAppStore';
-import { MOCK_GUIDES, MOCK_UMKM } from '../data/mockData';
+import { Guide, MOCK_GUIDES, MOCK_UMKM } from '../data/mockData';
 import { AVAILABLE_DESTINATIONS } from '../data/bookingExtras';
+import { getGuideTestimonials, syncFromServerBridge, syncLocalGuidesToMock } from '../services/localDemoBridge';
 import { 
   Search, MapPin, Star, Sparkles, ShieldCheck, Store, 
   ArrowRight, CheckCircle2, ArrowLeft, SlidersHorizontal,
-  Compass, Users, Clock, Tag
+  Compass, Users, Clock, Tag, X
 } from 'lucide-react';
 import { SmartMatchView } from './SmartMatchView';
 
@@ -29,6 +30,16 @@ export const ExploreScreen: React.FC = () => {
   const [activeCategory, setActiveCategory] = useState<string>('Semua');
   const [sortBy, setSortBy] = useState<'populer' | 'rating' | 'harga'>('populer');
   const [searchQuery, setSearchQuery] = useState('');
+  const [inspectedGuide, setInspectedGuide] = useState<Guide | null>(null);
+  const [syncTick, setSyncTick] = useState(0);
+
+  useEffect(() => {
+    syncLocalGuidesToMock();
+    void syncFromServerBridge().then((ok) => {
+      if (ok) setSyncTick((t) => t + 1);
+    });
+  }, []);
+  void syncTick;
 
   const categories = [
     'Semua', 
@@ -378,14 +389,21 @@ export const ExploreScreen: React.FC = () => {
                           {guide.name}
                         </h4>
                         <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <span className={`ml-auto text-[9px] font-bold px-1.5 py-0.5 rounded-full shrink-0 ${
+                          guide.isAvailable === false
+                            ? 'bg-slate-200 text-slate-600'
+                            : 'bg-emerald-100 text-emerald-700'
+                        }`}>
+                          {guide.isAvailable === false ? 'Offline' : 'Online'}
+                        </span>
                       </div>
                       <p className="text-[11px] text-slate-500 truncate">{guide.location}</p>
                       <div className="flex items-center gap-2 mt-0.5 text-[11px]">
                         <span className="text-amber-500 font-bold flex items-center gap-0.5">
-                          ⭐ {guide.rating}
+                          ⭐ {guide.rating > 0 ? guide.rating.toFixed(1) : '0.0'}
                         </span>
-                        <span className="text-slate-400">({guide.reviewsCount} review)</span>
-                        <span className="text-emerald-700 font-medium">⚡ {guide.responseRate}%</span>
+                        <span className="text-slate-400">({guide.reviewsCount} ulasan)</span>
+                        <span className="text-emerald-700 font-medium">• {guide.completedTours} tur</span>
                       </div>
                     </div>
                   </div>
@@ -395,6 +413,9 @@ export const ExploreScreen: React.FC = () => {
                   </p>
 
                   <div className="flex flex-wrap gap-1 mt-2.5">
+                    <span className="text-[9px] px-2 py-0.5 rounded-md bg-sky-50 border border-sky-200 text-[#19324d] font-semibold">
+                      Sejak {guide.joinedAt || 'Desember 2026'}
+                    </span>
                     {guide.specialties.slice(0, 2).map((sp, idx) => (
                       <span
                         key={idx}
@@ -406,7 +427,7 @@ export const ExploreScreen: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-slate-200/80 flex items-center justify-between">
+                <div className="pt-3 border-t border-slate-200/80 flex items-center justify-between gap-2 flex-wrap">
                   <div>
                     <span className="text-[9px] text-slate-400 block font-medium">Tarif Pemandu</span>
                     <span className="text-xs font-black text-[#19324d]">
@@ -414,12 +435,22 @@ export const ExploreScreen: React.FC = () => {
                     </span>
                   </div>
 
-                  <button
-                    onClick={() => startBooking(guide)}
-                    className="px-3.5 py-1.5 bg-[#19324d] hover:bg-[#122438] text-white font-bold text-xs rounded-full shadow-2xs transition-all active:scale-95"
-                  >
-                    Pilih Pemandu
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setInspectedGuide(guide)}
+                      className="px-2.5 py-1.5 bg-white hover:bg-slate-100 text-[#19324d] border border-slate-300 font-bold text-[11px] rounded-full transition-all cursor-pointer"
+                    >
+                      Testimoni
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => startBooking(guide)}
+                      className="px-3.5 py-1.5 bg-[#19324d] hover:bg-[#122438] text-white font-bold text-xs rounded-full shadow-2xs transition-all active:scale-95 cursor-pointer"
+                    >
+                      Pilih Pemandu
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
@@ -502,6 +533,110 @@ export const ExploreScreen: React.FC = () => {
         )}
 
       </div>
+
+      {/* MODAL PROFIL & TESTIMONI PEMANDU */}
+      {inspectedGuide && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
+          <div className="bg-white rounded-3xl p-6 max-w-md w-full max-h-[85vh] flex flex-col shadow-2xl space-y-4">
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100 shrink-0">
+              <div className="flex items-center gap-3">
+                <img
+                  src={inspectedGuide.avatar}
+                  alt={inspectedGuide.name}
+                  className="w-14 h-14 rounded-2xl object-cover border-2 border-amber-400 shrink-0"
+                />
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <h3 className="font-black text-base text-[#19324d]">{inspectedGuide.name}</h3>
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  </div>
+                  <p className="text-[11px] text-slate-500">{inspectedGuide.location}</p>
+                  <div className="flex items-center gap-2 mt-0.5 text-xs">
+                    <span className="text-amber-500 font-bold">
+                      ★ {inspectedGuide.rating > 0 ? inspectedGuide.rating.toFixed(1) : '0.0'} ({inspectedGuide.reviewsCount} ulasan)
+                    </span>
+                    <span className="text-slate-300">•</span>
+                    <span className="text-emerald-700 font-semibold">{inspectedGuide.completedTours} Tur Tuntas</span>
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInspectedGuide(null)}
+                className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="overflow-y-auto space-y-3 pr-1 flex-1 text-xs">
+              <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="text-slate-500">Bergabung sejak:</span>
+                  <strong className="text-[#19324d]">{inspectedGuide.joinedAt || 'Desember 2026'}</strong>
+                </div>
+                <p className="text-slate-600 leading-relaxed">{inspectedGuide.bio}</p>
+                <div className="flex flex-wrap gap-1 pt-1">
+                  {inspectedGuide.certifications.map((c, idx) => (
+                    <span key={idx} className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold">
+                      ✓ {c}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-[#19324d]">
+                  Testimoni Wisatawan Lain
+                </h4>
+                {(() => {
+                  const list = getGuideTestimonials(inspectedGuide.id);
+                  if (list.length === 0) {
+                    return (
+                      <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl text-center text-slate-400 italic text-[11px]">
+                        Belum ada testimoni dari wisatawan lain untuk pemandu ini.
+                      </div>
+                    );
+                  }
+                  return list.map((t) => (
+                    <div key={t.id} className="p-3 bg-white border border-slate-200 rounded-2xl space-y-1 shadow-2xs">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <img src={t.touristAvatar} alt={t.touristName} className="w-6 h-6 rounded-full object-cover" />
+                          <strong className="text-xs text-[#19324d]">{t.touristName}</strong>
+                        </div>
+                        <span className="text-amber-500 font-bold text-xs">★ {t.rating}/5</span>
+                      </div>
+                      <p className="text-xs text-slate-600 italic">"{t.comment}"</p>
+                      <span className="text-[10px] text-slate-400 block">{t.destinationTitle} • {t.completedAt}</span>
+                    </div>
+                  ));
+                })()}
+              </div>
+            </div>
+
+            <div className="pt-2 border-t border-slate-100 shrink-0 flex items-center justify-between gap-3">
+              <div>
+                <span className="text-[10px] text-slate-400 block">Tarif Pemandu</span>
+                <strong className="text-sm font-black text-[#19324d]">
+                  Rp {inspectedGuide.pricePerDay.toLocaleString('id-ID')}/hari
+                </strong>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const g = inspectedGuide;
+                  setInspectedGuide(null);
+                  startBooking(g);
+                }}
+                className="px-5 py-2.5 bg-[#19324d] hover:bg-[#122438] text-white font-bold text-xs rounded-xl shadow-sm cursor-pointer"
+              >
+                Pilih Pemandu Ini →
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );

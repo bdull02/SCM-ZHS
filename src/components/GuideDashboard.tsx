@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import { AVAILABLE_DESTINATIONS } from '../data/bookingExtras';
+import { getLocalGuideState, registerLocalGuideAccount } from '../services/localDemoBridge';
+import { QrScannerBox } from './QrScannerBox';
 import { 
   UserCheck, ShieldCheck, Calendar, DollarSign, 
   TrendingUp, CheckCircle2, MessageSquare, QrCode, 
@@ -21,6 +23,8 @@ export const GuideDashboard: React.FC = () => {
     guideValidateQr, 
     guideManagedDestinations,
     setGuideManagedDestinations,
+    updateGuidePricingSettings,
+    refreshLocalSync,
     openDirectChat,
     markTourCompleted,
     setActiveBookingById,
@@ -30,10 +34,12 @@ export const GuideDashboard: React.FC = () => {
     darkMode
   } = useAppStore();
 
+  const localGuide = currentUser ? getLocalGuideState(currentUser.id) : undefined;
   const [activeTab, setActiveTab] = useState<'tours' | 'chat' | 'destinations' | 'pricing' | 'reviews'>('tours');
-  const [dailyRate, setDailyRate] = useState(350000);
-  const [coverageArea, setCoverageArea] = useState('Purwakarta, Subang & Bandung Barat');
-  const [maxPax, setMaxPax] = useState(10);
+  const [dailyRate, setDailyRate] = useState(localGuide?.pricePerDay ?? 350000);
+  const [coverageArea, setCoverageArea] = useState(localGuide?.location ?? 'Purwakarta, Subang & Bandung Barat');
+  const [maxPax, setMaxPax] = useState(localGuide?.maxPax ?? 10);
+  const [pricingSaved, setPricingSaved] = useState(false);
   const [qrInput, setQrInput] = useState('');
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [qrFeedback, setQrFeedback] = useState<{ success?: boolean; message?: string } | null>(null);
@@ -41,8 +47,38 @@ export const GuideDashboard: React.FC = () => {
 
   // Guide destination selections state
   const [selectedDests, setSelectedDests] = useState<string[]>(
-    guideManagedDestinations || ['situ-buleud', 'pasir-langlang', 'curug-tilu', 'gracia-spa']
+    guideManagedDestinations && guideManagedDestinations.length > 0
+      ? guideManagedDestinations
+      : ['situ-buleud', 'pasir-langlang', 'curug-tilu', 'gracia-spa']
   );
+  useEffect(() => {
+    if (guideManagedDestinations && guideManagedDestinations.length > 0) {
+      setSelectedDests(guideManagedDestinations);
+    }
+  }, [guideManagedDestinations]);
+
+  // Pastikan akun pemandu selalu terdaftar & tersinkron di katalog pemandu untuk wisatawan
+  useEffect(() => {
+    if (!currentUser || currentUser.role !== 'pemandu') return;
+    const validIds = selectedDests.filter((id) => AVAILABLE_DESTINATIONS.some((d) => d.id === id));
+    registerLocalGuideAccount({
+      id: currentUser.id,
+      name: currentUser.name,
+      avatar: currentUser.avatar,
+      isAvailable: guideAvailability,
+      destinationIds: validIds.length > 0 ? validIds : selectedDests,
+      pricePerDay: dailyRate,
+      location: coverageArea,
+      maxPax
+    });
+  }, [currentUser, guideAvailability, selectedDests, dailyRate, coverageArea, maxPax]);
+
+  useEffect(() => {
+    const t = setInterval(() => {
+      void refreshLocalSync();
+    }, 4000);
+    return () => clearInterval(t);
+  }, [refreshLocalSync]);
   const [destSavedSuccess, setDestSavedSuccess] = useState(false);
 
   // Active bookings where guide is assigned
@@ -53,21 +89,36 @@ export const GuideDashboard: React.FC = () => {
   // Permintaan baru: sudah dibayar (dana di escrow), menunggu konfirmasi pemandu
   const pendingRequests = userBookings.filter(b => b.status === 'escrow_locked');
 
-  // Total escrow locked in active tours
-  const escrowLockedAmount = activeTours.reduce((acc, b) => acc + b.totalAmount, 0);
+  // Total escrow locked in active & pending tours
+  const escrowLockedAmount = [...activeTours, ...pendingRequests].reduce((acc, b) => acc + b.totalAmount, 0);
 
-  const handleValidateQr = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!qrInput.trim()) return;
-    const res = await guideValidateQr(qrInput.trim());
+  // Real statistics computed from actual completed & rated tours (starts from 0)
+  const ratedTours = completedTours.filter((t) => typeof t.reviewRating === 'number' && t.reviewRating > 0);
+  const avgRatingNum = ratedTours.length > 0
+    ? ratedTours.reduce((acc, t) => acc + (t.reviewRating || 0), 0) / ratedTours.length
+    : 0;
+  const avgRatingText = avgRatingNum.toFixed(1);
+  const totalGuideBookings = userBookings.filter((b) => b.status !== 'pending_payment').length;
+  const respondedBookings = userBookings.filter((b) => b.status !== 'pending_payment' && b.status !== 'escrow_locked').length;
+  const responseRate = totalGuideBookings > 0 ? Math.round((respondedBookings / totalGuideBookings) * 100) : 0;
+  const satisfactionPct = avgRatingNum > 0 ? Math.round((avgRatingNum / 5) * 100) : 0;
+
+  const processQrCode = async (rawQr: string) => {
+    if (!rawQr.trim()) return;
+    const res = await guideValidateQr(rawQr.trim());
     setQrFeedback(res);
     if (res.success) {
       setTimeout(() => {
         setQrModalOpen(false);
         setQrInput('');
         setQrFeedback(null);
-      }, 1500);
+      }, 1800);
     }
+  };
+
+  const handleValidateQr = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await processQrCode(qrInput);
   };
 
   const handleWithdraw = () => {
@@ -79,11 +130,11 @@ export const GuideDashboard: React.FC = () => {
 
   const handleToggleDestination = (destId: string) => {
     setDestSavedSuccess(false);
-    if (selectedDests.includes(destId)) {
-      setSelectedDests(selectedDests.filter(id => id !== destId));
-    } else {
-      setSelectedDests([...selectedDests, destId]);
-    }
+    const next = selectedDests.includes(destId)
+      ? selectedDests.filter(id => id !== destId)
+      : [...selectedDests, destId];
+    setSelectedDests(next);
+    void setGuideManagedDestinations(next);
   };
 
   const handleSaveDestinations = () => {
@@ -214,10 +265,10 @@ export const GuideDashboard: React.FC = () => {
                 }`}>
                   <span className="flex items-center gap-1 text-[#E0A93A] font-bold">
                     <Star className="w-3.5 h-3.5 fill-[#E0A93A] text-[#E0A93A]" />
-                    <span>4.95 Rating Kepuasan</span>
+                    <span>{avgRatingText} Rating Kepuasan</span>
                   </span>
                   <span className={`${darkMode ? 'text-slate-600' : 'text-slate-300'} hidden sm:inline`}>•</span>
-                  <span>{completedTours.length + 142} Tur Tuntas</span>
+                  <span>{completedTours.length} Tur Tuntas</span>
                   <span className={`${darkMode ? 'text-slate-600' : 'text-slate-300'} hidden sm:inline`}>•</span>
                   <span className="truncate max-w-xs">Jangkauan: {coverageArea}</span>
                 </div>
@@ -426,7 +477,10 @@ export const GuideDashboard: React.FC = () => {
             <div className="space-y-2 pt-3 border-t border-slate-100 dark:border-slate-800">
               <button
                 type="button"
-                onClick={() => setActiveScreen('guide-start-tour')}
+                onClick={() => {
+                  if (activeTours[0]) setActiveBookingById(activeTours[0].id);
+                  setActiveScreen('guide-start-tour');
+                }}
                 className="w-full py-2.5 bg-[#1F3A5F] hover:bg-[#162B46] text-white font-extrabold text-xs uppercase tracking-wider rounded-xl transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer active:scale-98"
               >
                 <Play className="w-3.5 h-3.5 text-[#F5B97A] fill-[#F5B97A]" />
@@ -436,7 +490,10 @@ export const GuideDashboard: React.FC = () => {
               {/* Tinjau Booking Masuk (Dipindahkan tepat di bawah Mulai Tur Hari Ini) */}
               <button
                 type="button"
-                onClick={() => setActiveScreen('guide-booking-request')}
+                onClick={() => {
+                  if (pendingRequests[0]) setActiveBookingById(pendingRequests[0].id);
+                  setActiveScreen('guide-booking-request');
+                }}
                 className="w-full py-2.5 bg-[#2F6B3A] hover:bg-[#25572e] text-white font-extrabold text-xs rounded-xl transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer active:scale-98"
               >
                 <CheckCircle2 className="w-4 h-4" />
@@ -474,10 +531,10 @@ export const GuideDashboard: React.FC = () => {
               </div>
 
               <div className="text-2xl sm:text-3xl font-black text-[#2B2B2B] dark:text-white">
-                98% Respon Cepat
+                {responseRate}% Respon Cepat
               </div>
               <p className="text-[11px] text-[#7A818C] dark:text-slate-400 mt-0.5">
-                Prioritas Match Teratas • Rating 4.95 / 5.0
+                {completedTours.length > 0 ? `${completedTours.length} Tur Tuntas` : 'Belum ada riwayat tur'} • Rating {avgRatingText} / 5.0
               </p>
             </div>
 
@@ -485,10 +542,13 @@ export const GuideDashboard: React.FC = () => {
               <div className="space-y-1">
                 <div className="flex justify-between text-[11px] font-bold text-[#7A818C] dark:text-slate-400">
                   <span>Tingkat Kepuasan Tamu</span>
-                  <span className="text-[#1F3A5F] dark:text-[#F5B97A]">4.95 / 5.0</span>
+                  <span className="text-[#1F3A5F] dark:text-[#F5B97A]">{avgRatingText} / 5.0</span>
                 </div>
                 <div className="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                  <div className="w-[98%] h-full bg-gradient-to-r from-[#1F3A5F] to-[#3A7BD5] dark:from-[#F5B97A] dark:to-[#E0A93A] rounded-full" />
+                  <div
+                    className="h-full bg-gradient-to-r from-[#1F3A5F] to-[#3A7BD5] dark:from-[#F5B97A] dark:to-[#E0A93A] rounded-full transition-all duration-500"
+                    style={{ width: `${satisfactionPct}%` }}
+                  />
                 </div>
               </div>
 
@@ -692,14 +752,24 @@ export const GuideDashboard: React.FC = () => {
                         </div>
 
                         <button
+                          type="button"
                           onClick={() => {
-                            markTourCompleted(tour.id);
-                            alert(`Tur ${tour.id} telah resmi Anda selesaikan! Dana Escrow Rp ${tour.totalAmount.toLocaleString('id-ID')} berhasil dicairkan.`);
+                            setQrInput('');
+                            setQrFeedback(null);
+                            setQrModalOpen(true);
                           }}
-                          className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                          className={`px-4 py-2 text-white text-xs font-bold rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer ${
+                            tour.status === 'in_tour'
+                              ? 'bg-emerald-600 hover:bg-emerald-700'
+                              : 'bg-[#1F3A5F] hover:bg-[#162B46]'
+                          }`}
                         >
-                          <CheckCircle2 className="w-4 h-4" />
-                          <span>Selesaikan Tur & Rilis Escrow</span>
+                          <QrCode className="w-4 h-4 text-[#F5B97A]" />
+                          <span>
+                            {tour.status === 'in_tour'
+                              ? 'Scan QR Check-Out & Selesaikan'
+                              : 'Scan QR Check-In (Mulai Tur)'}
+                          </span>
                         </button>
                       </div>
                     </div>
@@ -921,8 +991,18 @@ export const GuideDashboard: React.FC = () => {
                           <span>{dest.location}</span>
                         </p>
 
-                        <div className="text-[11px] font-bold text-[#B8860B]">
-                          Tarif Tiket: Rp {dest.unitPrice.toLocaleString('id-ID')} / orang
+                        <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
+                          <span className="text-[#B8860B]">
+                            Tarif: Rp {dest.unitPrice.toLocaleString('id-ID')} / orang
+                          </span>
+                          {(() => {
+                            const dStat = localGuide?.destinationStats?.[dest.id];
+                            return (
+                              <span className="text-slate-600 dark:text-slate-300 font-semibold">
+                                ★ {dStat && dStat.rating > 0 ? dStat.rating.toFixed(1) : '0.0'} ({dStat?.completedTours ?? 0} tur)
+                              </span>
+                            );
+                          })()}
                         </div>
                       </div>
                     </div>
@@ -1003,11 +1083,20 @@ export const GuideDashboard: React.FC = () => {
 
                 <button
                   type="button"
-                  onClick={() => alert('Pengaturan tarif dan kapasitas berhasil disimpan ke database ZHS!')}
+                  onClick={() => {
+                    void updateGuidePricingSettings(dailyRate, coverageArea, maxPax);
+                    setPricingSaved(true);
+                    setTimeout(() => setPricingSaved(false), 3000);
+                  }}
                   className="w-full py-3.5 bg-[#B8860B] hover:bg-[#996F08] text-white font-extrabold text-xs uppercase tracking-wider rounded-xl shadow-md transition-all cursor-pointer active:scale-98"
                 >
                   Simpan & Sinkronkan Pengaturan
                 </button>
+                {pricingSaved && (
+                  <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-bold text-emerald-700 text-center">
+                    ✓ Tarif dan jangkauan wilayah berhasil disinkronkan ke daftar pemandu wisatawan!
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -1024,25 +1113,31 @@ export const GuideDashboard: React.FC = () => {
                 </p>
               </div>
 
-              <div className="space-y-3">
-                {completedTours.map((t) => (
-                  <div key={t.id} className="p-4 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded-2xl space-y-2">
-                    <div className="flex items-center justify-between">
-                      <strong className="text-sm font-black text-[#0F172A] dark:text-white">{t.title}</strong>
-                      <div className="flex items-center gap-1 text-amber-400 font-bold text-xs">
-                        <Star className="w-4 h-4 fill-amber-400" />
-                        <span>{t.reviewRating || 5} / 5</span>
+              {completedTours.length === 0 ? (
+                <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                  Belum ada ulasan dari wisatawan. Ulasan akan muncul setelah tur diselesaikan.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {completedTours.map((t) => (
+                    <div key={t.id} className="p-4 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded-2xl space-y-2">
+                      <div className="flex items-center justify-between">
+                        <strong className="text-sm font-black text-[#0F172A] dark:text-white">{t.title}</strong>
+                        <div className="flex items-center gap-1 text-amber-400 font-bold text-xs">
+                          <Star className="w-4 h-4 fill-amber-400" />
+                          <span>{t.reviewRating || 5} / 5</span>
+                        </div>
                       </div>
+                      <p className="text-xs text-slate-600 dark:text-slate-300 italic">
+                        "{t.reviewComment || 'Tur selesai dengan baik.'}"
+                      </p>
+                      <span className="text-[10px] text-slate-400 block">
+                        Diselesaikan pada: {t.completedAt || '-'}
+                      </span>
                     </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 italic">
-                      "{t.reviewComment || 'Pemandu sangat ramah, wawasan sejarah cagar budaya sangat mendalam dan titik kumpul tepat waktu!'}"
-                    </p>
-                    <span className="text-[10px] text-slate-400 block">
-                      Diselesaikan pada: {t.completedAt || '28 September 2026'}
-                    </span>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
@@ -1071,41 +1166,30 @@ export const GuideDashboard: React.FC = () => {
             </div>
 
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              Pindai atau masukkan kode E-Tiket wisatawan untuk memverifikasi kehadiran di titik temu dan mengaktifkan sesi tur.
+              Pindai QR dinamis E-Tiket wisatawan dengan kamera untuk <strong>Check-In (Mulai Tur → Sedang Berjalan)</strong> atau pindai lagi saat berakhir untuk <strong>Check-Out (Telah Selesai &amp; Rilis Escrow)</strong>.
             </p>
 
-            <form onSubmit={handleValidateQr} className="space-y-4">
-              <div>
-                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
-                  KODE E-TIKET QR
-                </label>
-                <input
-                  type="text"
-                  value={qrInput}
-                  onChange={(e) => setQrInput(e.target.value)}
-                  placeholder="Contoh: ZHS-QR-BK99201"
-                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm font-mono uppercase text-[#0F172A] dark:text-white focus:outline-none focus:border-[#B8860B]"
-                />
+            <QrScannerBox
+              onScan={(decoded) => {
+                setQrInput(decoded);
+                void processQrCode(decoded);
+              }}
+              manualValue={qrInput}
+              onManualChange={setQrInput}
+              onManualSubmit={handleValidateQr}
+              submitLabel="Validasi QR"
+            />
+
+            {qrFeedback && (
+              <div className={`p-3 rounded-xl text-xs font-semibold flex items-center gap-2 ${
+                qrFeedback.success
+                  ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800'
+                  : 'bg-red-50 dark:bg-red-950/50 text-red-800 dark:text-red-300 border border-red-300 dark:border-red-800'
+              }`}>
+                {qrFeedback.success ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
+                <span>{qrFeedback.message}</span>
               </div>
-
-              {qrFeedback && (
-                <div className={`p-3 rounded-xl text-xs font-semibold flex items-center gap-2 ${
-                  qrFeedback.success
-                    ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800'
-                    : 'bg-red-50 dark:bg-red-950/50 text-red-800 dark:text-red-300 border border-red-300 dark:border-red-800'
-                }`}>
-                  {qrFeedback.success ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
-                  <span>{qrFeedback.message}</span>
-                </div>
-              )}
-
-              <button
-                type="submit"
-                className="w-full py-3.5 bg-[#B8860B] hover:bg-[#996F08] text-white font-extrabold text-xs uppercase tracking-wider rounded-xl shadow-md transition-all cursor-pointer active:scale-98"
-              >
-                Validasi Tiket Sekarang
-              </button>
-            </form>
+            )}
           </div>
         </div>
       )}
