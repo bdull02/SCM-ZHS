@@ -41,8 +41,9 @@ export const RegisterScreen: React.FC = () => {
   // Validation errors
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  // OTP
-  const [otp, setOtp] = useState<string[]>(['', '', '', '', '', '']);
+  // OTP (8 digit sesuai kode verifikasi email Supabase)
+  const OTP_LENGTH = 8;
+  const [otp, setOtp] = useState<string[]>(() => Array(OTP_LENGTH).fill(''));
   const [secondsLeft, setSecondsLeft] = useState(300);
   const [resendMsg, setResendMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [resending, setResending] = useState(false);
@@ -179,7 +180,7 @@ export const RegisterScreen: React.FC = () => {
   const handleKeypadPress = (val: string) => {
     if (val === 'backspace') {
       const next = [...otp];
-      for (let i = 5; i >= 0; i--) {
+      for (let i = next.length - 1; i >= 0; i--) {
         if (next[i]) {
           next[i] = '';
           break;
@@ -193,9 +194,18 @@ export const RegisterScreen: React.FC = () => {
       const next = [...otp];
       next[firstEmpty] = val;
       setOtp(next);
-      if (firstEmpty === 5) {
+      if (firstEmpty === next.length - 1) {
         void verifyCode(next.join(''));
       }
+    }
+  };
+
+  const handleOtpInputChange = (raw: string) => {
+    const digits = raw.replace(/\D/g, '').slice(0, OTP_LENGTH);
+    const next = Array.from({ length: OTP_LENGTH }, (_, i) => digits[i] ?? '');
+    setOtp(next);
+    if (digits.length === OTP_LENGTH) {
+      void verifyCode(digits);
     }
   };
 
@@ -783,22 +793,36 @@ export const RegisterScreen: React.FC = () => {
                 </div>
                 <h2 className="text-2xl font-black text-[#0F172A]">Verifikasi Kode OTP</h2>
                 <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                  Kode verifikasi 6 digit telah dikirimkan ke email{' '}
+                  Kode verifikasi 8 digit telah dikirimkan ke email{' '}
                   <strong className="text-[#0F172A]">{email}</strong>
                 </p>
 
-                {/* 6 Digit OTP Boxes */}
-                <div className="flex justify-center gap-2 pt-4">
+                {/* 8 Digit OTP Boxes */}
+                <div className="flex justify-center gap-1.5 sm:gap-2 pt-4">
                   {otp.map((digit, idx) => (
                     <div
                       key={idx}
-                      className={`w-11 h-13 rounded-xl border-2 flex items-center justify-center text-xl font-black transition-all ${
+                      className={`w-8 h-11 sm:w-10 sm:h-12 rounded-xl border-2 flex items-center justify-center text-lg sm:text-xl font-black transition-all ${
                         digit ? 'border-[#B8860B] text-[#0F172A] bg-amber-50/50' : 'border-slate-300 text-transparent bg-white'
                       }`}
                     >
                       {digit || '—'}
                     </div>
                   ))}
+                </div>
+
+                {/* Input ketik/tempel langsung (keyboard & paste) */}
+                <div className="pt-2 max-w-[240px] mx-auto">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={OTP_LENGTH}
+                    value={otp.join('')}
+                    onChange={(e) => handleOtpInputChange(e.target.value)}
+                    placeholder="Ketik atau tempel 8 digit OTP"
+                    className="w-full text-center px-3 py-1.5 text-xs font-mono tracking-widest bg-slate-50 border border-slate-200 rounded-lg text-[#0F172A] focus:outline-none focus:border-[#B8860B]"
+                  />
                 </div>
 
                 {/* Timer */}
