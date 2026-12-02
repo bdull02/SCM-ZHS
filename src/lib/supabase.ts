@@ -26,8 +26,34 @@ if (!isSupabaseConfigured) {
 /** URL Supabase yang valid (kosong jika env belum terbaca). */
 export const supabaseUrl = isValidUrl(rawUrl) ? rawUrl! : '';
 
+/**
+ * Custom fetch dengan fallback proxy `/api/sb/...` jika koneksi langsung ke `*.supabase.co`
+ * terblokir atau gagal (`Failed to fetch`) di jaringan/ISP tertentu.
+ */
+const supabaseFetch: typeof fetch = async (input, init) => {
+  try {
+    return await fetch(input, init);
+  } catch (err) {
+    if (typeof window !== 'undefined' && supabaseUrl) {
+      const urlStr = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      const base = supabaseUrl.replace(/\/+$/, '');
+      if (urlStr.startsWith(base)) {
+        const proxyUrl = `/api/sb${urlStr.slice(base.length)}`;
+        if (input instanceof Request) {
+          return fetch(new Request(proxyUrl, input), init);
+        }
+        return fetch(proxyUrl, init);
+      }
+    }
+    throw err;
+  }
+};
+
 export const supabase = createClient(
   isValidUrl(rawUrl) ? rawUrl! : 'http://localhost:54321',
   rawKey || 'anon-key-belum-diisi',
-  { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }
+  {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+    global: { fetch: supabaseFetch }
+  }
 );

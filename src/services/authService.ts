@@ -159,6 +159,9 @@ export async function signUp(input: RegisterInput): Promise<{ needsOtp: boolean 
     if (error.status === 429 || /rate limit/i.test(error.message)) {
       throw new Error('Terlalu banyak permintaan kode. Tunggu beberapa menit lalu coba lagi.');
     }
+    if (/failed to fetch|networkerror|fetch/i.test(error.message)) {
+      throw new Error('Gagal terhubung ke server pendaftaran. Periksa koneksi internet Anda lalu coba lagi.');
+    }
     throw error;
   }
   // Email sudah terdaftar & terverifikasi: Supabase berpura-pura sukses (anti-enumerasi) dan TIDAK mengirim email apa pun.
