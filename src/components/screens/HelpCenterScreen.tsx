@@ -8,6 +8,7 @@ import {
   isDemoTicketId, isUuid, sendDemoTicketMessage, subscribeDemoBridge, syncFromServerBridge
 } from '../../services/localDemoBridge';
 import { useAppStore } from '../../store/useAppStore';
+import { useLanguage } from '../../lib/i18n';
 import { 
   ArrowLeft, Search, ChevronDown, ChevronUp, MessageSquare, 
   Mail, Phone, Clock, Send, Paperclip, CheckCircle2, ShieldCheck 
@@ -15,6 +16,7 @@ import {
 
 export const HelpCenterScreen: React.FC = () => {
   const { activeScreen, setActiveScreen, currentUser, setRedirectAfterLogin } = useAppStore();
+  const { tr } = useLanguage();
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [ticket, setTicket] = useState<SupportTicket | null>(null);
   const [messages, setMessages] = useState<SupportMessage[]>([]);
@@ -200,11 +202,11 @@ export const HelpCenterScreen: React.FC = () => {
             className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#19324d] hover:underline"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Kembali</span>
+            <span>{tr('Kembali', 'Back')}</span>
           </button>
 
           <h1 className="text-base sm:text-lg font-black text-[#19324d]">
-            {activeScreen === 'admin-chat' ? 'Live Chat Admin' : activeScreen === 'contact-admin' ? 'Hubungi Admin' : 'Pusat Bantuan'}
+            {activeScreen === 'admin-chat' ? tr('Live Chat Admin', 'Admin Live Chat') : activeScreen === 'contact-admin' ? tr('Hubungi Admin', 'Contact Admin') : tr('Pusat Bantuan', 'Help Center')}
           </h1>
 
           <div className="w-8" />

@@ -1,10 +1,12 @@
 import React from 'react';
 import { useAppStore } from '../../store/useAppStore';
+import { useLanguage } from '../../lib/i18n';
 import { Bell, Search, Star, ArrowRight, MapPin, Sparkles, ShieldCheck } from 'lucide-react';
 import { AVAILABLE_DESTINATIONS } from '../../data/bookingExtras';
 
 export const HomeScreen: React.FC = () => {
   const { currentUser, setActiveScreen, notifications, openDestination } = useAppStore();
+  const { tr } = useLanguage();
   const unreadCount = notifications.filter((n) => !n.isRead).length;
 
   // Rekomendasi wisata yang banyak dipilih (diurutkan berdasarkan ulasan dan rating)
@@ -30,10 +32,10 @@ export const HomeScreen: React.FC = () => {
         <div className="pt-2 flex items-start justify-between">
           <div className="flex-1">
             <h1 className="text-xl sm:text-2xl font-black text-[#2B2B2B] tracking-tight">
-              {currentUser ? `Halo, ${currentUser.name} 👋` : 'Selamat datang, Sobat Wisata 👋'}
+              {currentUser ? `${tr('Halo', 'Hello')}, ${currentUser.name} 👋` : tr('Selamat datang, Sobat Wisata 👋', 'Welcome, Traveler 👋')}
             </h1>
             <p className="text-xs text-[#7A818C] font-medium mt-0.5">
-              Platform reservasi tur cagar budaya dan hidden spot nusantara bergaransi Escrow 100% aman
+              {tr('Platform reservasi tur cagar budaya dan hidden spot nusantara bergaransi Escrow 100% aman', 'Heritage & hidden spot tour booking platform with 100% safe Escrow protection')}
             </p>
           </div>
           <button
@@ -58,7 +60,7 @@ export const HomeScreen: React.FC = () => {
         >
           <Search className="w-5 h-5 text-[#1F3A5F]" />
           <span className="text-xs sm:text-sm text-[#7A818C] font-medium">
-            Cari booking, nama cagar budaya, atau jadwal tur...
+            {tr('Cari booking, nama cagar budaya, atau jadwal tur...', 'Search bookings, heritage sites, or tour schedules...')}
           </span>
         </div>
 
@@ -75,7 +77,7 @@ export const HomeScreen: React.FC = () => {
           <div className="absolute inset-0 bg-gradient-to-t from-[#1F3A5F]/95 via-[#1F3A5F]/40 to-transparent" />
           
           <span className="absolute top-4 right-4 px-3 py-1 rounded-full bg-[#F5B97A] text-[#1F3A5F] text-[10px] font-black uppercase tracking-wider shadow-md">
-            PILIHAN UTAMA
+            {tr('PILIHAN UTAMA', 'TOP PICK')}
           </span>
 
           <div className="absolute bottom-5 left-5 right-5">
@@ -83,11 +85,11 @@ export const HomeScreen: React.FC = () => {
               {featured?.category ?? 'Cagar Budaya'}
             </span>
             <h2 className="text-xl sm:text-3xl font-extrabold text-white leading-tight drop-shadow-md">
-              Jelajahi Pesona Nusantara <br />
-              Bersama Pemandu Berlisensi Resmi
+              {tr('Jelajahi Pesona Nusantara', 'Explore Nusantara Wonders')} <br />
+              {tr('Bersama Pemandu Berlisensi Resmi', 'With Officially Licensed Guides')}
             </h2>
             <p className="text-xs text-slate-200 mt-1.5 flex items-center gap-1">
-              <span>{featured ? `Lihat detail paket ${featured.title}` : 'Telusuri destinasi'}</span>
+              <span>{featured ? tr(`Lihat detail paket ${featured.title}`, `View ${featured.title} package details`) : tr('Telusuri destinasi', 'Browse destinations')}</span>
               <ArrowRight className="w-3.5 h-3.5 text-[#F5B97A]" />
             </p>
           </div>
@@ -98,10 +100,10 @@ export const HomeScreen: React.FC = () => {
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-lg sm:text-xl font-black text-[#2B2B2B]">
-                Rekomendasi Wisata yang Banyak Dipilih
+                {tr('Rekomendasi Wisata yang Banyak Dipilih', 'Most Popular Recommended Destinations')}
               </h3>
               <p className="text-xs text-[#7A818C]">
-                Pilihan destinasi terpopuler berdasarkan penilaian wisatawan nusantara
+                {tr('Pilihan destinasi terpopuler berdasarkan penilaian wisatawan nusantara', 'Top-rated destinations chosen by travelers')}
               </p>
             </div>
           </div>
@@ -144,7 +146,7 @@ export const HomeScreen: React.FC = () => {
                   {/* Pricing info & CTA button */}
                   <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
                     <div>
-                      <span className="text-[9px] text-[#7A818C] block font-medium">Harga / org</span>
+                      <span className="text-[9px] text-[#7A818C] block font-medium">{tr('Harga / org', 'Price / pax')}</span>
                       <span className="text-xs font-black text-[#1F3A5F]">
                         {spot.priceWeekday}
                       </span>
@@ -157,7 +159,7 @@ export const HomeScreen: React.FC = () => {
                       }}
                       className="px-3 py-1.5 bg-[#1F3A5F] hover:bg-[#162B46] text-white text-[10px] font-extrabold rounded-xl shadow-xs transition-colors"
                     >
-                      Telusuri
+                      {tr('Telusuri', 'Explore')}
                     </button>
                   </div>
                 </div>

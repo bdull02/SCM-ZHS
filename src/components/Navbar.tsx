@@ -1,5 +1,6 @@
 import React from 'react';
 import { useAppStore } from '../store/useAppStore';
+import { useLanguage } from '../lib/i18n';
 import type { ScreenType } from '../store/useAppStore';
 import { LogoZH } from './LogoZH';
 import { 
@@ -18,6 +19,7 @@ export const Navbar: React.FC = () => {
     notifications,
     darkMode
   } = useAppStore();
+  const { tr } = useLanguage();
   const unreadCount = notifications.filter((n) => !n.isRead).length;
 
   const isGuide = currentUser?.role === 'pemandu';
@@ -134,7 +136,7 @@ export const Navbar: React.FC = () => {
                     : darkMode ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-[#7A818C] hover:text-[#1F3A5F] hover:bg-slate-100'
                 }`}
               >
-                Beranda
+                {tr('Beranda', 'Home')}
               </button>
 
               <button
@@ -145,7 +147,7 @@ export const Navbar: React.FC = () => {
                     : darkMode ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-[#7A818C] hover:text-[#1F3A5F] hover:bg-slate-100'
                 }`}
               >
-                Jelajahi Wisata
+                {tr('Jelajahi Wisata', 'Explore Tours')}
               </button>
 
               <button
@@ -156,7 +158,7 @@ export const Navbar: React.FC = () => {
                     : darkMode ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-[#7A818C] hover:text-[#1F3A5F] hover:bg-slate-100'
                 }`}
               >
-                Riwayat Booking
+                {tr('Riwayat Booking', 'My Bookings')}
               </button>
 
               <button
@@ -167,7 +169,7 @@ export const Navbar: React.FC = () => {
                     : darkMode ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-[#7A818C] hover:text-[#1F3A5F] hover:bg-slate-100'
                 }`}
               >
-                Voucher Promo
+                {tr('Voucher Promo', 'Promo Vouchers')}
               </button>
             </>
           )}
@@ -191,7 +193,7 @@ export const Navbar: React.FC = () => {
               alt="Phoenix AI"
               className="w-5 h-5 rounded-full object-cover bg-white border border-[#F5B97A]/70 shrink-0"
             />
-            <span className="hidden sm:inline">Tanya Phoenix</span>
+            <span className="hidden sm:inline">{tr('Tanya Phoenix', 'Ask Phoenix')}</span>
           </button>
 
           {/* GUEST: DAFTAR, JADI PEMANDU, & MASUK / LOGIN */}
@@ -299,6 +301,7 @@ export const Navbar: React.FC = () => {
 
 export const BottomNav: React.FC = () => {
   const { currentUser, activeScreen, setActiveScreen, darkMode } = useAppStore();
+  const { tr } = useLanguage();
   const isGuide = currentUser?.role === 'pemandu';
   const isGuest = !currentUser;
 
@@ -387,7 +390,7 @@ export const BottomNav: React.FC = () => {
         }`}
       >
         <Home className="w-5 h-5" />
-        <span>Beranda</span>
+        <span>{tr('Beranda', 'Home')}</span>
       </button>
 
       <button
@@ -397,7 +400,7 @@ export const BottomNav: React.FC = () => {
         }`}
       >
         <Compass className="w-5 h-5" />
-        <span>Jelajahi</span>
+        <span>{tr('Jelajahi', 'Explore')}</span>
       </button>
 
       <button
@@ -407,7 +410,7 @@ export const BottomNav: React.FC = () => {
         }`}
       >
         <Receipt className="w-5 h-5" />
-        <span>Pesanan</span>
+        <span>{tr('Pesanan', 'Bookings')}</span>
       </button>
 
       <button
@@ -417,7 +420,7 @@ export const BottomNav: React.FC = () => {
         }`}
       >
         <Gift className="w-5 h-5" />
-        <span>Voucher</span>
+        <span>{tr('Voucher', 'Vouchers')}</span>
       </button>
 
       <button
@@ -427,7 +430,7 @@ export const BottomNav: React.FC = () => {
         }`}
       >
         <User className="w-5 h-5" />
-        <span>Profil</span>
+        <span>{tr('Profil', 'Profile')}</span>
       </button>
     </nav>
   );

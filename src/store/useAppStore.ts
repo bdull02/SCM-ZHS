@@ -405,7 +405,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   activeScreen: 'welcome',
   darkMode: false,
-  selectedLanguage: 'Bahasa Indonesia',
+  selectedLanguage: (typeof window !== 'undefined' && window.localStorage.getItem('zhs_lang_v1')) || 'Bahasa Indonesia',
   isAiDrawerOpen: false,
   isCancelModalOpen: false,
   isAiLoading: false,
@@ -465,7 +465,16 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
     set({ darkMode: val });
   },
-  setSelectedLanguage: (lang) => set({ selectedLanguage: lang }),
+  setSelectedLanguage: (lang) => {
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem('zhs_lang_v1', lang);
+      } catch {
+        /* abaikan */
+      }
+    }
+    set({ selectedLanguage: lang });
+  },
   
   openDestination: (slug) => {
     const dest = AVAILABLE_DESTINATIONS.find((d) => d.id === slug);

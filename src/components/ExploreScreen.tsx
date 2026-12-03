@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useAppStore } from '../store/useAppStore';
+import { useLanguage } from '../lib/i18n';
 import { Guide, MOCK_GUIDES, MOCK_UMKM } from '../data/mockData';
 import { AVAILABLE_DESTINATIONS } from '../data/bookingExtras';
 import { getGuideTestimonials, syncFromServerBridge, syncLocalGuidesToMock } from '../services/localDemoBridge';
@@ -26,6 +27,7 @@ interface TourCardData {
 
 export const ExploreScreen: React.FC = () => {
   const { setActiveScreen, openDestination, startBooking } = useAppStore();
+  const { tr } = useLanguage();
   const [exploreMode, setExploreMode] = useState<'catalog' | 'smart-search'>('catalog');
   const [activeCategory, setActiveCategory] = useState<string>('Semua');
   const [sortBy, setSortBy] = useState<'populer' | 'rating' | 'harga'>('populer');
@@ -100,10 +102,10 @@ export const ExploreScreen: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-[#1F3A5F]/10">
           <div>
             <h1 className="text-xl sm:text-2xl font-black text-[#2B2B2B] tracking-tight">
-              Eksplorasi Wisata Nusantara
+              {tr('Eksplorasi Wisata Nusantara', 'Explore Nusantara Tours')}
             </h1>
             <p className="text-xs text-[#7A818C]">
-              Temukan paket tur terkurasi atau gunakan rekomendasi pintar AI berbasis minat dan lokasi
+              {tr('Temukan paket tur terkurasi atau gunakan rekomendasi pintar AI berbasis minat dan lokasi', 'Find curated tour packages or use AI smart recommendations based on your interests')}
             </p>
           </div>
 
@@ -114,7 +116,7 @@ export const ExploreScreen: React.FC = () => {
                 className="px-4 py-2.5 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 bg-[#1F3A5F] text-white shadow-sm hover:bg-[#162B46]"
               >
                 <Compass className="w-4 h-4 text-[#F5B97A]" />
-                <span>Kembali ke Katalog Wisata</span>
+                <span>{tr('Kembali ke Katalog Wisata', 'Back to Tour Catalog')}</span>
               </button>
             ) : (
               <button
@@ -122,7 +124,7 @@ export const ExploreScreen: React.FC = () => {
                 className="px-4 py-2.5 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 bg-[#1F3A5F] hover:bg-[#162B46] text-white shadow-md active:scale-95"
               >
                 <Sparkles className="w-4 h-4 text-[#F5B97A] animate-pulse" />
-                <span>Gunakan Smart Search AI</span>
+                <span>{tr('Gunakan Smart Search AI', 'Use AI Smart Search')}</span>
               </button>
             )}
           </div>
@@ -141,14 +143,14 @@ export const ExploreScreen: React.FC = () => {
                     ZAM ZAM HIDDEN SPOT EXPLORER
                   </span>
                   <h2 className="text-xl sm:text-2xl font-black text-[#2B2B2B]">
-                    Temukan Spot Wisata & Pemandu Resmi
+                    {tr('Temukan Spot Wisata & Pemandu Resmi', 'Discover Hidden Spots & Licensed Guides')}
                   </h2>
                 </div>
 
                 {/* GPS anchor badge */}
                 <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F2F4F7] border border-slate-200 text-xs font-semibold text-[#2B2B2B] w-fit">
                   <MapPin className="w-3.5 h-3.5 text-[#1F3A5F]" />
-                  <span>Area: <strong>Purwakarta & Jawa Barat</strong></span>
+                  <span>{tr('Area:', 'Area:')} <strong>Purwakarta &amp; {tr('Jawa Barat', 'West Java')}</strong></span>
                 </div>
               </div>
 
@@ -161,7 +163,7 @@ export const ExploreScreen: React.FC = () => {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Cari cagar budaya, curug, air panas, atau nama pemandu..."
+                  placeholder={tr('Cari cagar budaya, curug, air panas, atau nama pemandu...', 'Search heritage sites, waterfalls, hot springs, or guides...')}
                   className="w-full pl-10 pr-4 py-3 bg-[#F2F4F7] border border-slate-300 rounded-2xl text-xs sm:text-sm text-[#2B2B2B] placeholder:text-[#7A818C] focus:outline-none focus:border-[#1F3A5F] focus:bg-white transition-all shadow-inner"
                 />
                 {searchQuery && (

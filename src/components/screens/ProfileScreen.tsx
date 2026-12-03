@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { uploadAvatar } from '../../services/tourismService';
 import { useAppStore } from '../../store/useAppStore';
+import { useLanguage } from '../../lib/i18n';
 import { 
   ArrowLeft, Star, Clock, Ticket, Gift, Moon, 
   Bell, Globe, HelpCircle, UserCheck, LogOut, Check, ChevronRight, Camera,
@@ -22,6 +23,7 @@ export const ProfileScreen: React.FC = () => {
 
   const [isEditing, setIsEditing] = useState(false);
   const [langModalOpen, setLangModalOpen] = useState(false);
+  const { tr } = useLanguage();
   const isGuide = currentUser?.role === 'pemandu';
 
   // Edit profile form state
@@ -61,7 +63,7 @@ export const ProfileScreen: React.FC = () => {
     }
   };
 
-  const languages = ['Bahasa Indonesia', 'English', 'Arabic', 'Japanese', 'Korean', 'French'];
+  const languages = ['Bahasa Indonesia', 'English'];
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
@@ -352,7 +354,7 @@ export const ProfileScreen: React.FC = () => {
                   onClick={() => setIsEditing(true)}
                   className="w-full py-2.5 bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-extrabold rounded-xl uppercase tracking-wider shadow-sm transition-all active:scale-98"
                 >
-                  Kelola Profil
+                  {tr('Kelola Profil', 'Manage Profile')}
                 </button>
               </div>
 
@@ -362,11 +364,11 @@ export const ProfileScreen: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <Star className="w-5 h-5 text-[#B8860B] fill-[#B8860B]" />
                     <span className="text-xl font-black text-[#0F172A] dark:text-white">
-                      {isGuide ? 'Mitra Terverifikasi' : `${currentUser?.points.toLocaleString('id-ID')} Poin`}
+                      {isGuide ? tr('Mitra Terverifikasi', 'Verified Partner') : `${currentUser?.points.toLocaleString('id-ID')} ${tr('Poin', 'Points')}`}
                     </span>
                   </div>
                   <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-300">
-                    {isGuide ? 'BNSP Lisensi' : 'Tier Aktif'}
+                    {isGuide ? 'BNSP Lisensi' : tr('Tier Aktif', 'Active Tier')}
                   </span>
                 </div>
 
@@ -381,7 +383,7 @@ export const ProfileScreen: React.FC = () => {
                       Ke Dashboard →
                     </button>
                   ) : (
-                    <span className="text-[11px] text-[#B8860B] font-bold">Tukar Voucher →</span>
+                    <span className="text-[11px] text-[#B8860B] font-bold">{tr('Tukar Voucher →', 'Redeem Vouchers →')}</span>
                   )}
                 </div>
               </div>
@@ -394,7 +396,7 @@ export const ProfileScreen: React.FC = () => {
               {/* Aktivitas Pemandu / Wisatawan */}
               <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-sm space-y-2">
                 <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-2 block">
-                  {isGuide ? 'MENU & OPERASIONAL PEMANDU' : 'AKTIVITAS SAYA'}
+                  {isGuide ? 'MENU & OPERASIONAL PEMANDU' : tr('AKTIVITAS SAYA', 'MY ACTIVITY')}
                 </span>
 
                 {isGuide ? (
@@ -441,7 +443,7 @@ export const ProfileScreen: React.FC = () => {
                         <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-300 group-hover:text-[#B8860B]">
                           <Clock className="w-4 h-4" />
                         </div>
-                        <span className="text-xs font-bold text-[#0F172A] dark:text-white">Riwayat Booking Tur</span>
+                        <span className="text-xs font-bold text-[#0F172A] dark:text-white">{tr('Riwayat Booking Tur', 'Tour Booking History')}</span>
                       </div>
                       <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
                     </button>
@@ -454,7 +456,7 @@ export const ProfileScreen: React.FC = () => {
                         <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-300 group-hover:text-[#B8860B]">
                           <Ticket className="w-4 h-4" />
                         </div>
-                        <span className="text-xs font-bold text-[#0F172A] dark:text-white">E-Tiket & Jadwal Aktif</span>
+                        <span className="text-xs font-bold text-[#0F172A] dark:text-white">{tr('E-Tiket & Jadwal Aktif', 'E-Tickets & Active Schedule')}</span>
                       </div>
                       <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
                     </button>
@@ -467,7 +469,7 @@ export const ProfileScreen: React.FC = () => {
                         <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-300 group-hover:text-[#B8860B]">
                           <Gift className="w-4 h-4" />
                         </div>
-                        <span className="text-xs font-bold text-[#0F172A] dark:text-white">Voucher & Rewards Promo</span>
+                        <span className="text-xs font-bold text-[#0F172A] dark:text-white">{tr('Voucher & Rewards Promo', 'Promo Vouchers & Rewards')}</span>
                       </div>
                       <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
                     </button>
@@ -478,7 +480,7 @@ export const ProfileScreen: React.FC = () => {
               {/* Pengaturan & Aksesibilitas */}
               <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-sm space-y-2">
                 <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-2 block">
-                  PENGATURAN & PREFERENSI
+                  {tr('PENGATURAN & PREFERENSI', 'SETTINGS & PREFERENCES')}
                 </span>
 
                 {/* Mode Gelap */}
@@ -488,8 +490,8 @@ export const ProfileScreen: React.FC = () => {
                       <Moon className="w-4 h-4" />
                     </div>
                     <div>
-                      <span className="text-xs font-bold text-[#0F172A] dark:text-white block">Tampilan Gelap</span>
-                      <span className="text-[10px] text-slate-400">Sesuaikan kenyamanan mata</span>
+                      <span className="text-xs font-bold text-[#0F172A] dark:text-white block">{tr('Tampilan Gelap', 'Dark Mode')}</span>
+                      <span className="text-[10px] text-slate-400">{tr('Sesuaikan kenyamanan mata', 'Adjust eye comfort')}</span>
                     </div>
                   </div>
                   <input
@@ -509,7 +511,7 @@ export const ProfileScreen: React.FC = () => {
                     <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-300 group-hover:text-[#B8860B]">
                       <Bell className="w-4 h-4" />
                     </div>
-                    <span className="text-xs font-bold text-[#0F172A] dark:text-white">Notifikasi & Peringatan Tur</span>
+                    <span className="text-xs font-bold text-[#0F172A] dark:text-white">{tr('Notifikasi & Peringatan Tur', 'Notifications & Tour Alerts')}</span>
                   </div>
                   <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
                 </button>
@@ -523,7 +525,7 @@ export const ProfileScreen: React.FC = () => {
                     <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-300 group-hover:text-[#B8860B]">
                       <Globe className="w-4 h-4" />
                     </div>
-                    <span className="text-xs font-bold text-[#0F172A] dark:text-white">Bahasa Aplikasi</span>
+                    <span className="text-xs font-bold text-[#0F172A] dark:text-white">{tr('Bahasa Aplikasi', 'App Language')}</span>
                   </div>
                   <span className="text-xs font-semibold text-[#B8860B]">{selectedLanguage}</span>
                 </button>
@@ -532,7 +534,7 @@ export const ProfileScreen: React.FC = () => {
               {/* Bantuan & Role Switch */}
               <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-sm space-y-3">
                 <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-2 block">
-                  BANTUAN & MITRA
+                  {tr('BANTUAN & MITRA', 'HELP & PARTNER')}
                 </span>
 
                 <button
@@ -543,7 +545,7 @@ export const ProfileScreen: React.FC = () => {
                     <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-300 group-hover:text-[#B8860B]">
                       <HelpCircle className="w-4 h-4" />
                     </div>
-                    <span className="text-xs font-bold text-[#0F172A] dark:text-white">Pusat Bantuan & Layanan Escrow (FAQ)</span>
+                    <span className="text-xs font-bold text-[#0F172A] dark:text-white">{tr('Pusat Bantuan & Layanan Escrow (FAQ)', 'Help Center & Escrow Support (FAQ)')}</span>
                   </div>
                   <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
                 </button>
@@ -624,7 +626,7 @@ export const ProfileScreen: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
           <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl">
             <h3 className="font-extrabold text-base text-[#0F172A] dark:text-white pb-2 border-b border-slate-100 dark:border-slate-800">
-              Pilih Bahasa Aplikasi
+              {tr('Pilih Bahasa Aplikasi', 'Select App Language')}
             </h3>
 
             <div className="space-y-1.5">

@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useAppStore } from '../store/useAppStore';
+import { useLanguage } from '../lib/i18n';
 import { 
   Bot, X, Minus, Send, Sparkles, ShieldCheck, 
   ArrowRight, Check, RefreshCw
@@ -19,6 +20,7 @@ export const AIChatbotWidget: React.FC = () => {
 
   const [inputText, setInputText] = useState('');
   const [isMinimized, setIsMinimized] = useState(false);
+  const { tr } = useLanguage();
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -101,7 +103,7 @@ export const AIChatbotWidget: React.FC = () => {
               </div>
               <span className="text-[10px] text-cyan-200/80 flex items-center gap-1 mt-0.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                <span>Online • Asisten Wisata Cerdas</span>
+                <span>{tr('Online • Asisten Wisata Cerdas', 'Online • Smart Travel Assistant')}</span>
               </span>
             </div>
           </div>
@@ -276,7 +278,7 @@ export const AIChatbotWidget: React.FC = () => {
                 type="text"
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
-                placeholder="Tanyakan apa saja seputar wisata, kuliner, tips perjalanan..."
+                placeholder={tr('Tanyakan apa saja seputar wisata, kuliner, tips perjalanan...', 'Ask anything about tours, culinary, travel tips...')}
                 disabled={isAiLoading}
                 className="flex-1 px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#19324d] disabled:opacity-60"
               />
