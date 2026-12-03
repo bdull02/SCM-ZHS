@@ -22,6 +22,25 @@ export const HelpCenterScreen: React.FC = () => {
   const [sending, setSending] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const [inputText, setInputText] = useState('');
+  const [outsideHours, setOutsideHours] = useState<boolean>(() => {
+    const h = parseInt(
+      new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jakarta', hour: 'numeric', hour12: false }).format(new Date()),
+      10
+    );
+    return h < 8 || h >= 22;
+  });
+
+  useEffect(() => {
+    const checkHours = () => {
+      const h = parseInt(
+        new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jakarta', hour: 'numeric', hour12: false }).format(new Date()),
+        10
+      );
+      setOutsideHours(h < 8 || h >= 22);
+    };
+    const timer = setInterval(checkHours, 60000);
+    return () => clearInterval(timer);
+  }, []);
 
   // Muat tiket terbuka milik user + pesannya, lalu dengarkan balasan admin secara realtime
   const loadThread = async () => {
@@ -203,9 +222,9 @@ export const HelpCenterScreen: React.FC = () => {
                 </div>
                 <div>
                   <h3 className="font-bold text-xs text-[#19324d]">Admin Zamzam Spot</h3>
-                  <div className="flex items-center gap-1.5 text-[10px] text-emerald-600 font-semibold">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                    <span>Tim bantuan membalas di sini</span>
+                  <div className={`flex items-center gap-1.5 text-[10px] font-semibold ${outsideHours ? 'text-amber-600' : 'text-emerald-600'}`}>
+                    <span className={`w-2 h-2 rounded-full ${outsideHours ? 'bg-amber-500' : 'bg-emerald-500'}`} />
+                    <span>{outsideHours ? 'Di luar jam operasional (08:00–22:00 WIB)' : 'Tim bantuan membalas di sini'}</span>
                   </div>
                 </div>
               </div>
@@ -219,6 +238,18 @@ export const HelpCenterScreen: React.FC = () => {
                 <span className="text-[10px] text-slate-500 block font-mono">{ticket ? ticketCode(ticket.id) : 'Belum ada tiket'}</span>
               </div>
             </div>
+
+            {outsideHours && (
+              <div className="px-4 py-2.5 bg-amber-50 border-b border-amber-200 flex items-start gap-2.5 text-[11px] text-amber-900">
+                <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <div>
+                  <strong className="font-bold">Di Luar Jam Operasional Admin (08:00 – 22:00 WIB)</strong>
+                  <p className="text-[10px] text-amber-800 mt-0.5">
+                    Pesan Anda tetap terkirim dan tersimpan di tiket bantuan. Tim ZHS akan membalas mulai pukul 08:00 WIB.
+                  </p>
+                </div>
+              </div>
+            )}
 
             {/* Chat Body */}
             <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-[#f8fafc]">
@@ -362,12 +393,22 @@ export const HelpCenterScreen: React.FC = () => {
                 <span className="text-xs text-slate-400">›</span>
               </a>
 
-              <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex items-center gap-3 text-xs text-slate-600">
-                <Clock className="w-4 h-4 text-amber-500 shrink-0" />
-                <div>
-                  <strong className="block text-[#19324d]">Jam Operasional Dukungan</strong>
-                  <span className="text-[11px] text-slate-500">Setiap Hari: 08:00 – 22:00 WIB</span>
+              <div className={`p-4 border rounded-2xl flex items-center justify-between gap-3 text-xs ${outsideHours ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-slate-50 border-slate-200 text-slate-600'}`}>
+                <div className="flex items-center gap-3">
+                  <Clock className="w-4 h-4 text-amber-500 shrink-0" />
+                  <div>
+                    <strong className="block text-[#19324d]">Jam Operasional Dukungan</strong>
+                    <span className="text-[11px] text-slate-500">Setiap Hari: 08:00 – 22:00 WIB</span>
+                    {outsideHours && (
+                      <p className="text-[10px] font-semibold text-amber-700 mt-0.5">
+                        Saat ini di luar jam operasional — pesan yang dikirim akan dibalas mulai pukul 08:00 WIB.
+                      </p>
+                    )}
+                  </div>
                 </div>
+                <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full shrink-0 ${outsideHours ? 'bg-amber-200/80 text-amber-900' : 'bg-emerald-100 text-emerald-700'}`}>
+                  {outsideHours ? 'Tutup' : 'Online'}
+                </span>
               </div>
             </div>
 

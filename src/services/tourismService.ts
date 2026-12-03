@@ -179,7 +179,10 @@ export async function saveAiMessages(userId: string, rows: { sender: 'user' | 'a
 }
 
 // ===================== Foto profil =====================
-/** Perkecil ke maks 512px lalu unggah ke bucket publik `avatars/<user_id>/`. Mengembalikan URL publik. */
+const isUuidStr = (id?: string | null) =>
+  !!id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+
+/** Perkecil ke maks 512px lalu unggah ke bucket publik `avatars/<user_id>/`. Fallback ke data URL terkompresi jika akun demo atau bucket RLS belum aktif. */
 export async function uploadAvatar(userId: string, file: File): Promise<string> {
   if (!file.type.startsWith('image/')) throw new Error('File harus berupa gambar.');
   const bitmap = await createImageBitmap(file);
@@ -191,9 +194,18 @@ export async function uploadAvatar(userId: string, file: File): Promise<string> 
   const blob: Blob | null = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
   if (!blob) throw new Error('Gagal memproses gambar.');
 
+  if (!isUuidStr(userId)) {
+    return canvas.toDataURL('image/jpeg', 0.82);
+  }
+
   const path = `${userId}/avatar-${Date.now()}.jpg`;
   const { error } = await supabase.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg', upsert: false });
-  if (error) throw new Error(error.message);
+  if (error) {
+    if (/row-level security|not found|unauthorized|jwt|policy/i.test(error.message)) {
+      return canvas.toDataURL('image/jpeg', 0.82);
+    }
+    throw new Error(error.message);
+  }
   return supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl;
 }
 

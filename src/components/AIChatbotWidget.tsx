@@ -208,7 +208,15 @@ export const AIChatbotWidget: React.FC = () => {
                           </span>
                         </div>
                         <p className="text-[10px] leading-snug">
-                          Ringkasan pertanyaan Anda sudah dikirim ke Admin. Jam operasional 08.00–21.00 WIB. Estimasi balasan &lt; 5 menit.
+                          {(() => {
+                            const h = parseInt(
+                              new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jakarta', hour: 'numeric', hour12: false }).format(new Date()),
+                              10
+                            );
+                            return h < 8 || h >= 22
+                              ? 'Ringkasan pertanyaan Anda sudah dikirim ke Admin. Saat ini di luar jam operasional (08.00–22.00 WIB); pesan akan dibalas mulai pukul 08.00 WIB.'
+                              : 'Ringkasan pertanyaan Anda sudah dikirim ke Admin. Jam operasional 08.00–22.00 WIB. Estimasi balasan < 5 menit.';
+                          })()}
                         </p>
                         <button
                           onClick={() => setActiveScreen('admin-chat')}

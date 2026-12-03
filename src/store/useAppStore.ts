@@ -554,7 +554,15 @@ export const useAppStore = create<AppState>((set, get) => ({
         id = createDemoSupportTicket(currentUser.id, currentUser.name, subject, body, 'ai_handoff');
       }
       const code = ticketCode(id);
-      push('admin', `Tiket bantuan ${code} sudah dibuat dan diteruskan ke Admin. Anda dapat melanjutkan chat langsung dengan tim ZHS.`, code);
+      const wibHour = parseInt(
+        new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jakarta', hour: 'numeric', hour12: false }).format(new Date()),
+        10
+      );
+      const isOutsideHours = wibHour < 8 || wibHour >= 22;
+      const hoursNote = isOutsideHours
+        ? ' Catatan: Saat ini di luar jam operasional admin (08:00–22:00 WIB), pesan Anda tetap tersimpan dan akan dibalas mulai pukul 08:00 WIB.'
+        : '';
+      push('admin', `Tiket bantuan ${code} sudah dibuat dan diteruskan ke Admin. Anda dapat melanjutkan chat langsung dengan tim ZHS.${hoursNote}`, code);
     } catch (e: any) {
       push('ai', `Maaf, tiket belum bisa dibuat: ${e?.message ?? 'terjadi kesalahan'}.`);
     }
