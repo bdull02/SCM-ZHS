@@ -11,7 +11,7 @@ alter table withdrawals add column if not exists admin_note text;
 do $$
 declare t text;
 begin
-  foreach t in array array['meeting_points','transport_options','food_items','food_variants','food_sides',
+  foreach t in array array['destinations','meeting_points','transport_options','food_items','food_variants','food_sides',
                            'vouchers','pricing_tiers','cancellation_policies','app_settings','umkm_partners']
   loop
     execute format('drop policy if exists "admin all" on %I', t);
