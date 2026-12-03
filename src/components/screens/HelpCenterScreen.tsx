@@ -3,6 +3,10 @@ import {
   createTicket, fetchMyTickets, fetchTicketMessages, sendTicketMessage, subscribeTicketMessages, ticketCode
 } from '../../services/tourismService';
 import type { SupportMessage, SupportTicket } from '../../services/tourismService';
+import {
+  createDemoSupportTicket, fetchDemoTicketMessages, fetchDemoTicketsForUser,
+  isDemoTicketId, isUuid, sendDemoTicketMessage, syncFromServerBridge
+} from '../../services/localDemoBridge';
 import { useAppStore } from '../../store/useAppStore';
 import { 
   ArrowLeft, Search, ChevronDown, ChevronUp, MessageSquare, 
@@ -21,27 +25,66 @@ export const HelpCenterScreen: React.FC = () => {
 
   // Muat tiket terbuka milik user + pesannya, lalu dengarkan balasan admin secara realtime
   const loadThread = async () => {
-    const tickets = await fetchMyTickets();
-    const current = tickets.find((t) => t.status !== 'closed') ?? null;
+    if (!currentUser) return null;
+    await syncFromServerBridge();
+    let tickets: SupportTicket[] = [];
+    if (isUuid(currentUser.id)) {
+      try {
+        tickets = await fetchMyTickets();
+      } catch {
+        tickets = [];
+      }
+    }
+    const demoTickets = fetchDemoTicketsForUser(currentUser.id);
+    const merged = [...tickets, ...demoTickets].sort(
+      (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+    );
+    const current = merged.find((t) => t.status !== 'closed') ?? null;
     setTicket(current);
-    setMessages(current ? await fetchTicketMessages(current.id) : []);
+    if (!current) {
+      setMessages([]);
+      return null;
+    }
+    const msgs = isDemoTicketId(current.id)
+      ? fetchDemoTicketMessages(current.id)
+      : await fetchTicketMessages(current.id);
+    setMessages(msgs);
     return current;
   };
 
   useEffect(() => {
     if (activeScreen !== 'admin-chat' || !currentUser) return;
     let unsubscribe: (() => void) | undefined;
+    let pollTimer: ReturnType<typeof setInterval> | undefined;
     let cancelled = false;
     setChatError('');
     loadThread()
       .then((current) => {
-        if (cancelled || !current) return;
-        unsubscribe = subscribeTicketMessages(current.id, (m) =>
-          setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]))
-        );
+        if (cancelled) return;
+        if (current && !isDemoTicketId(current.id)) {
+          unsubscribe = subscribeTicketMessages(current.id, (m) =>
+            setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]))
+          );
+        }
+        // Polling berkala agar balasan admin pada tiket demo/bridge langsung tampil
+        pollTimer = setInterval(() => {
+          void syncFromServerBridge().then(() => {
+            if (cancelled) return;
+            const demoTickets = fetchDemoTicketsForUser(currentUser.id);
+            const activeDemo = demoTickets.find((t) => t.status !== 'closed') ?? null;
+            if (activeDemo && (!current || isDemoTicketId(current.id))) {
+              setTicket(activeDemo);
+              setMessages(fetchDemoTicketMessages(activeDemo.id));
+            }
+          });
+        }, 3000);
       })
       .catch((e) => setChatError(e?.message ?? 'Gagal memuat percakapan'));
-    return () => { cancelled = true; unsubscribe?.(); };
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+      if (pollTimer) clearInterval(pollTimer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeScreen, currentUser?.id]);
 
@@ -81,13 +124,25 @@ export const HelpCenterScreen: React.FC = () => {
     setInputText('');
     try {
       if (!ticket) {
-        await createTicket(text.slice(0, 80), text, 'help_center');   // pesan pertama membuka tiket baru
+        if (isUuid(currentUser.id)) {
+          try {
+            await createTicket(text.slice(0, 80), text, 'help_center');   // pesan pertama membuka tiket baru
+          } catch (err: any) {
+            if (!/harus login/i.test(String(err?.message ?? ''))) throw err;
+            createDemoSupportTicket(currentUser.id, currentUser.name, text.slice(0, 80), text, 'help_center');
+          }
+        } else {
+          createDemoSupportTicket(currentUser.id, currentUser.name, text.slice(0, 80), text, 'help_center');
+        }
         const current = await loadThread();
-        if (current) {
+        if (current && !isDemoTicketId(current.id)) {
           subscribeTicketMessages(current.id, (m) =>
             setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]))
           );
         }
+      } else if (isDemoTicketId(ticket.id)) {
+        sendDemoTicketMessage(ticket.id, currentUser.id, text, false);
+        setMessages(fetchDemoTicketMessages(ticket.id));
       } else {
         await sendTicketMessage(ticket.id, currentUser.id, text);
         setMessages(await fetchTicketMessages(ticket.id));

@@ -9,6 +9,7 @@ import { fetchCurrentUser, signInWithPassword, signOut, updateProfileRow } from 
 import type { PaymentInfo } from '../services/bookingService';
 import {
   isUuid, syncLocalGuidesToMock, syncFromServerBridge, getLocalGuideState, updateLocalGuideState, registerLocalGuideAccount,
+  createDemoSupportTicket,
   getLocalBookingsForUser, upsertLocalBooking, updateLocalBooking, findLocalBookingByQr,
   isGuideBookedOnDate, hasGuideActiveOrderOnDate, failCompetingPendingBookings,
   getLocalChatMessages, appendLocalChatMessage, getLocalNotifications, pushLocalNotification,
@@ -525,12 +526,12 @@ export const useAppStore = create<AppState>((set, get) => ({
   // Dari chat AI: buat tiket bantuan berisi cuplikan percakapan, balasan admin muncul di Pusat Bantuan.
   escalateToAdmin: async () => {
     const time = () => new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
-    const push = (sender: 'ai' | 'admin', text: string) =>
-      set((s) => ({ chatMessages: [...s.chatMessages, { id: `${sender}-${Date.now()}`, sender, text, timestamp: time() }] }));
+    const push = (sender: 'ai' | 'admin', text: string, ticketId?: string) =>
+      set((s) => ({ chatMessages: [...s.chatMessages, { id: `${sender}-${Date.now()}`, sender, text, timestamp: time(), ticketId }] }));
     const { currentUser, chatMessages } = get();
     if (!currentUser) {
       push('ai', 'Untuk menghubungi Admin, silakan masuk ke akun Anda terlebih dahulu. Saya akan mengarahkan Anda ke halaman masuk.');
-      set({ redirectAfterLogin: 'help-center', activeScreen: 'login', isAiDrawerOpen: false });
+      set({ redirectAfterLogin: 'admin-chat', activeScreen: 'login', isAiDrawerOpen: false });
       return;
     }
     const transcript = chatMessages
@@ -538,13 +539,22 @@ export const useAppStore = create<AppState>((set, get) => ({
       .slice(-8)
       .map((m) => `${m.sender === 'user' ? 'Saya' : 'AI'}: ${m.text}`)
       .join('\n');
+    const subject = 'Bantuan dari chat AI';
+    const body = `Saya meminta bantuan langsung dari Admin.\n\nCuplikan percakapan:\n${transcript}`;
     try {
-      const id = await createTicket(
-        'Bantuan dari chat AI',
-        `Saya meminta bantuan langsung dari Admin.\n\nCuplikan percakapan:\n${transcript}`,
-        'ai_handoff'
-      );
-      push('admin', `Tiket bantuan ${ticketCode(id)} sudah dibuat. Tim ZHS akan membalas di Pusat Bantuan, dan Anda akan mendapat notifikasi.`);
+      let id = '';
+      if (isUuid(currentUser.id)) {
+        try {
+          id = await createTicket(subject, body, 'ai_handoff');
+        } catch (err: any) {
+          if (!/harus login/i.test(String(err?.message ?? ''))) throw err;
+          id = createDemoSupportTicket(currentUser.id, currentUser.name, subject, body, 'ai_handoff');
+        }
+      } else {
+        id = createDemoSupportTicket(currentUser.id, currentUser.name, subject, body, 'ai_handoff');
+      }
+      const code = ticketCode(id);
+      push('admin', `Tiket bantuan ${code} sudah dibuat dan diteruskan ke Admin. Anda dapat melanjutkan chat langsung dengan tim ZHS.`, code);
     } catch (e: any) {
       push('ai', `Maaf, tiket belum bisa dibuat: ${e?.message ?? 'terjadi kesalahan'}.`);
     }

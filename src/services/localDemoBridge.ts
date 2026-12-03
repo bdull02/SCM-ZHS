@@ -1,7 +1,7 @@
 import { MOCK_GUIDES, type Guide } from '../data/mockData';
 import { AVAILABLE_DESTINATIONS } from '../data/bookingExtras';
 import type { BookingState, DirectChatMessage } from '../store/useAppStore';
-import type { AppNotification } from './tourismService';
+import type { AdminTicket, AppNotification, SupportMessage, SupportTicket } from './tourismService';
 import { parseQrPayload } from '../lib/qrToken';
 
 const STORAGE_KEY = 'zhs_demo_shared_v1';
@@ -26,6 +26,8 @@ interface LocalSharedDb {
   chatMessages: DirectChatMessage[];
   notifications: Record<string, AppNotification[]>;
   points: Record<string, number>;
+  supportTickets?: AdminTicket[];
+  supportMessages?: SupportMessage[];
 }
 
 const DEFAULT_GUIDE: LocalGuideEntry = {
@@ -61,7 +63,9 @@ const emptyDb = (): LocalSharedDb => ({
   bookings: [],
   chatMessages: [],
   notifications: {},
-  points: {}
+  points: {},
+  supportTickets: [],
+  supportMessages: []
 });
 
 function readDb(): LocalSharedDb {
@@ -93,7 +97,9 @@ function readDb(): LocalSharedDb {
       bookings,
       chatMessages: Array.isArray(parsed.chatMessages) ? parsed.chatMessages : [],
       notifications: parsed.notifications && typeof parsed.notifications === 'object' ? parsed.notifications : {},
-      points: parsed.points && typeof parsed.points === 'object' ? parsed.points : {}
+      points: parsed.points && typeof parsed.points === 'object' ? parsed.points : {},
+      supportTickets: Array.isArray(parsed.supportTickets) ? parsed.supportTickets : [],
+      supportMessages: Array.isArray(parsed.supportMessages) ? parsed.supportMessages : []
     };
     if (expiredChanged) {
       writeDb(result, false);
@@ -128,7 +134,26 @@ export async function syncFromServerBridge(): Promise<boolean> {
     if (!res.ok) return false;
     const json = await res.json();
     if (json?.db && typeof json.db === 'object') {
-      writeDb(json.db as LocalSharedDb, false);
+      const localDb = readDb();
+      const serverDb = json.db as LocalSharedDb;
+      const ticketMap = new Map<string, AdminTicket>();
+      for (const t of localDb.supportTickets ?? []) ticketMap.set(t.id, t);
+      for (const t of serverDb.supportTickets ?? []) {
+        const prev = ticketMap.get(t.id);
+        if (!prev || new Date(t.updatedAt).getTime() >= new Date(prev.updatedAt).getTime()) {
+          ticketMap.set(t.id, t);
+        }
+      }
+      const msgMap = new Map<string, SupportMessage>();
+      for (const m of localDb.supportMessages ?? []) msgMap.set(m.id, m);
+      for (const m of serverDb.supportMessages ?? []) msgMap.set(m.id, m);
+
+      const merged: LocalSharedDb = {
+        ...serverDb,
+        supportTickets: Array.from(ticketMap.values()),
+        supportMessages: Array.from(msgMap.values())
+      };
+      writeDb(merged, false);
       syncLocalGuidesToMock();
       return true;
     }
@@ -492,4 +517,105 @@ export function getGuideTestimonials(guideId: string): GuideTestimonial[] {
       comment: b.reviewComment || 'Tur berjalan lancar dan menyenangkan.',
       completedAt: b.completedAt || b.date
     }));
+}
+
+export const isDemoTicketId = (ticketId?: string | null): boolean =>
+  Boolean(ticketId && ticketId.startsWith('demo-'));
+
+export function createDemoSupportTicket(
+  userId: string,
+  userName: string,
+  subject: string,
+  body: string,
+  source: 'help_center' | 'ai_handoff' = 'help_center'
+): string {
+  const db = readDb();
+  const now = new Date().toISOString();
+  const id = `demo-${Math.random().toString(36).slice(2, 8).toUpperCase()}${Date.now().toString(36).slice(-2).toUpperCase()}`;
+  const ticket: AdminTicket = {
+    id,
+    userId,
+    userName: userName || 'Wisatawan',
+    subject: subject.trim().slice(0, 120) || 'Bantuan Live Chat',
+    status: 'open',
+    source,
+    createdAt: now,
+    updatedAt: now
+  };
+  const msg: SupportMessage = {
+    id: `demo-msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    ticketId: id,
+    senderId: userId,
+    body: body.trim().slice(0, 4000),
+    createdAt: now
+  };
+  db.supportTickets = [ticket, ...(db.supportTickets ?? [])];
+  db.supportMessages = [...(db.supportMessages ?? []), msg];
+  writeDb(db);
+  return id;
+}
+
+export function fetchDemoTicketsForUser(userId: string): SupportTicket[] {
+  const db = readDb();
+  return (db.supportTickets ?? [])
+    .filter((t) => t.userId === userId)
+    .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+}
+
+export function fetchAllDemoTicketsForAdmin(): AdminTicket[] {
+  const db = readDb();
+  return [...(db.supportTickets ?? [])].sort(
+    (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+  );
+}
+
+export function fetchDemoTicketMessages(ticketId: string): SupportMessage[] {
+  const db = readDb();
+  return (db.supportMessages ?? [])
+    .filter((m) => m.ticketId === ticketId)
+    .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+}
+
+export function sendDemoTicketMessage(
+  ticketId: string,
+  senderId: string,
+  body: string,
+  isAdmin = false
+): SupportMessage {
+  const db = readDb();
+  const now = new Date().toISOString();
+  const msg: SupportMessage = {
+    id: `demo-msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    ticketId,
+    senderId,
+    body: body.trim().slice(0, 4000),
+    createdAt: now
+  };
+  db.supportMessages = [...(db.supportMessages ?? []), msg];
+  const ticket = (db.supportTickets ?? []).find((t) => t.id === ticketId);
+  if (ticket) {
+    ticket.updatedAt = now;
+    if (ticket.status !== 'closed') {
+      ticket.status = isAdmin ? 'answered' : 'open';
+    }
+    if (isAdmin) {
+      pushLocalNotification(ticket.userId, {
+        title: 'Balasan dari Tim Bantuan',
+        body: msg.body.slice(0, 120),
+        linkScreen: 'admin-chat'
+      });
+    }
+  }
+  writeDb(db);
+  return msg;
+}
+
+export function setDemoTicketClosed(ticketId: string, closed: boolean): void {
+  const db = readDb();
+  const ticket = (db.supportTickets ?? []).find((t) => t.id === ticketId);
+  if (ticket) {
+    ticket.status = closed ? 'closed' : 'open';
+    ticket.updatedAt = new Date().toISOString();
+    writeDb(db);
+  }
 }

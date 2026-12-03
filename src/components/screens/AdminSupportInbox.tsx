@@ -5,6 +5,10 @@ import {
   subscribeTicketMessages, ticketCode, timeAgo
 } from '../../services/tourismService';
 import type { AdminTicket, SupportMessage } from '../../services/tourismService';
+import {
+  fetchAllDemoTicketsForAdmin, fetchDemoTicketMessages, isDemoTicketId,
+  sendDemoTicketMessage, setDemoTicketClosed, syncFromServerBridge
+} from '../../services/localDemoBridge';
 
 type Filter = 'open' | 'answered' | 'closed';
 const FILTERS: { id: Filter; label: string }[] = [
@@ -28,7 +32,15 @@ export const AdminSupportInbox: React.FC<{ adminId: string }> = ({ adminId }) =>
   const loadList = useCallback(async () => {
     setLoading(true);
     try {
-      setTickets(await fetchAllTicketsForAdmin());
+      const [remote] = await Promise.all([
+        fetchAllTicketsForAdmin().catch(() => [] as AdminTicket[]),
+        syncFromServerBridge()
+      ]);
+      const demo = fetchAllDemoTicketsForAdmin();
+      const merged = [...remote, ...demo].sort(
+        (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+      );
+      setTickets(merged);
       setError('');
     } catch (e: any) {
       setError(e?.message ?? 'Gagal memuat tiket');
@@ -43,10 +55,19 @@ export const AdminSupportInbox: React.FC<{ adminId: string }> = ({ adminId }) =>
     return () => clearInterval(timer);
   }, [loadList]);
 
-  // buka satu tiket: muat pesan + langganan realtime
+  // buka satu tiket: muat pesan + langganan realtime (atau polling untuk tiket demo)
   useEffect(() => {
     if (!selected) return;
     let cancelled = false;
+    if (isDemoTicketId(selected.id)) {
+      setMessages(fetchDemoTicketMessages(selected.id));
+      const timer = setInterval(() => {
+        void syncFromServerBridge().then(() => {
+          if (!cancelled) setMessages(fetchDemoTicketMessages(selected.id));
+        });
+      }, 3000);
+      return () => { cancelled = true; clearInterval(timer); };
+    }
     fetchTicketMessages(selected.id).then((m) => { if (!cancelled) setMessages(m); }).catch((e) => setError(e.message));
     const unsubscribe = subscribeTicketMessages(selected.id, (m) =>
       setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]))
@@ -65,10 +86,17 @@ export const AdminSupportInbox: React.FC<{ adminId: string }> = ({ adminId }) =>
     setBusy(true);
     setError('');
     try {
-      await sendTicketMessage(selected.id, adminId, text);
-      setReply('');
-      setMessages(await fetchTicketMessages(selected.id));
-      await loadList();
+      if (isDemoTicketId(selected.id)) {
+        sendDemoTicketMessage(selected.id, adminId, text, true);
+        setReply('');
+        setMessages(fetchDemoTicketMessages(selected.id));
+        await loadList();
+      } else {
+        await sendTicketMessage(selected.id, adminId, text);
+        setReply('');
+        setMessages(await fetchTicketMessages(selected.id));
+        await loadList();
+      }
     } catch (err: any) {
       setError(err?.message ?? 'Balasan gagal terkirim');
     } finally {
@@ -80,7 +108,11 @@ export const AdminSupportInbox: React.FC<{ adminId: string }> = ({ adminId }) =>
     if (!selected) return;
     setBusy(true);
     try {
-      await setTicketClosed(selected.id, selected.status !== 'closed');
+      if (isDemoTicketId(selected.id)) {
+        setDemoTicketClosed(selected.id, selected.status !== 'closed');
+      } else {
+        await setTicketClosed(selected.id, selected.status !== 'closed');
+      }
       setSelected(null);
       await loadList();
     } catch (err: any) {
