@@ -5,7 +5,7 @@ import {
 import type { SupportMessage, SupportTicket } from '../../services/tourismService';
 import {
   createDemoSupportTicket, fetchDemoTicketMessages, fetchDemoTicketsForUser,
-  isDemoTicketId, isUuid, sendDemoTicketMessage, syncFromServerBridge
+  isDemoTicketId, isUuid, sendDemoTicketMessage, subscribeDemoBridge, syncFromServerBridge
 } from '../../services/localDemoBridge';
 import { useAppStore } from '../../store/useAppStore';
 import { 
@@ -66,18 +66,25 @@ export const HelpCenterScreen: React.FC = () => {
             setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]))
           );
         }
+        const refreshDemo = () => {
+          if (cancelled) return;
+          const demoTickets = fetchDemoTicketsForUser(currentUser.id);
+          const activeDemo = demoTickets.find((t) => t.status !== 'closed') ?? null;
+          if (activeDemo && (!current || isDemoTicketId(current.id))) {
+            setTicket(activeDemo);
+            setMessages(fetchDemoTicketMessages(activeDemo.id));
+          }
+        };
+        const unsubBridge = subscribeDemoBridge(refreshDemo);
         // Polling berkala agar balasan admin pada tiket demo/bridge langsung tampil
         pollTimer = setInterval(() => {
-          void syncFromServerBridge().then(() => {
-            if (cancelled) return;
-            const demoTickets = fetchDemoTicketsForUser(currentUser.id);
-            const activeDemo = demoTickets.find((t) => t.status !== 'closed') ?? null;
-            if (activeDemo && (!current || isDemoTicketId(current.id))) {
-              setTicket(activeDemo);
-              setMessages(fetchDemoTicketMessages(activeDemo.id));
-            }
-          });
-        }, 3000);
+          void syncFromServerBridge().then(refreshDemo);
+        }, 1500);
+        const prevUnsub = unsubscribe;
+        unsubscribe = () => {
+          prevUnsub?.();
+          unsubBridge();
+        };
       })
       .catch((e) => setChatError(e?.message ?? 'Gagal memuat percakapan'));
     return () => {

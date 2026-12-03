@@ -110,6 +110,40 @@ function readDb(): LocalSharedDb {
   }
 }
 
+function notifyDemoBridgeListeners(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      const ch = new BroadcastChannel('zhs_demo_sync');
+      ch.postMessage({ type: 'updated', ts: Date.now() });
+      ch.close();
+    }
+  } catch {
+    /* abaikan */
+  }
+}
+
+export function subscribeDemoBridge(onChange: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  let ch: BroadcastChannel | null = null;
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === STORAGE_KEY) onChange();
+  };
+  window.addEventListener('storage', onStorage);
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      ch = new BroadcastChannel('zhs_demo_sync');
+      ch.onmessage = () => onChange();
+    }
+  } catch {
+    /* abaikan */
+  }
+  return () => {
+    window.removeEventListener('storage', onStorage);
+    ch?.close();
+  };
+}
+
 function writeDb(db: LocalSharedDb, syncServer = true): void {
   if (typeof window === 'undefined') return;
   try {
@@ -118,6 +152,7 @@ function writeDb(db: LocalSharedDb, syncServer = true): void {
     /* abaikan jika storage penuh */
   }
   if (syncServer) {
+    notifyDemoBridgeListeners();
     void fetch('/api/demo-sync', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

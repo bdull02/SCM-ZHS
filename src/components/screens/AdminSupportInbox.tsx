@@ -7,7 +7,7 @@ import {
 import type { AdminTicket, SupportMessage } from '../../services/tourismService';
 import {
   fetchAllDemoTicketsForAdmin, fetchDemoTicketMessages, isDemoTicketId,
-  sendDemoTicketMessage, setDemoTicketClosed, syncFromServerBridge
+  sendDemoTicketMessage, setDemoTicketClosed, subscribeDemoBridge, syncFromServerBridge
 } from '../../services/localDemoBridge';
 
 type Filter = 'open' | 'answered' | 'closed';
@@ -51,22 +51,25 @@ export const AdminSupportInbox: React.FC<{ adminId: string }> = ({ adminId }) =>
 
   useEffect(() => {
     void loadList();
-    const timer = setInterval(() => void loadList(), 30000); // segarkan berkala agar tiket baru muncul
-    return () => clearInterval(timer);
+    const unsubBridge = subscribeDemoBridge(() => { void loadList(); });
+    const timer = setInterval(() => void loadList(), 5000); // segarkan berkala agar tiket baru muncul
+    return () => { unsubBridge(); clearInterval(timer); };
   }, [loadList]);
 
-  // buka satu tiket: muat pesan + langganan realtime (atau polling untuk tiket demo)
+  // buka satu tiket: muat pesan + langganan realtime (atau polling + BroadcastChannel untuk tiket demo)
   useEffect(() => {
     if (!selected) return;
     let cancelled = false;
     if (isDemoTicketId(selected.id)) {
-      setMessages(fetchDemoTicketMessages(selected.id));
+      const refresh = () => {
+        if (!cancelled) setMessages(fetchDemoTicketMessages(selected.id));
+      };
+      refresh();
+      const unsubBridge = subscribeDemoBridge(refresh);
       const timer = setInterval(() => {
-        void syncFromServerBridge().then(() => {
-          if (!cancelled) setMessages(fetchDemoTicketMessages(selected.id));
-        });
-      }, 3000);
-      return () => { cancelled = true; clearInterval(timer); };
+        void syncFromServerBridge().then(refresh);
+      }, 1500);
+      return () => { cancelled = true; unsubBridge(); clearInterval(timer); };
     }
     fetchTicketMessages(selected.id).then((m) => { if (!cancelled) setMessages(m); }).catch((e) => setError(e.message));
     const unsubscribe = subscribeTicketMessages(selected.id, (m) =>
