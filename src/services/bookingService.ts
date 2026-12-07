@@ -5,6 +5,7 @@ import type { Guide } from '../data/mockData';
 import { AVAILABLE_DESTINATIONS, TRANSPORT_OPTIONS, FOOD_ADDON_ITEMS } from '../data/bookingExtras';
 import type { FoodCartItem } from '../data/bookingExtras';
 import { rowToGuide } from './catalogService';
+import { isUuid } from './localDemoBridge';
 import type { BookingState, DirectChatMessage } from '../store/useAppStore';
 
 type PaymentMethod = BookingState['paymentMethod'];
@@ -132,25 +133,30 @@ export async function createBooking(draft: BookingState): Promise<BookingState> 
   if (!draft.guide) throw new Error('Pilih pemandu terlebih dahulu.');
 
   const meetingPoint = dest.meetingPoints.find((m) => m.name === draft.meetingPoint);
-  const transportId = draft.selectedTransport?.dbId && draft.selectedTransport.id !== 'none' ? draft.selectedTransport.dbId : null;
+  const meetingPointId = isUuid(meetingPoint?.id) ? meetingPoint!.id : null;
+  const rawTransportId = draft.selectedTransport?.dbId && draft.selectedTransport.id !== 'none' ? draft.selectedTransport.dbId : null;
+  const transportId = isUuid(rawTransportId) ? rawTransportId : null;
+  const umkmId = isUuid(draft.bundledUMKM?.id) ? draft.bundledUMKM!.id : null;
 
-  const foods = (draft.foodAddOns ?? []).map((f) => ({
-    food_id: f.itemId,
-    qty: f.quantity,
-    variant_label: f.selectedVariant || null,
-    spicy: f.selectedSpicy ?? null,
-    side_ids: f.selectedSides.map((s) => s.id),
-    notes: f.notes || null
-  }));
+  const foods = (draft.foodAddOns ?? [])
+    .filter((f) => isUuid(f.itemId))
+    .map((f) => ({
+      food_id: f.itemId,
+      qty: f.quantity,
+      variant_label: f.selectedVariant || null,
+      spicy: f.selectedSpicy ?? null,
+      side_ids: f.selectedSides.map((s) => s.id).filter((sid) => isUuid(sid)),
+      notes: f.notes || null
+    }));
 
   const { data, error } = await supabase.rpc('create_booking', {
     p_destination: dest.dbId,
     p_guide: draft.guide.id,
     p_date: toIsoDate(draft.date),
     p_participants: draft.participants,
-    p_meeting_point: meetingPoint?.id ?? null,
+    p_meeting_point: meetingPointId,
     p_transport: transportId,
-    p_umkm: draft.bundledUMKM?.id ?? null,
+    p_umkm: umkmId,
     p_notes: draft.notes || null,
     p_voucher: draft.voucherCode ?? null,
     p_foods: foods
