@@ -2,6 +2,7 @@ import React from 'react';
 import { useAppStore } from '../store/useAppStore';
 import { AVAILABLE_DESTINATIONS } from '../data/bookingExtras';
 import { LogoZH } from './LogoZH';
+import { downloadGuideBookPdf } from '../lib/guideBook';
 import { 
   ShieldCheck, Compass, Store, 
   ArrowRight, CheckCircle2, ChevronRight, Star, MapPin,
@@ -27,11 +28,7 @@ export const WelcomeScreen: React.FC = () => {
     }));
 
   const handleDownloadGuideBook = () => {
-    // Membuka / mengunduh buku panduan mitra pemandu ZHS
-    const link = document.createElement('a');
-    link.href = '#';
-    link.setAttribute('download', 'Buku-Panduan-Mitra-Pemandu-ZHS.pdf');
-    alert('Mengunduh Buku Panduan Resmi Mitra Pemandu ZHS (Format PDF). Pastikan Anda membaca regulasi tur cagar budaya dan sistem proteksi escrow.');
+    downloadGuideBookPdf();
   };
 
   return (

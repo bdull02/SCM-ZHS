@@ -5,6 +5,7 @@ import {
 } from '../../services/guideApplicationService';
 import type { UploadItem } from '../../services/guideApplicationService';
 import { useAppStore } from '../../store/useAppStore';
+import { downloadGuideBookPdf } from '../../lib/guideBook';
 import {
   ArrowLeft, ArrowRight, User, Mail, Phone, MapPin,
   Briefcase, Globe, DollarSign, Clock, FileText, Upload,
@@ -361,9 +362,7 @@ export const GuideRegisterScreen: React.FC = () => {
               <div className="pt-3 flex flex-col sm:flex-row items-center justify-between gap-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    alert('Membuka Buku Panduan Resmi Mitra Pemandu ZHS (Format PDF). Silakan pelajari SOP pendampingan, standar etika cagar budaya, dan alur escrow.');
-                  }}
+                  onClick={() => downloadGuideBookPdf()}
                   className="text-xs font-extrabold text-[#B8860B] hover:text-[#996F08] hover:underline"
                 >
                   Baca di sini untuk panduan pemandu →

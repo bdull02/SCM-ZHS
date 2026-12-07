@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAppStore } from '../../store/useAppStore';
+import { downloadGuideBookPdf } from '../../lib/guideBook';
 import { LogoZH } from '../LogoZH';
 import { 
   AlertTriangle, ArrowLeft, CheckCircle2, ShieldCheck, 
@@ -58,7 +59,7 @@ export const LoginScreen: React.FC = () => {
   };
 
   const handleDownloadGuideBook = () => {
-    alert('Mengunduh Buku Panduan Resmi Mitra Pemandu ZHS (Format PDF). Silakan pelajari SOP pendampingan, standar etika cagar budaya, dan alur escrow.');
+    downloadGuideBookPdf();
   };
 
   return (

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import { AVAILABLE_DESTINATIONS } from '../data/bookingExtras';
+import { downloadGuideBookPdf } from '../lib/guideBook';
 import { getLocalGuideState, registerLocalGuideAccount } from '../services/localDemoBridge';
 import { QrScannerBox } from './QrScannerBox';
 import { 
@@ -507,9 +508,7 @@ export const GuideDashboard: React.FC = () => {
 
               <button
                 type="button"
-                onClick={() => {
-                  alert('Mengunduh Buku Panduan Mitra Pemandu ZHS (Format PDF). Dokumen berisi SOP pendampingan, standar etika cagar budaya, dan alur pencairan escrow.');
-                }}
+                onClick={() => downloadGuideBookPdf()}
                 className="w-full py-2 rounded-xl border border-[#1F3A5F]/20 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-slate-800 text-[#1F3A5F] dark:text-[#F5B97A] font-bold text-[11px] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />

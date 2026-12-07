@@ -280,18 +280,26 @@ export const ReviewScreen: React.FC = () => {
             )}
           </div>
 
-          {/* ─── TIP QRIS OPSIONAL ─── */}
-          <div className="p-4 bg-white border border-slate-200 rounded-2xl text-center space-y-2 shadow-sm">
+          {/* ─── TIP QRIS OPSIONAL (Disamakan dengan QRIS Pembayaran) ─── */}
+          <div className="p-5 bg-white border border-slate-200 rounded-2xl text-center space-y-3 shadow-sm">
             <span className="text-[11px] font-bold text-[#19324d] uppercase tracking-wider block">
               Tip untuk Pemandu (Opsional)
             </span>
-            <div className="w-24 h-24 bg-slate-50 border border-slate-200 rounded-xl mx-auto flex flex-col items-center justify-center">
-              <QrCode className="w-16 h-16 text-slate-800" />
-              <span className="text-[8px] font-mono text-slate-400 uppercase">QRIS TIP</span>
+            <img
+              src="/qris-demo.jpg"
+              alt="QRIS Tip Pemandu ZHS"
+              className="w-full max-w-[240px] mx-auto rounded-2xl border border-slate-300 shadow-sm"
+            />
+            <div className="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-[11px] text-amber-900 max-w-xs mx-auto">
+              Scan QRIS di atas melalui e-wallet / m-banking untuk memberi apresiasi tip langsung (nominal bebas).
             </div>
-            <span className="text-[10px] text-slate-500 block">
-              Scan QRIS untuk memberi apresiasi tip langsung
-            </span>
+            <a
+              href="/qris-demo.jpg"
+              download="QRIS-Tip-ZHS.jpg"
+              className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#19324d] hover:underline"
+            >
+              <span>Unduh Gambar QRIS</span>
+            </a>
           </div>
 
           {/* ─── ACTIONS ─── */}

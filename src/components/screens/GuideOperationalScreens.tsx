@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAppStore } from '../../store/useAppStore';
+import { downloadGuideBookPdf } from '../../lib/guideBook';
 import { QrScannerBox } from '../QrScannerBox';
 import { parseQrPayload } from '../../lib/qrToken';
 import {
@@ -201,9 +202,7 @@ export const GuideStartTourScreen: React.FC = () => {
               {/* Guide Book PDF Button (Dipindahkan tepat di bawah tombol aktifkan sesi tur) */}
               <button
                 type="button"
-                onClick={() => {
-                  alert('Mengunduh Buku Panduan Mitra Pemandu ZHS (Format PDF). Dokumen berisi SOP pendampingan, standar etika cagar budaya, dan alur pencairan escrow.');
-                }}
+                onClick={() => downloadGuideBookPdf()}
                 className="group w-full py-3.5 px-4 rounded-2xl border-2 border-[#B8860B]/60 hover:border-[#B8860B] bg-amber-500/10 hover:bg-[#B8860B] active:bg-[#996F08] transition-all duration-200 shadow-xs flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
                 title="Buka / Unduh Buku Panduan Resmi Mitra Pemandu ZHS"
               >
@@ -233,9 +232,7 @@ export const GuideStartTourScreen: React.FC = () => {
               {/* Guide Book PDF Button */}
               <button
                 type="button"
-                onClick={() => {
-                  alert('Mengunduh Buku Panduan Mitra Pemandu ZHS (Format PDF). Dokumen berisi SOP pendampingan, standar etika cagar budaya, dan alur pencairan escrow.');
-                }}
+                onClick={() => downloadGuideBookPdf()}
                 className="group w-full py-3.5 px-4 rounded-2xl border-2 border-[#B8860B]/60 hover:border-[#B8860B] bg-amber-500/10 hover:bg-[#B8860B] active:bg-[#996F08] transition-all duration-200 shadow-xs flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
                 title="Buka / Unduh Buku Panduan Resmi Mitra Pemandu ZHS"
               >

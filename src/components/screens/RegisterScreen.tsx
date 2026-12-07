@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAppStore } from '../../store/useAppStore';
+import { downloadGuideBookPdf } from '../../lib/guideBook';
 import { signUp, verifySignUpOtp, resendSignUpOtp } from '../../services/authService';
 import { LogoZH } from '../LogoZH';
 import {
@@ -443,9 +444,7 @@ export const RegisterScreen: React.FC = () => {
                   </div>
                   <button
                     type="button"
-                    onClick={() => {
-                      alert('Membuka Buku Panduan Resmi Mitra Pemandu ZHS (Format PDF). Silakan pelajari SOP pendampingan dan standar etika tur.');
-                    }}
+                    onClick={() => downloadGuideBookPdf()}
                     className="text-xs font-extrabold text-[#B8860B] hover:text-[#996F08] hover:underline flex items-center gap-1 shrink-0 self-start sm:self-auto"
                   >
                     <span>Baca di sini untuk panduan pemandu →</span>
