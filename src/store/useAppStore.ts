@@ -667,10 +667,13 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (!user) return;
     if (user.role === 'admin') return; // admin hanya masuk lewat halaman admin yang terpisah
     const isGuide = user.role === 'pemandu';
-    const [bookings, balance, managed] = await Promise.all([
+    const [bookings, balance, managed, guideRow] = await Promise.all([
       fetchMyBookings(user.id, user.role).catch(() => [] as BookingState[]),
       isGuide ? fetchWalletBalance(user.id).catch(() => 0) : Promise.resolve(0),
-      isGuide ? fetchGuideDestinations(user.id).catch(() => [] as string[]) : Promise.resolve(null)
+      isGuide ? fetchGuideDestinations(user.id).catch(() => [] as string[]) : Promise.resolve(null),
+      isGuide
+        ? supabase.from('guides').select('is_available').eq('id', user.id).maybeSingle().then((r) => r.data, () => null)
+        : Promise.resolve(null)
     ]);
     if (typeof window !== 'undefined' && window.location.hash.includes('access_token')) {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -688,6 +691,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       activeBooking: state.currentDraftBooking ? state.activeBooking : bookings[0] ?? state.activeBooking,
       pointsBalance: user.points,
       guideWithdrawableBalance: balance,
+      guideAvailability: guideRow ? Boolean(guideRow.is_available) : state.guideAvailability,
       guideManagedDestinations: managed ?? state.guideManagedDestinations,
       activeScreen: next,
       redirectAfterLogin: null
@@ -1592,12 +1596,16 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ guideAvailability: next });
     const user = get().currentUser;
     if (!user) return;
-    if (!updateLocalGuideState(user.id, { isAvailable: next })) {
-      registerLocalGuideAccount({ id: user.id, name: user.name, avatar: user.avatar, isAvailable: next });
+    if (!isUuid(user.id)) {
+      if (!updateLocalGuideState(user.id, { isAvailable: next })) {
+        registerLocalGuideAccount({ id: user.id, name: user.name, avatar: user.avatar, isAvailable: next });
+      }
+      return;
     }
-    if (!isUuid(user.id)) return;
     try {
-      await supabase.from('guides').update({ is_available: next }).eq('id', user.id);
+      const { error } = await supabase.from('guides').update({ is_available: next }).eq('id', user.id);
+      if (error) throw error;
+      await loadCatalog();
     } catch (err) {
       console.warn('Gagal sinkron status operasional pemandu ke Supabase:', err);
     }
@@ -1717,11 +1725,18 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ guideManagedDestinations: destIds });
     const user = get().currentUser;
     if (!user) return;
-    if (!updateLocalGuideState(user.id, { destinationIds: destIds })) {
-      registerLocalGuideAccount({ id: user.id, name: user.name, avatar: user.avatar, destinationIds: destIds });
+    if (!isUuid(user.id)) {
+      if (!updateLocalGuideState(user.id, { destinationIds: destIds })) {
+        registerLocalGuideAccount({ id: user.id, name: user.name, avatar: user.avatar, destinationIds: destIds });
+      }
+      return;
     }
-    if (!isUuid(user.id)) return;
-    await saveGuideDestinations(user.id, destIds).catch((e) => console.error('Gagal menyimpan destinasi:', e));
+    try {
+      await saveGuideDestinations(user.id, destIds);
+      await loadCatalog();
+    } catch (e) {
+      console.error('Gagal menyimpan destinasi:', e);
+    }
   },
 
   updateGuidePricingSettings: async (pricePerDay, location, maxPax) => {

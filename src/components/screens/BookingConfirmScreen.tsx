@@ -12,7 +12,8 @@ import {
   FoodCartItem,
   calculatePerPaxPrice
 } from '../../data/bookingExtras';
-import { getGuideTestimonials, getLocalGuides, isGuideBookedOnDate, syncFromServerBridge, syncLocalGuidesToMock } from '../../services/localDemoBridge';
+import { getGuideTestimonials, getLocalGuides, isGuideBookedOnDate, isUuid, syncFromServerBridge, syncLocalGuidesToMock } from '../../services/localDemoBridge';
+import { loadCatalog } from '../../services/catalogService';
 import { 
   ArrowLeft, Calendar, MapPin, User, Users, CheckCircle2, 
   ShieldCheck, AlertCircle, Sparkles, X, ChevronRight, Check,
@@ -50,8 +51,8 @@ export const BookingConfirmScreen: React.FC = () => {
   const [syncTick, setSyncTick] = useState(0);
 
   useEffect(() => {
-    void syncFromServerBridge().then((ok) => {
-      if (ok) setSyncTick((t) => t + 1);
+    void Promise.all([loadCatalog(), syncFromServerBridge()]).then(() => {
+      setSyncTick((t) => t + 1);
     });
   }, [guideModalOpen]);
   void syncTick;
@@ -145,9 +146,11 @@ export const BookingConfirmScreen: React.FC = () => {
   // Pastikan katalog pemandu selalu tersinkron dengan status online & destinasi terbaru
   syncLocalGuidesToMock();
   const localGuides = getLocalGuides();
+  const remoteGuides = MOCK_GUIDES.filter((g) => isUuid(g.id));
   const mergedGuides = [
-    ...localGuides,
-    ...MOCK_GUIDES.filter((g) => !localGuides.some((lg) => lg.id === g.id))
+    ...remoteGuides,
+    ...localGuides.filter((lg) => !remoteGuides.some((rg) => rg.id === lg.id)),
+    ...MOCK_GUIDES.filter((g) => !isUuid(g.id) && !localGuides.some((lg) => lg.id === g.id))
   ];
   // Hanya pemandu yang aktif (online) dan melayani destinasi ini.
   const availableGuides = mergedGuides.filter(

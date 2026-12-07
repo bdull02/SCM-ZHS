@@ -198,13 +198,16 @@ export async function syncFromServerBridge(): Promise<boolean> {
   return false;
 }
 
-/** Sinkronkan daftar pemandu lokal/terdaftar ke array MOCK_GUIDES (merge tanpa menghapus pemandu Supabase) agar Wisatawan selalu melihat daftar pemandu yang benar-benar ada. */
+/** Sinkronkan daftar pemandu lokal/terdaftar ke array MOCK_GUIDES. Untuk pemandu Supabase (UUID) yang sudah dimuat oleh loadCatalog, data Supabase tetap menjadi sumber utama agar status online & destinasi selalu terbaru. */
 export function syncLocalGuidesToMock(): Guide[] {
   const db = readDb();
-  const localMapped: Guide[] = db.guides.map(({ withdrawableBalance: _wb, ...g }) => g);
+  const remoteUuidMap = new Map(MOCK_GUIDES.filter((g) => isUuid(g.id)).map((g) => [g.id, g]));
+  const localMapped: Guide[] = db.guides
+    .filter((g) => !remoteUuidMap.has(g.id))
+    .map(({ withdrawableBalance: _wb, ...g }) => g);
   const localIds = new Set(localMapped.map((g) => g.id));
   const externalGuides = MOCK_GUIDES.filter((g) => !localIds.has(g.id));
-  MOCK_GUIDES.splice(0, MOCK_GUIDES.length, ...localMapped, ...externalGuides);
+  MOCK_GUIDES.splice(0, MOCK_GUIDES.length, ...externalGuides, ...localMapped);
   return MOCK_GUIDES;
 }
 

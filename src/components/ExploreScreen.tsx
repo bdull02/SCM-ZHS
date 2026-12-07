@@ -4,6 +4,7 @@ import { useLanguage } from '../lib/i18n';
 import { Guide, MOCK_GUIDES, MOCK_UMKM } from '../data/mockData';
 import { AVAILABLE_DESTINATIONS } from '../data/bookingExtras';
 import { getGuideTestimonials, syncFromServerBridge, syncLocalGuidesToMock } from '../services/localDemoBridge';
+import { loadCatalog } from '../services/catalogService';
 import { 
   Search, MapPin, Star, Sparkles, ShieldCheck, Store, 
   ArrowRight, CheckCircle2, ArrowLeft, SlidersHorizontal,
@@ -37,8 +38,8 @@ export const ExploreScreen: React.FC = () => {
 
   useEffect(() => {
     syncLocalGuidesToMock();
-    void syncFromServerBridge().then((ok) => {
-      if (ok) setSyncTick((t) => t + 1);
+    void Promise.all([loadCatalog(), syncFromServerBridge()]).then(() => {
+      setSyncTick((t) => t + 1);
     });
   }, []);
   void syncTick;
