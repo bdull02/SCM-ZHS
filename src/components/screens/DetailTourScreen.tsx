@@ -77,7 +77,7 @@ export const DetailTourScreen: React.FC = () => {
 
         {/* Hero Image Slider */}
         <div className="space-y-3">
-          <div className="relative h-56 sm:h-80 rounded-3xl overflow-hidden shadow-md bg-slate-200 group">
+          <div className="relative aspect-video w-full rounded-3xl overflow-hidden shadow-md bg-slate-200 group">
             <img src={currentImg} alt={dest.title} className="w-full h-full object-cover transition-all duration-500" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none" />
             <span className="absolute top-4 right-4 px-3 py-1 rounded-full bg-sky-100 text-sky-700 text-xs font-bold uppercase tracking-wider border border-sky-300 shadow-sm">
