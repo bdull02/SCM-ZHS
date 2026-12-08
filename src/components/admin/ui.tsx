@@ -134,13 +134,13 @@ export const Btn: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement> & { ton
 };
 
 export const Modal: React.FC<{ title: string; onClose: () => void; children: React.ReactNode }> = ({ title, onClose, children }) => (
-  <div className="fixed inset-0 z-50 bg-black/50 flex items-start sm:items-center justify-center p-3 overflow-y-auto" onClick={onClose}>
-    <div className="bg-white rounded-3xl w-full max-w-2xl my-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
-      <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+  <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-4" onClick={onClose}>
+    <div className="bg-white rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-xl" onClick={(e) => e.stopPropagation()}>
+      <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
         <h3 className="font-black text-[#19324d]">{title}</h3>
-        <button onClick={onClose} className="p-1 rounded-lg hover:bg-slate-100"><X className="w-5 h-5 text-slate-500" /></button>
+        <button type="button" onClick={onClose} className="p-1 rounded-lg hover:bg-slate-100"><X className="w-5 h-5 text-slate-500" /></button>
       </div>
-      <div className="p-5">{children}</div>
+      <div className="p-5 overflow-y-auto flex-1">{children}</div>
     </div>
   </div>
 );
