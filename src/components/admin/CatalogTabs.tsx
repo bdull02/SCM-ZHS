@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ImageIcon, Plus, RefreshCw, Trash2, Upload } from 'lucide-react';
+import { Crop, ImageIcon, Plus, RefreshCw, Trash2, Upload } from 'lucide-react';
+import { ImageCropModal } from '../ImageCropModal';
 import {
   fetchDestinationsAdmin, fetchVouchers, saveDestination, saveVoucher, setDestinationActive,
   slugify, uploadDestinationImage, validateDestination, validateVoucher
@@ -26,6 +27,7 @@ const DestinationForm: React.FC<{ initial: AdminDestination; onClose: () => void
   );
   const [slugTouched, setSlugTouched] = useState(editing);
   const [uploadingIdx, setUploadingIdx] = useState<number | null>(null);
+  const [cropTask, setCropTask] = useState<{ slotIdx: number; src: string; name: string } | null>(null);
   const uploading = uploadingIdx !== null;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -39,12 +41,26 @@ const DestinationForm: React.FC<{ initial: AdminDestination; onClose: () => void
     ]
   });
 
-  /** Unggah foto untuk slot tertentu: -1 = foto utama (image_url), >= 0 = foto galeri ke-(idx+2). */
-  const pickImage = async (slotIdx: number, file?: File) => {
+  /** Buka crop modal saat memilih file foto atau saat ingin crop ulang foto yang sudah ada. */
+  const pickImage = (slotIdx: number, file?: File) => {
     if (!file) return;
-    setUploadingIdx(slotIdx); setError('');
+    if (!file.type.startsWith('image/')) {
+      setError('File harus berupa gambar.');
+      return;
+    }
+    setError('');
+    setCropTask({ slotIdx, src: URL.createObjectURL(file), name: file.name });
+  };
+
+  const handleCropConfirm = async (croppedFile: File) => {
+    if (!cropTask) return;
+    const { slotIdx, src } = cropTask;
+    if (src.startsWith('blob:')) URL.revokeObjectURL(src);
+    setCropTask(null);
+    setUploadingIdx(slotIdx);
+    setError('');
     try {
-      const url = await uploadDestinationImage(file);
+      const url = await uploadDestinationImage(croppedFile);
       if (slotIdx === -1) {
         set('image_url', url);
       } else {
@@ -130,9 +146,19 @@ const DestinationForm: React.FC<{ initial: AdminDestination; onClose: () => void
                 <img src={d.image_url} alt="Foto 1" className="w-14 h-14 rounded-xl border border-slate-200 object-cover shrink-0 bg-white" />
               )}
               <input value={d.image_url} placeholder="https://…" className={inputCls} onChange={(e) => set('image_url', e.target.value)} />
+              {d.image_url && (
+                <button
+                  type="button"
+                  onClick={() => setCropTask({ slotIdx: -1, src: d.image_url, name: `dest-1.jpg` })}
+                  className="shrink-0 px-2.5 py-2 text-xs font-bold rounded-xl border border-slate-300 bg-white hover:bg-slate-100 inline-flex items-center gap-1"
+                  title="Crop foto ini"
+                >
+                  <Crop className="w-3.5 h-3.5" /> Crop
+                </button>
+              )}
               <label className={`shrink-0 px-3 py-2 text-xs font-bold rounded-xl border border-slate-300 bg-white hover:bg-slate-100 cursor-pointer inline-flex items-center gap-1.5 ${uploading ? 'opacity-50 pointer-events-none' : ''}`}>
                 <Upload className="w-3.5 h-3.5" /> {uploadingIdx === -1 ? 'Mengunggah…' : 'Ganti Foto'}
-                <input type="file" accept="image/*" className="hidden" onChange={(e) => { void pickImage(-1, e.target.files?.[0]); e.target.value = ''; }} />
+                <input type="file" accept="image/*" className="hidden" onChange={(e) => { pickImage(-1, e.target.files?.[0]); e.target.value = ''; }} />
               </label>
             </div>
           </div>
@@ -160,9 +186,19 @@ const DestinationForm: React.FC<{ initial: AdminDestination; onClose: () => void
                   className={inputCls}
                   onChange={(e) => setExtraImages((prev) => prev.map((u, i) => (i === idx ? e.target.value : u)))}
                 />
+                {imgUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setCropTask({ slotIdx: idx, src: imgUrl, name: `dest-${idx + 2}.jpg` })}
+                    className="shrink-0 px-2.5 py-2 text-xs font-bold rounded-xl border border-slate-300 bg-white hover:bg-slate-100 inline-flex items-center gap-1"
+                    title="Crop foto ini"
+                  >
+                    <Crop className="w-3.5 h-3.5" /> Crop
+                  </button>
+                )}
                 <label className={`shrink-0 px-3 py-2 text-xs font-bold rounded-xl border border-slate-300 bg-white hover:bg-slate-100 cursor-pointer inline-flex items-center gap-1.5 ${uploading ? 'opacity-50 pointer-events-none' : ''}`}>
                   <Upload className="w-3.5 h-3.5" /> {uploadingIdx === idx ? 'Mengunggah…' : 'Ganti Foto'}
-                  <input type="file" accept="image/*" className="hidden" onChange={(e) => { void pickImage(idx, e.target.files?.[0]); e.target.value = ''; }} />
+                  <input type="file" accept="image/*" className="hidden" onChange={(e) => { pickImage(idx, e.target.files?.[0]); e.target.value = ''; }} />
                 </label>
               </div>
             </div>
@@ -199,6 +235,20 @@ const DestinationForm: React.FC<{ initial: AdminDestination; onClose: () => void
           <Btn disabled={saving || uploading} onClick={() => void save()}>{saving ? 'Menyimpan…' : 'Simpan'}</Btn>
         </div>
       </div>
+
+      {cropTask && (
+        <ImageCropModal
+          src={cropTask.src}
+          fileName={cropTask.name}
+          aspectRatio={16 / 9}
+          title={`Crop Foto Destinasi (${cropTask.slotIdx === -1 ? 'Utama' : `Slide ${cropTask.slotIdx + 2}`})`}
+          onCancel={() => {
+            if (cropTask.src.startsWith('blob:')) URL.revokeObjectURL(cropTask.src);
+            setCropTask(null);
+          }}
+          onConfirm={(croppedFile) => void handleCropConfirm(croppedFile)}
+        />
+      )}
     </Modal>
   );
 };

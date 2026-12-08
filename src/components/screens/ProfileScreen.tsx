@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { uploadAvatar } from '../../services/tourismService';
 import { useAppStore } from '../../store/useAppStore';
 import { useLanguage } from '../../lib/i18n';
+import { ImageCropModal } from '../ImageCropModal';
 import { 
   ArrowLeft, Star, Clock, Ticket, Gift, Moon, 
   Bell, Globe, HelpCircle, UserCheck, LogOut, Check, ChevronRight, Camera,
@@ -45,16 +46,30 @@ export const ProfileScreen: React.FC = () => {
   const [emergencyPhone, setEmergencyPhone] = useState(currentUser?.emergencyContact?.phone || '');
   const [uploading, setUploading] = useState(false);
   const [avatarError, setAvatarError] = useState('');
+  const [cropState, setCropState] = useState<{ src: string; name: string } | null>(null);
   const avatarInput = useRef<HTMLInputElement>(null);
 
-  const handleAvatarPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAvatarPick = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file || !currentUser) return;
+    if (!file.type.startsWith('image/')) {
+      setAvatarError('File harus berupa gambar.');
+      return;
+    }
+    setAvatarError('');
+    const objectUrl = URL.createObjectURL(file);
+    setCropState({ src: objectUrl, name: file.name });
+  };
+
+  const handleCropConfirm = async (croppedFile: File) => {
+    if (!currentUser) return;
+    if (cropState?.src.startsWith('blob:')) URL.revokeObjectURL(cropState.src);
+    setCropState(null);
     setUploading(true);
     setAvatarError('');
     try {
-      const url = await uploadAvatar(currentUser.id, file);
+      const url = await uploadAvatar(currentUser.id, croppedFile);
       updateUserProfile({ avatar: url });
     } catch (err: any) {
       setAvatarError(err?.message ?? 'Gagal mengunggah foto.');
@@ -651,6 +666,22 @@ export const ProfileScreen: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {/* MODAL CROP FOTO PROFIL */}
+      {cropState && (
+        <ImageCropModal
+          src={cropState.src}
+          fileName={cropState.name}
+          aspectRatio={1}
+          circleMask={true}
+          title="Sesuaikan & Crop Foto Profil"
+          onCancel={() => {
+            if (cropState.src.startsWith('blob:')) URL.revokeObjectURL(cropState.src);
+            setCropState(null);
+          }}
+          onConfirm={(croppedFile) => void handleCropConfirm(croppedFile)}
+        />
       )}
 
     </div>
