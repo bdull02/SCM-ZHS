@@ -36,6 +36,8 @@ export const BookingConfirmScreen: React.FC = () => {
     removeFoodAddOn,
     clearFoodAddOns,
     applyPointsDiscount,
+    applyVoucherCode,
+    removeVoucherCode,
     confirmPayment,
     bookingBusy,
     setActiveScreen 
@@ -48,6 +50,9 @@ export const BookingConfirmScreen: React.FC = () => {
   const [meetingModalOpen, setMeetingModalOpen] = useState(false);
   const [guideModalOpen, setGuideModalOpen] = useState(false);
   const [previewGuideId, setPreviewGuideId] = useState<string | null>(null);
+  const [promoInput, setPromoInput] = useState('');
+  const [promoFeedback, setPromoFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [promoBusy, setPromoBusy] = useState(false);
   const [syncTick, setSyncTick] = useState(0);
 
   useEffect(() => {
@@ -915,6 +920,72 @@ export const BookingConfirmScreen: React.FC = () => {
           {/* RIGHT COLUMN: TRANSPARENT ITEMIZED BILLING & CTA */}
           <div className="lg:col-span-5 space-y-4 sticky top-20">
             
+            {/* Input Kode Promo / Voucher */}
+            <div className="p-4 bg-white border border-slate-200 rounded-2xl space-y-2.5 shadow-sm">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-[#19324d] flex items-center gap-1.5">
+                  <Tag className="w-3.5 h-3.5 text-[#B8860B]" />
+                  <span>Kode Promo / Voucher</span>
+                </span>
+                {activeBooking.voucherCode && (
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
+                    Aktif: {activeBooking.voucherCode}
+                  </span>
+                )}
+              </div>
+
+              {activeBooking.voucherCode ? (
+                <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-xs">
+                  <span className="font-semibold text-emerald-800">
+                    Potongan Rp {activeBooking.discountAmount.toLocaleString('id-ID')} ({activeBooking.voucherCode})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      removeVoucherCode();
+                      setPromoInput('');
+                      setPromoFeedback(null);
+                    }}
+                    className="text-red-600 hover:underline font-bold text-[11px]"
+                  >
+                    Hapus
+                  </button>
+                </div>
+              ) : (
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={promoInput}
+                    onChange={(e) => {
+                      setPromoInput(e.target.value.toUpperCase());
+                      if (promoFeedback) setPromoFeedback(null);
+                    }}
+                    placeholder="Masukkan kode (misal: ZHSHEMAT)"
+                    className="flex-1 px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono uppercase text-slate-800 focus:outline-none focus:border-[#19324d]"
+                  />
+                  <button
+                    type="button"
+                    disabled={promoBusy}
+                    onClick={async () => {
+                      setPromoBusy(true);
+                      const res = await applyVoucherCode(promoInput);
+                      setPromoFeedback({ ok: res.ok, text: res.message });
+                      setPromoBusy(false);
+                    }}
+                    className="px-4 py-2 bg-[#19324d] hover:bg-[#122438] text-white font-bold text-xs rounded-xl disabled:opacity-50"
+                  >
+                    {promoBusy ? '...' : 'Pakai'}
+                  </button>
+                </div>
+              )}
+
+              {promoFeedback && (
+                <p className={`text-[11px] font-semibold ${promoFeedback.ok ? 'text-emerald-700' : 'text-red-600'}`}>
+                  {promoFeedback.text}
+                </p>
+              )}
+            </div>
+
             {/* Promo Poin Card */}
             <div className="p-4 bg-amber-50 border border-dashed border-amber-300 rounded-2xl flex items-center justify-between">
               <div className="flex items-center gap-2.5">

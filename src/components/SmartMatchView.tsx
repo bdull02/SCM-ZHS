@@ -30,6 +30,8 @@ export const SmartMatchView: React.FC<SmartMatchViewProps> = ({
 
   const [hasSearched, setHasSearched] = useState(smartMatchResults.length > 0);
   const [isCalculating, setIsCalculating] = useState(false);
+  const [formError, setFormError] = useState('');
+  const todayIso = new Date().toISOString().slice(0, 10);
 
   const handleBookDestination = (dest: any) => {
     initDraftBooking(dest);
@@ -50,6 +52,19 @@ export const SmartMatchView: React.FC<SmartMatchViewProps> = ({
   ];
 
   const handleMatch = () => {
+    setFormError('');
+    if (!smartMatchCriteria.date) {
+      setFormError('Tanggal tur wajib diisi terlebih dahulu.');
+      return;
+    }
+    if (smartMatchCriteria.date < todayIso) {
+      setFormError('Tanggal tur tidak boleh di masa lalu. Pilih tanggal hari ini atau mendatang.');
+      return;
+    }
+    if (!Number.isFinite(smartMatchCriteria.participants) || smartMatchCriteria.participants < 1) {
+      setFormError('Jumlah peserta minimal 1 orang.');
+      return;
+    }
     setIsCalculating(true);
     setTimeout(() => {
       executeSmartMatch();
@@ -181,8 +196,9 @@ export const SmartMatchView: React.FC<SmartMatchViewProps> = ({
                 </label>
                 <input
                   type="date"
+                  min={todayIso}
                   value={smartMatchCriteria.date}
-                  onChange={(e) => setSmartMatchCriteria({ date: e.target.value })}
+                  onChange={(e) => { setSmartMatchCriteria({ date: e.target.value }); setFormError(''); }}
                   className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-[#19324d] focus:bg-white"
                 />
               </div>
@@ -197,7 +213,7 @@ export const SmartMatchView: React.FC<SmartMatchViewProps> = ({
                   min={1}
                   max={50}
                   value={smartMatchCriteria.participants}
-                  onChange={(e) => setSmartMatchCriteria({ participants: Number(e.target.value) })}
+                  onChange={(e) => { setSmartMatchCriteria({ participants: Number(e.target.value) }); setFormError(''); }}
                   className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-[#19324d] focus:bg-white"
                 />
               </div>
@@ -254,6 +270,12 @@ export const SmartMatchView: React.FC<SmartMatchViewProps> = ({
                 </div>
               </div>
             </div>
+
+            {formError && (
+              <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs font-semibold text-red-700">
+                {formError}
+              </div>
+            )}
 
             {/* Execute Button */}
             <button

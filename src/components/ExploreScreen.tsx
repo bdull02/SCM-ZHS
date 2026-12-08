@@ -27,14 +27,17 @@ interface TourCardData {
 }
 
 export const ExploreScreen: React.FC = () => {
-  const { setActiveScreen, openDestination, startBooking } = useAppStore();
+  const { setActiveScreen, openDestination, startBooking, setBookingDate } = useAppStore();
   const { tr } = useLanguage();
   const [exploreMode, setExploreMode] = useState<'catalog' | 'smart-search'>('catalog');
   const [activeCategory, setActiveCategory] = useState<string>('Semua');
   const [sortBy, setSortBy] = useState<'populer' | 'rating' | 'harga'>('populer');
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedDate, setSelectedDate] = useState('');
+  const [maxBudget, setMaxBudget] = useState<number | null>(null);
   const [inspectedGuide, setInspectedGuide] = useState<Guide | null>(null);
   const [syncTick, setSyncTick] = useState(0);
+  const todayIso = new Date().toISOString().slice(0, 10);
 
   useEffect(() => {
     syncLocalGuidesToMock();
@@ -78,11 +81,12 @@ export const ExploreScreen: React.FC = () => {
   const filteredTours = exploreTours
     .filter((item) => {
       const matchCat = activeCategory === 'Semua' || item.category === activeCategory;
+      const matchBudget = maxBudget === null || item.pricePerPerson <= maxBudget;
       const matchQuery = 
         item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
         item.location.toLowerCase().includes(searchQuery.toLowerCase()) ||
         item.guide.toLowerCase().includes(searchQuery.toLowerCase());
-      return matchCat && matchQuery;
+      return matchCat && matchBudget && matchQuery;
     })
     .sort((a, b) => {
       if (sortBy === 'rating') return parseFloat(b.rating) - parseFloat(a.rating);
@@ -92,6 +96,9 @@ export const ExploreScreen: React.FC = () => {
 
   const handleSelectTour = (tour: TourCardData) => {
     openDestination(tour.id);
+    if (selectedDate) {
+      setBookingDate(selectedDate);
+    }
   };
 
   return (
@@ -140,7 +147,7 @@ export const ExploreScreen: React.FC = () => {
               
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                  <span className="text-[11px] font-bold text-[#1F3A5F] dark:text-[#F5B97A] uppercase tracking-wider block">
+                  <span className="text-[11px] font-bold text-[#1F3A5F] uppercase tracking-wider block">
                     ZAM ZAM HIDDEN SPOT EXPLORER
                   </span>
                   <h2 className="text-xl sm:text-2xl font-black text-[#2B2B2B]">
@@ -177,6 +184,46 @@ export const ExploreScreen: React.FC = () => {
                 )}
               </div>
 
+          {/* Filter Tanggal & Anggaran Maksimal (Budget) */}
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-1">
+            <div className="sm:col-span-4 bg-[#F2F4F7] border border-slate-200 rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold text-[#1F3A5F] whitespace-nowrap">
+                {tr('Jadwal:', 'Date:')}
+              </span>
+              <input
+                type="date"
+                min={todayIso}
+                value={selectedDate}
+                onChange={(e) => setSelectedDate(e.target.value)}
+                className="bg-transparent text-xs font-semibold text-[#2B2B2B] focus:outline-none w-full"
+              />
+            </div>
+            <div className="sm:col-span-8 flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-bold text-[#7A818C] mr-1">
+                {tr('Anggaran:', 'Budget:')}
+              </span>
+              {[
+                { label: tr('Semua Harga', 'Any Price'), val: null },
+                { label: '≤ Rp 50rb', val: 50000 },
+                { label: '≤ Rp 100rb', val: 100000 },
+                { label: '≤ Rp 200rb', val: 200000 }
+              ].map((b) => (
+                <button
+                  key={b.label}
+                  type="button"
+                  onClick={() => setMaxBudget(b.val)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                    maxBudget === b.val
+                      ? 'bg-[#1F3A5F] text-white shadow-xs'
+                      : 'bg-slate-100 hover:bg-slate-200 text-[#2B2B2B]'
+                  }`}
+                >
+                  {b.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {/* Category Filter Pills & Sort */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-1">
             {/* Category pills (Wrapped on mobile to eliminate horizontal scrolling/slide) */}
@@ -188,7 +235,7 @@ export const ExploreScreen: React.FC = () => {
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                     activeCategory === cat
                       ? 'bg-[#1F3A5F] text-white shadow-sm'
-                      : 'bg-slate-100 hover:bg-slate-200 text-[#7A818C] dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                      : 'bg-slate-100 hover:bg-slate-200 text-[#2B2B2B]'
                   }`}
                 >
                   {cat}
@@ -209,7 +256,7 @@ export const ExploreScreen: React.FC = () => {
                   className={`px-3 py-1.5 rounded-xl font-bold capitalize transition-all ${
                     sortBy === s
                       ? 'bg-[#1F3A5F] !text-white border border-[#1F3A5F] shadow-xs'
-                      : 'text-[#7A818C] dark:text-slate-400 hover:text-[#2B2B2B] dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent'
+                      : 'text-[#2B2B2B] hover:bg-slate-100 border border-transparent'
                   }`}
                 >
                   {s === 'populer' ? 'Terpopuler' : s === 'rating' ? 'Rating' : 'Harga'}
@@ -224,10 +271,10 @@ export const ExploreScreen: React.FC = () => {
         <section className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <h3 className="text-base sm:text-lg font-black text-[#2B2B2B] dark:text-white">
+              <h3 className="text-base sm:text-lg font-black text-[#2B2B2B]">
                 Spot Wisata Terkurasi
               </h3>
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#F5B97A]/20 text-[#1F3A5F] dark:text-[#F5B97A] border border-[#F5B97A]/40 font-bold shrink-0">
+              <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#F5B97A]/20 text-[#1F3A5F] border border-[#F5B97A]/40 font-bold shrink-0">
                 {filteredTours.length} Spot
               </span>
             </div>

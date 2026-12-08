@@ -105,6 +105,7 @@ export interface BookingState {
   touristName?: string;  // diisi untuk tampilan pemandu
   touristAvatar?: string;
   voucherCode?: string;
+  voucherMinOrder?: number;
   title: string;
   destination: string;
   destinationId?: string;
@@ -152,7 +153,19 @@ export function computeBookingTotals(draft: BookingState): BookingState {
   const foodSubtotal = (draft.foodAddOns || []).reduce((acc, item) => acc + item.totalPrice, 0);
 
   const originalAmount = tourSubtotal + extraGuidesFee + transportFee + foodSubtotal;
-  const totalAmount = Math.max(0, originalAmount - (draft.discountAmount || 0));
+  const discountAmount =
+    draft.voucherMinOrder && originalAmount < draft.voucherMinOrder
+      ? 0
+      : (draft.discountAmount || 0);
+  const voucherCode =
+    draft.voucherMinOrder && originalAmount < draft.voucherMinOrder
+      ? undefined
+      : draft.voucherCode;
+  const voucherMinOrder =
+    draft.voucherMinOrder && originalAmount < draft.voucherMinOrder
+      ? undefined
+      : draft.voucherMinOrder;
+  const totalAmount = Math.max(0, originalAmount - discountAmount);
 
   return {
     ...draft,
@@ -160,6 +173,9 @@ export function computeBookingTotals(draft: BookingState): BookingState {
     participants: p,
     guidesCount: count,
     originalAmount,
+    discountAmount,
+    voucherCode,
+    voucherMinOrder,
     totalAmount
   };
 }
@@ -315,6 +331,8 @@ interface AppState {
   removeFoodAddOn: (cartId: string) => void;
   clearFoodAddOns: () => void;
   applyPointsDiscount: () => void;
+  applyVoucherCode: (code: string) => Promise<{ ok: boolean; message: string }>;
+  removeVoucherCode: () => void;
   processPaymentSuccess: () => Promise<void>;
   cancelActiveBooking: () => Promise<void>;
   updateUserProfile: (profile: Partial<User>) => void;
@@ -925,7 +943,11 @@ export const useAppStore = create<AppState>((set, get) => ({
   setBookingDate: (date) => {
     set((state) => {
       const draft = state.currentDraftBooking || state.activeBooking;
-      const updated = { ...draft, date };
+      const keepGuide =
+        draft.guide && !isGuideBookedOnDate(draft.guide.id, date, draft.id)
+          ? draft.guide
+          : null;
+      const updated = { ...draft, date, guide: keepGuide };
       return { currentDraftBooking: updated, activeBooking: updated };
     });
   },
@@ -1047,11 +1069,86 @@ export const useAppStore = create<AppState>((set, get) => ({
       await redeemVoucherRpc('POIN50K'); // tukar 500 poin -> voucher Rp 50.000 (divalidasi server)
       const user = get().currentUser;
       const points = user ? await fetchPoints(user.id) : get().pointsBalance;
-      const updated = computeBookingTotals({ ...draft, discountAmount: 50000, voucherCode: 'POIN50K' });
+      const updated = computeBookingTotals({ ...draft, discountAmount: 50000, voucherCode: 'POIN50K', voucherMinOrder: 0 });
       set({ currentDraftBooking: updated, activeBooking: updated, pointsBalance: points });
     } catch (err: any) {
       window.alert(err.message ?? 'Poin tidak cukup');
     }
+  },
+
+  applyVoucherCode: async (rawCode) => {
+    const code = rawCode.trim().toUpperCase();
+    if (!code) return { ok: false, message: 'Masukkan kode promo terlebih dahulu.' };
+    const draft = get().currentDraftBooking || get().activeBooking || makeDefaultBooking();
+    const base = computeBookingTotals({ ...draft, discountAmount: 0, voucherCode: undefined, voucherMinOrder: undefined });
+
+    let row: any = null;
+    if (isSupabaseConfigured) {
+      const { data } = await supabase.from('vouchers').select('*').ilike('code', code).maybeSingle();
+      row = data;
+    }
+
+    if (!row) {
+      const builtIn: Record<string, { discount_amount: number; discount_percent?: number; min_order: number; is_active: boolean }> = {
+        ZHSHEMAT: { discount_amount: 20000, min_order: 50000, is_active: true },
+        ZHSBARU: { discount_amount: 15000, min_order: 30000, is_active: true },
+        EXPLORE10: { discount_amount: 0, discount_percent: 10, min_order: 50000, is_active: true }
+      };
+      row = builtIn[code] ?? null;
+    }
+
+    if (!row) {
+      return { ok: false, message: `Kode promo "${code}" tidak ditemukan atau tidak valid.` };
+    }
+    if (row.is_active === false) {
+      return { ok: false, message: `Kode promo "${code}" sudah dinonaktifkan.` };
+    }
+    if (row.expires_at && new Date(row.expires_at).getTime() < Date.now()) {
+      return { ok: false, message: `Kode promo "${code}" sudah kedaluwarsa.` };
+    }
+    if (typeof row.usage_limit === 'number' && typeof row.used_count === 'number' && row.used_count >= row.usage_limit) {
+      return { ok: false, message: `Kuota pemakaian kode promo "${code}" sudah habis.` };
+    }
+    const minOrder = Number(row.min_order ?? 0);
+    if (base.originalAmount < minOrder) {
+      return {
+        ok: false,
+        message: `Minimal transaksi Rp ${minOrder.toLocaleString('id-ID')} untuk memakai kode "${code}".`
+      };
+    }
+
+    let discount = Number(row.discount_amount ?? 0);
+    if (!discount && row.discount_percent) {
+      discount = Math.round((base.originalAmount * Number(row.discount_percent)) / 100);
+    }
+    discount = Math.min(discount, base.originalAmount);
+    if (discount <= 0) {
+      return { ok: false, message: `Kode promo "${code}" tidak memberikan potongan pada pesanan ini.` };
+    }
+
+    const updated = computeBookingTotals({
+      ...base,
+      discountAmount: discount,
+      voucherCode: code,
+      voucherMinOrder: minOrder
+    });
+    set({ currentDraftBooking: updated, activeBooking: updated, appliedVoucherCode: code });
+    return {
+      ok: true,
+      message: `Kode "${code}" diterapkan! Hemat Rp ${discount.toLocaleString('id-ID')}.`
+    };
+  },
+
+  removeVoucherCode: () => {
+    const draft = get().currentDraftBooking || get().activeBooking;
+    if (!draft) return;
+    const updated = computeBookingTotals({
+      ...draft,
+      discountAmount: 0,
+      voucherCode: undefined,
+      voucherMinOrder: undefined
+    });
+    set({ currentDraftBooking: updated, activeBooking: updated, appliedVoucherCode: null });
   },
 
   // Dipanggil tombol "Cek Status Pembayaran". Status asli datang dari webhook payment gateway.
