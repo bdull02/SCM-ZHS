@@ -63,6 +63,8 @@ export async function POST(req: Request) {
       const merged = {
         ...prev,
         ...incoming,
+        bookings: mergeById(prev.bookings ?? [], incoming.bookings ?? []),
+        withdrawals: mergeById(prev.withdrawals ?? [], incoming.withdrawals ?? []),
         supportTickets: Array.from(ticketMap.values()),
         supportMessages: mergeById(prev.supportMessages ?? [], incoming.supportMessages ?? []),
         chatMessages: mergeById(prev.chatMessages ?? [], incoming.chatMessages ?? [])

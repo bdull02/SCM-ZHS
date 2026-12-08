@@ -59,7 +59,7 @@ export const BOOKING_STATUS: Record<string, { label: string; cls: string }> = {
 };
 
 export const Pill: React.FC<{ cls?: string; children: React.ReactNode }> = ({ cls = 'bg-slate-100 text-slate-700', children }) => (
-  <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide ${cls}`}>{children}</span>
+  <span className={`inline-block shrink-0 whitespace-nowrap px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide ${cls}`}>{children}</span>
 );
 
 export const Card: React.FC<{ title?: string; right?: React.ReactNode; children: React.ReactNode; className?: string }> = ({

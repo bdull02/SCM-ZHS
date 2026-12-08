@@ -1,4 +1,11 @@
 import { supabase } from '../lib/supabase';
+import {
+  fetchAllDemoTicketsForAdmin,
+  fetchDemoWithdrawals,
+  getLocalBookingsAll,
+  processDemoWithdrawal,
+  syncFromServerBridge
+} from './localDemoBridge';
 
 const rpc = async <T,>(fn: string, args?: Record<string, unknown>): Promise<T> => {
   const { data, error } = await supabase.rpc(fn, args);
@@ -15,7 +22,62 @@ export interface DashboardStats {
   by_status: Record<string, number>;
   daily: { date: string; bookings: number; amount: number }[];
 }
-export const fetchDashboard = () => rpc<DashboardStats>('admin_dashboard');
+export const fetchDashboard = async (): Promise<DashboardStats> => {
+  const [remote] = await Promise.all([
+    rpc<DashboardStats>('admin_dashboard'),
+    syncFromServerBridge()
+  ]);
+  const localBookings = getLocalBookingsAll();
+  const localWithdrawals = fetchDemoWithdrawals('requested');
+  const localTickets = fetchAllDemoTicketsForAdmin().filter((t) => t.status === 'open');
+
+  if (localBookings.length === 0 && localWithdrawals.length === 0 && localTickets.length === 0) {
+    return remote;
+  }
+
+  const byStatus: Record<string, number> = { ...(remote.by_status || {}) };
+  let extraGmvTotal = 0;
+  let extraFee = 0;
+  let extraEscrow = 0;
+  const dailyMap = new Map((remote.daily || []).map((d) => [d.date, { ...d }]));
+
+  for (const b of localBookings) {
+    byStatus[b.status] = (byStatus[b.status] ?? 0) + 1;
+    const paid = ['escrow_locked', 'confirmed_by_guide', 'in_tour', 'completed'].includes(b.status);
+    if (paid) {
+      extraGmvTotal += b.totalAmount || 0;
+    }
+    if (b.status === 'completed') {
+      extraFee += Math.round((b.totalAmount || 0) * 0.1);
+    }
+    if (['escrow_locked', 'confirmed_by_guide', 'in_tour'].includes(b.status)) {
+      extraEscrow += b.totalAmount || 0;
+    }
+    const isoDay = /^\d{4}-\d{2}-\d{2}/.test(b.date) ? b.date.slice(0, 10) : new Date().toISOString().slice(0, 10);
+    const slot = dailyMap.get(isoDay);
+    if (slot && !['cancelled', 'expired', 'pending_payment'].includes(b.status)) {
+      slot.bookings += 1;
+      slot.amount += b.totalAmount || 0;
+    }
+  }
+
+  const extraWdAmt = localWithdrawals.reduce((s, w) => s + (w.amount || 0), 0);
+
+  return {
+    ...remote,
+    bookings_total: remote.bookings_total + localBookings.length,
+    bookings_month: remote.bookings_month + localBookings.length,
+    gmv_month: remote.gmv_month + extraGmvTotal,
+    gmv_total: remote.gmv_total + extraGmvTotal,
+    fee_earned: remote.fee_earned + extraFee,
+    escrow_held: remote.escrow_held + extraEscrow,
+    open_tickets: remote.open_tickets + localTickets.length,
+    pending_withdrawals: remote.pending_withdrawals + localWithdrawals.length,
+    pending_withdrawals_amount: remote.pending_withdrawals_amount + extraWdAmt,
+    by_status: byStatus,
+    daily: Array.from(dailyMap.values())
+  };
+};
 
 // ===================== Pemesanan =====================
 export interface AdminBooking {
@@ -23,8 +85,39 @@ export interface AdminBooking {
   created_at: string; destination_title: string; tourist_name: string; tourist_email: string;
   guide_name: string; payment_method: string | null;
 }
-export const fetchBookings = (status: string, search: string) =>
-  rpc<AdminBooking[]>('admin_list_bookings', { p_status: status || null, p_search: search || null, p_limit: 200 });
+export const fetchBookings = async (status: string, search: string): Promise<AdminBooking[]> => {
+  const [remote] = await Promise.all([
+    rpc<AdminBooking[]>('admin_list_bookings', { p_status: status || null, p_search: search || null, p_limit: 200 }),
+    syncFromServerBridge()
+  ]);
+  const remoteCodes = new Set(remote.map((r) => r.code));
+  const q = search.trim().toLowerCase();
+  const localMapped: AdminBooking[] = getLocalBookingsAll()
+    .filter((b) => !remoteCodes.has(b.id))
+    .map((b) => ({
+      id: b.dbId || b.id,
+      code: b.id,
+      status: b.status,
+      tour_date: b.date,
+      participants: b.participants,
+      total_amount: b.totalAmount,
+      created_at: b.paymentExpiresAt || new Date().toISOString(),
+      destination_title: b.title,
+      tourist_name: b.touristName || 'Wisatawan',
+      tourist_email: b.touristId || '-',
+      guide_name: b.guide?.name || '-',
+      payment_method: b.paymentMethod || 'QRIS'
+    }))
+    .filter((b) => (!status || b.status === status))
+    .filter((b) =>
+      !q ||
+      b.code.toLowerCase().includes(q) ||
+      b.destination_title.toLowerCase().includes(q) ||
+      b.tourist_name.toLowerCase().includes(q) ||
+      b.guide_name.toLowerCase().includes(q)
+    );
+  return [...localMapped, ...remote].slice(0, 200);
+};
 
 // ===================== Pengguna =====================
 export interface AdminUser {
@@ -51,9 +144,22 @@ export interface AdminWithdrawal {
   account_number: string; status: 'requested' | 'processed' | 'rejected'; created_at: string;
   processed_at: string | null; admin_note: string | null;
 }
-export const fetchWithdrawals = (status: string) => rpc<AdminWithdrawal[]>('admin_list_withdrawals', { p_status: status || null });
-export const processWithdrawal = (id: string, approve: boolean, note?: string) =>
-  rpc<void>('admin_process_withdrawal', { p_id: id, p_approve: approve, p_note: note ?? null });
+export const fetchWithdrawals = async (status: string): Promise<AdminWithdrawal[]> => {
+  const [remote] = await Promise.all([
+    rpc<AdminWithdrawal[]>('admin_list_withdrawals', { p_status: status || null }),
+    syncFromServerBridge()
+  ]);
+  const local = fetchDemoWithdrawals(status);
+  return [...local, ...remote];
+};
+
+export const processWithdrawal = async (id: string, approve: boolean, note?: string): Promise<void> => {
+  if (id.startsWith('WD-')) {
+    processDemoWithdrawal(id, approve, note);
+    return;
+  }
+  await rpc<void>('admin_process_withdrawal', { p_id: id, p_approve: approve, p_note: note ?? null });
+};
 
 // ===================== Destinasi =====================
 export interface AdminMeetingPoint { id?: string; name: string; description: string; }

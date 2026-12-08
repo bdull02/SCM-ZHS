@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Copy, RefreshCw, Search } from 'lucide-react';
 import {
   fetchBookings, fetchGuides, fetchUsers, fetchWithdrawals, processWithdrawal, setGuideActive, setUserRole
 } from '../../services/adminService';
 import type { AdminWithdrawal } from '../../services/adminService';
+import { subscribeDemoBridge } from '../../services/localDemoBridge';
 import {
   BOOKING_STATUS, Btn, Card, Empty, ErrorBox, FilterTabs, PageTitle, Pill, Spinner, dateId, dateTimeId,
   inputCls, rupiah, useDebounced, useLoad
@@ -28,6 +29,12 @@ export const BookingsTab: React.FC = () => {
   const [search, setSearch] = useState('');
   const q = useDebounced(search);
   const { data, loading, error, reload } = useLoad(() => fetchBookings(status, q), [status, q]);
+
+  useEffect(() => {
+    const unsub = subscribeDemoBridge(() => void reload());
+    const t = setInterval(() => void reload(), 5000);
+    return () => { unsub(); clearInterval(t); };
+  }, [reload]);
 
   return (
     <div className="space-y-4">
@@ -269,6 +276,12 @@ export const WithdrawalsTab: React.FC<{ onChanged?: () => void }> = ({ onChanged
   const [actionError, setActionError] = useState('');
   const [notice, setNotice] = useState('');
   const { data, loading, error, reload } = useLoad(() => fetchWithdrawals(filter), [filter]);
+
+  useEffect(() => {
+    const unsub = subscribeDemoBridge(() => void reload());
+    const t = setInterval(() => void reload(), 5000);
+    return () => { unsub(); clearInterval(t); };
+  }, [reload]);
 
   const run = async (w: AdminWithdrawal, approve: boolean, note?: string) => {
     setBusy(true); setActionError(''); setNotice('');

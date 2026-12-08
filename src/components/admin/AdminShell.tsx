@@ -3,6 +3,7 @@ import {
   CalendarCheck, LayoutDashboard, LogOut, Menu, X, MapPin, UserCircle, MessageSquare, Settings, ShieldCheck, Ticket, UserCheck, Users, Wallet
 } from 'lucide-react';
 import { fetchDashboard } from '../../services/adminService';
+import { subscribeDemoBridge } from '../../services/localDemoBridge';
 import { AdminGuideReviewScreen } from '../screens/AdminGuideReviewScreen';
 import { AdminSupportInbox } from '../screens/AdminSupportInbox';
 import { DashboardTab } from './DashboardTab';
@@ -38,10 +39,11 @@ export const AdminShell: React.FC<{ adminId: string; adminName: string; onLogout
   const setTab = (t: AdminTab) => { setTabState(t); setMenuOpen(false); window.scrollTo({ top: 0 }); };
   const stats = useLoad(fetchDashboard, []);
 
-  // segarkan penanda berkala
+  // segarkan penanda berkala + real-time BroadcastChannel/storage
   useEffect(() => {
-    const t = setInterval(() => void stats.reload(), 60000);
-    return () => clearInterval(t);
+    const unsub = subscribeDemoBridge(() => void stats.reload());
+    const t = setInterval(() => void stats.reload(), 5000);
+    return () => { unsub(); clearInterval(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

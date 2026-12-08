@@ -229,6 +229,20 @@ export const AIChatbotWidget: React.FC = () => {
                         </button>
                       </div>
                     )}
+
+                    {/* Opsi Jawaban Tidak Membantu -> Eskalasi langsung ke Admin */}
+                    {msg.sender === 'ai' && !msg.ticketId && msg.id !== 'm-welcome' && (
+                      <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <span className="text-[10px] text-slate-400">Butuh bantuan langsung?</span>
+                        <button
+                          type="button"
+                          onClick={() => void escalateToAdmin()}
+                          className="text-[10px] font-bold text-purple-700 hover:text-purple-900 hover:underline flex items-center gap-1"
+                        >
+                          <span>Jawaban tidak membantu • Hubungi Admin →</span>
+                        </button>
+                      </div>
+                    )}
                   </div>
                   <span className="text-[9px] text-slate-400 mt-1 px-1">{msg.timestamp}</span>
                 </div>

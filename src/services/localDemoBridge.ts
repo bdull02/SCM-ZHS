@@ -2,6 +2,20 @@ import { MOCK_GUIDES, type Guide } from '../data/mockData';
 import { AVAILABLE_DESTINATIONS } from '../data/bookingExtras';
 import type { BookingState, DirectChatMessage } from '../store/useAppStore';
 import type { AdminTicket, AppNotification, SupportMessage, SupportTicket } from './tourismService';
+
+export interface LocalWithdrawal {
+  id: string;
+  guide_id: string;
+  guide_name: string;
+  amount: number;
+  bank_name: string;
+  account_holder: string;
+  account_number: string;
+  status: 'requested' | 'processed' | 'rejected';
+  created_at: string;
+  processed_at: string | null;
+  admin_note: string | null;
+}
 import { parseQrPayload } from '../lib/qrToken';
 
 const STORAGE_KEY = 'zhs_demo_shared_v1';
@@ -28,6 +42,7 @@ interface LocalSharedDb {
   points: Record<string, number>;
   supportTickets?: AdminTicket[];
   supportMessages?: SupportMessage[];
+  withdrawals?: LocalWithdrawal[];
 }
 
 const DEFAULT_GUIDE: LocalGuideEntry = {
@@ -65,7 +80,8 @@ const emptyDb = (): LocalSharedDb => ({
   notifications: {},
   points: {},
   supportTickets: [],
-  supportMessages: []
+  supportMessages: [],
+  withdrawals: []
 });
 
 function readDb(): LocalSharedDb {
@@ -99,7 +115,8 @@ function readDb(): LocalSharedDb {
       notifications: parsed.notifications && typeof parsed.notifications === 'object' ? parsed.notifications : {},
       points: parsed.points && typeof parsed.points === 'object' ? parsed.points : {},
       supportTickets: Array.isArray(parsed.supportTickets) ? parsed.supportTickets : [],
-      supportMessages: Array.isArray(parsed.supportMessages) ? parsed.supportMessages : []
+      supportMessages: Array.isArray(parsed.supportMessages) ? parsed.supportMessages : [],
+      withdrawals: Array.isArray(parsed.withdrawals) ? parsed.withdrawals : []
     };
     if (expiredChanged) {
       writeDb(result, false);
@@ -646,6 +663,53 @@ export function sendDemoTicketMessage(
   }
   writeDb(db);
   return msg;
+}
+
+export function getLocalBookingsAll(): BookingState[] {
+  return readDb().bookings;
+}
+
+export function createDemoWithdrawal(
+  guideId: string,
+  guideName: string,
+  amount: number,
+  bankName: string,
+  accountNumber: string,
+  accountHolder: string
+): LocalWithdrawal {
+  const db = readDb();
+  const entry: LocalWithdrawal = {
+    id: `WD-${Date.now().toString().slice(-6)}`,
+    guide_id: guideId,
+    guide_name: guideName || 'Pemandu ZHS',
+    amount,
+    bank_name: bankName,
+    account_holder: accountHolder,
+    account_number: accountNumber,
+    status: 'requested',
+    created_at: new Date().toISOString(),
+    processed_at: null,
+    admin_note: null
+  };
+  db.withdrawals = [entry, ...(db.withdrawals ?? [])];
+  writeDb(db);
+  return entry;
+}
+
+export function fetchDemoWithdrawals(status = ''): LocalWithdrawal[] {
+  const list = readDb().withdrawals ?? [];
+  return status ? list.filter((w) => w.status === status) : list;
+}
+
+export function processDemoWithdrawal(id: string, approve: boolean, note?: string): void {
+  const db = readDb();
+  const item = (db.withdrawals ?? []).find((w) => w.id === id);
+  if (item) {
+    item.status = approve ? 'processed' : 'rejected';
+    item.processed_at = new Date().toISOString();
+    item.admin_note = note ?? null;
+    writeDb(db);
+  }
 }
 
 export function setDemoTicketClosed(ticketId: string, closed: boolean): void {

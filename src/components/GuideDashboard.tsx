@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import { AVAILABLE_DESTINATIONS } from '../data/bookingExtras';
 import { downloadGuideBookPdf } from '../lib/guideBook';
-import { getLocalGuideState, registerLocalGuideAccount } from '../services/localDemoBridge';
+import { createDemoWithdrawal, getLocalGuideState, registerLocalGuideAccount } from '../services/localDemoBridge';
 import { QrScannerBox } from './QrScannerBox';
 import { 
   UserCheck, ShieldCheck, Calendar, DollarSign, 
@@ -193,16 +193,24 @@ export const GuideDashboard: React.FC = () => {
       return;
     }
     await withdrawGuideBalance();
-    const entry = {
-      id: `WD-${Date.now().toString().slice(-6)}`,
-      bank: withdrawBank.trim(),
-      account: withdrawAcc.trim(),
-      holder: withdrawHolder.trim(),
-      amount: amt,
+    const entry = createDemoWithdrawal(
+      currentUser?.id ?? 'guide-dummy-01',
+      currentUser?.name ?? 'Pemandu ZHS',
+      amt,
+      withdrawBank.trim(),
+      withdrawAcc.trim(),
+      withdrawHolder.trim()
+    );
+    const localEntry = {
+      id: entry.id,
+      bank: entry.bank_name,
+      account: entry.account_number,
+      holder: entry.account_holder,
+      amount: entry.amount,
       status: 'Diproses (1x24 Jam)',
       date: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
     };
-    const nextHist = [entry, ...withdrawHistory];
+    const nextHist = [localEntry, ...withdrawHistory];
     setWithdrawHistory(nextHist);
     if (typeof window !== 'undefined' && currentUser) {
       window.localStorage.setItem(`zhs_guide_withdrawals_${currentUser.id}`, JSON.stringify(nextHist));
