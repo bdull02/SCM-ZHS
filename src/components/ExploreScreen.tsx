@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useAppStore } from '../store/useAppStore';
-import { useLanguage } from '../lib/i18n';
+import { trCategory, useLanguage } from '../lib/i18n';
 import { Guide, MOCK_GUIDES, MOCK_UMKM } from '../data/mockData';
 import { AVAILABLE_DESTINATIONS } from '../data/bookingExtras';
 import { getGuideTestimonials, syncFromServerBridge, syncLocalGuidesToMock } from '../services/localDemoBridge';
@@ -28,7 +28,7 @@ interface TourCardData {
 
 export const ExploreScreen: React.FC = () => {
   const { setActiveScreen, openDestination, startBooking, setBookingDate } = useAppStore();
-  const { tr } = useLanguage();
+  const { isEn, tr } = useLanguage();
   const [exploreMode, setExploreMode] = useState<'catalog' | 'smart-search'>('catalog');
   const [activeCategory, setActiveCategory] = useState<string>('Semua');
   const [sortBy, setSortBy] = useState<'populer' | 'rating' | 'harga'>('populer');
@@ -68,7 +68,7 @@ export const ExploreScreen: React.FC = () => {
     id: d.id,
     title: d.title,
     category: categoryOf(d.category),
-    guide: 'Pemandu Terverifikasi ZHS',
+    guide: tr('Pemandu Terverifikasi ZHS', 'ZHS Verified Guide'),
     location: d.location,
     rating: d.rating.split('/')[0],
     reviewsCount: d.reviewsCount ?? 0,
@@ -238,7 +238,7 @@ export const ExploreScreen: React.FC = () => {
                       : 'bg-slate-100 hover:bg-slate-200 text-[#2B2B2B]'
                   }`}
                 >
-                  {cat}
+                  {trCategory(cat, isEn)}
                 </button>
               ))}
             </div>
@@ -247,7 +247,7 @@ export const ExploreScreen: React.FC = () => {
             <div className="flex items-center gap-1.5 text-xs shrink-0 flex-wrap pt-1 md:pt-0">
               <span className="text-[#7A818C] font-semibold mr-1 flex items-center gap-1">
                 <SlidersHorizontal className="w-3.5 h-3.5 text-[#1F3A5F]" />
-                Urutkan:
+                {tr('Urutkan:', 'Sort by:')}
               </span>
               {(['populer', 'rating', 'harga'] as const).map((s) => (
                 <button
@@ -259,7 +259,7 @@ export const ExploreScreen: React.FC = () => {
                       : 'text-[#2B2B2B] hover:bg-slate-100 border border-transparent'
                   }`}
                 >
-                  {s === 'populer' ? 'Terpopuler' : s === 'rating' ? 'Rating' : 'Harga'}
+                  {s === 'populer' ? tr('Terpopuler', 'Popular') : s === 'rating' ? 'Rating' : tr('Harga', 'Price')}
                 </button>
               ))}
             </div>
@@ -272,34 +272,35 @@ export const ExploreScreen: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <h3 className="text-base sm:text-lg font-black text-[#2B2B2B]">
-                Spot Wisata Terkurasi
+                {tr('Spot Wisata Terkurasi', 'Curated Tour Spots')}
               </h3>
               <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#F5B97A]/20 text-[#1F3A5F] border border-[#F5B97A]/40 font-bold shrink-0">
-                {filteredTours.length} Spot
+                {filteredTours.length} {tr('Spot', 'Spots')}
               </span>
             </div>
 
             <div className="text-xs text-[#2F6B3A] font-semibold flex items-center gap-1.5 self-start sm:self-auto">
               <ShieldCheck className="w-3.5 h-3.5 text-[#2F6B3A] shrink-0" />
-              <span>Perlindungan Escrow 100%</span>
+              <span>{tr('Perlindungan Escrow 100%', '100% Escrow Protection')}</span>
             </div>
           </div>
 
           {filteredTours.length === 0 ? (
             <div className="bg-white border border-slate-200 rounded-3xl p-10 text-center space-y-3 shadow-sm">
               <div className="text-3xl">🔍</div>
-              <h4 className="font-bold text-[#2B2B2B] text-base">Tidak Ada Spot yang Cocok</h4>
+              <h4 className="font-bold text-[#2B2B2B] text-base">{tr('Tidak Ada Spot yang Cocok', 'No Matching Spots Found')}</h4>
               <p className="text-xs text-[#7A818C] max-w-sm mx-auto">
-                Coba ubah kata kunci pencarian atau pilih kategori "Semua" untuk melihat seluruh destinasi terkurasi ZHS.
+                {tr('Coba ubah kata kunci pencarian atau pilih kategori "Semua" untuk melihat seluruh destinasi terkurasi ZHS.', 'Try adjusting your search keywords or select "All" to view all ZHS curated destinations.')}
               </p>
               <button
                 onClick={() => {
                   setSearchQuery('');
                   setActiveCategory('Semua');
+                  setMaxBudget(null);
                 }}
                 className="px-4 py-2 bg-[#1F3A5F] text-white text-xs font-bold rounded-full"
               >
-                Reset Filter
+                {tr('Reset Filter', 'Reset Filters')}
               </button>
             </div>
           ) : (
@@ -321,7 +322,7 @@ export const ExploreScreen: React.FC = () => {
                       <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
                       
                       <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#0F172A]/90 backdrop-blur-md text-[10px] font-extrabold !text-white border border-white/20 shadow-md">
-                        {tour.category}
+                        {trCategory(tour.category, isEn)}
                       </span>
 
                       <div className="absolute top-3 right-3 flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-xs font-bold text-white shadow-sm">
@@ -342,7 +343,7 @@ export const ExploreScreen: React.FC = () => {
                       </h4>
 
                       <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                        <span className="text-[11px] font-semibold text-slate-700">Pemandu:</span>
+                        <span className="text-[11px] font-semibold text-slate-700">{tr('Pemandu:', 'Guide:')}</span>
                         <span className="font-bold text-[#19324d] flex items-center gap-1">
                           {tour.guide}
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
@@ -368,11 +369,11 @@ export const ExploreScreen: React.FC = () => {
                     <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
                       <div>
                         <span className="text-[10px] text-[#7A818C] font-medium block">
-                          Tiket & Pemandu Mulai
+                          {tr('Tiket & Pemandu Mulai', 'Tickets & Guide From')}
                         </span>
                         <span className="text-base font-black text-[#1F3A5F]">
                           Rp {tour.pricePerPerson.toLocaleString('id-ID')}
-                          <span className="text-[10px] font-normal text-[#7A818C] ml-1">/org</span>
+                          <span className="text-[10px] font-normal text-[#7A818C] ml-1">{tr('/org', '/pax')}</span>
                         </span>
                       </div>
 
@@ -383,7 +384,7 @@ export const ExploreScreen: React.FC = () => {
                         }}
                         className="px-4 py-2 bg-[#1F3A5F] hover:bg-[#162B46] text-white font-extrabold text-xs uppercase tracking-wider rounded-xl shadow-xs active:scale-95 transition-all flex items-center gap-1"
                       >
-                        <span>Pesan</span>
+                        <span>{tr('Pesan', 'Book')}</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </button>
                     </div>

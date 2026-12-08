@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAppStore } from '../store/useAppStore';
+import { useLanguage } from '../lib/i18n';
 import { 
   Sparkles, Sliders, CheckCircle2, MapPin, 
   ArrowRight, Store, Calendar, Users, RefreshCw, X, Compass, ArrowLeft, Star
@@ -27,6 +28,7 @@ export const SmartMatchView: React.FC<SmartMatchViewProps> = ({
     toggleAiDrawer,
     setActiveScreen
   } = useAppStore();
+  const { tr } = useLanguage();
 
   const [hasSearched, setHasSearched] = useState(smartMatchResults.length > 0);
   const [isCalculating, setIsCalculating] = useState(false);
@@ -54,15 +56,15 @@ export const SmartMatchView: React.FC<SmartMatchViewProps> = ({
   const handleMatch = () => {
     setFormError('');
     if (!smartMatchCriteria.date) {
-      setFormError('Tanggal tur wajib diisi terlebih dahulu.');
+      setFormError(tr('Tanggal tur wajib diisi terlebih dahulu.', 'Tour date is required first.'));
       return;
     }
     if (smartMatchCriteria.date < todayIso) {
-      setFormError('Tanggal tur tidak boleh di masa lalu. Pilih tanggal hari ini atau mendatang.');
+      setFormError(tr('Tanggal tur tidak boleh di masa lalu. Pilih tanggal hari ini atau mendatang.', 'Tour date cannot be in the past. Pick today or a future date.'));
       return;
     }
     if (!Number.isFinite(smartMatchCriteria.participants) || smartMatchCriteria.participants < 1) {
-      setFormError('Jumlah peserta minimal 1 orang.');
+      setFormError(tr('Jumlah peserta minimal 1 orang.', 'Minimum 1 participant is required.'));
       return;
     }
     setIsCalculating(true);
@@ -84,7 +86,7 @@ export const SmartMatchView: React.FC<SmartMatchViewProps> = ({
             className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#19324d] hover:underline"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Kembali ke Jelajahi</span>
+            <span>{tr('Kembali ke Jelajahi', 'Back to Explore')}</span>
           </button>
           <h1 className="text-base sm:text-lg font-black text-[#19324d]">
             Smart Match AI Engine
@@ -100,13 +102,16 @@ export const SmartMatchView: React.FC<SmartMatchViewProps> = ({
           <div className="max-w-2xl space-y-1.5">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold">
               <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-              <span>Smart Search: Demand & Supply Matching</span>
+              <span>Smart Search: Demand &amp; Supply Matching</span>
             </div>
             <h2 className="text-xl sm:text-2xl font-black text-[#19324d] tracking-tight">
-              Pencarian Cerdas Destinasi Wisata &amp; Paket Tur
+              {tr('Pencarian Cerdas Destinasi Wisata & Paket Tur', 'Smart Search for Destinations & Tour Packages')}
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Algoritma sistem mencocokkan minat, lokasi, dan budget Anda langsung dengan database destinasi wisata Zamzam Hidden Spot, ketersediaan pemandu BNSP, dan mitra UMKM lokal.
+              {tr(
+                'Algoritma sistem mencocokkan minat, lokasi, dan budget Anda langsung dengan database destinasi wisata Zamzam Hidden Spot, ketersediaan pemandu BNSP, dan mitra UMKM lokal.',
+                'Our matching algorithm pairs your interests, location, and budget directly with Zamzam Hidden Spot destinations, BNSP-certified guide availability, and local MSME partners.'
+              )}
             </p>
           </div>
 
@@ -115,7 +120,7 @@ export const SmartMatchView: React.FC<SmartMatchViewProps> = ({
               onClick={onBackToCatalog}
               className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-[#19324d] text-xs font-bold rounded-2xl transition-colors whitespace-nowrap self-start sm:self-auto"
             >
-              ← Kembali ke Katalog Destinasi
+              {tr('← Kembali ke Katalog Destinasi', '← Back to Destination Catalog')}
             </button>
           )}
         </div>
@@ -128,17 +133,17 @@ export const SmartMatchView: React.FC<SmartMatchViewProps> = ({
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h3 className="font-extrabold text-[#19324d] text-sm sm:text-base flex items-center gap-2">
                 <Sliders className="w-4 h-4 text-amber-500" />
-                <span>Input Kebutuhan Wisata (Demand)</span>
+                <span>{tr('Input Kebutuhan Wisata (Demand)', 'Tour Preferences (Demand)')}</span>
               </h3>
               <span className="text-[10px] bg-sky-50 text-sky-800 border border-sky-200 px-2 py-0.5 rounded-full font-bold">
-                Filter Cerdas Aktif
+                {tr('Filter Cerdas Aktif', 'Smart Filter Active')}
               </span>
             </div>
 
             {/* Interest */}
             <div className="space-y-1.5">
               <label className="block text-xs font-bold text-slate-700">
-                Kategori Minat Wisata
+                {tr('Kategori Minat Wisata', 'Tour Interest Category')}
               </label>
               <select
                 value={smartMatchCriteria.interest}
@@ -156,11 +161,11 @@ export const SmartMatchView: React.FC<SmartMatchViewProps> = ({
               <div className="flex items-center justify-between">
                 <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                   <MapPin className="w-3.5 h-3.5 text-red-500" />
-                  <span>Deteksi Lokasi GPS</span>
+                  <span>{tr('Deteksi Lokasi GPS', 'GPS Location Detection')}</span>
                 </label>
                 <div className="flex items-center gap-2">
                   <span className="text-[11px] text-slate-500">
-                    {smartMatchCriteria.useGps ? 'GPS Otomatis' : 'Input Manual'}
+                    {smartMatchCriteria.useGps ? tr('GPS Otomatis', 'Auto GPS') : tr('Input Manual', 'Manual Input')}
                   </span>
                   <input
                     type="checkbox"
@@ -174,7 +179,7 @@ export const SmartMatchView: React.FC<SmartMatchViewProps> = ({
               {!smartMatchCriteria.useGps ? (
                 <input
                   type="text"
-                  placeholder="Ketik Kota / Wilayah Destinasi"
+                  placeholder={tr('Ketik Kota / Wilayah Destinasi', 'Type City / Destination Area')}
                   value={smartMatchCriteria.manualCity}
                   onChange={(e) => setSmartMatchCriteria({ manualCity: e.target.value })}
                   className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:outline-none focus:border-[#19324d] focus:bg-white transition-colors"
@@ -182,7 +187,7 @@ export const SmartMatchView: React.FC<SmartMatchViewProps> = ({
               ) : (
                 <div className="p-2.5 bg-sky-50 border border-sky-200 rounded-xl text-xs text-sky-800 flex items-center gap-2 font-medium">
                   <MapPin className="w-4 h-4 text-sky-600 shrink-0" />
-                  <span className="truncate">GPS Terdeteksi: Radius 15km Purwakarta & Jawa Barat</span>
+                  <span className="truncate">{tr('GPS Terdeteksi: Radius 15km Purwakarta & Jawa Barat', 'GPS Detected: 15km Radius Purwakarta & West Java')}</span>
                 </div>
               )}
             </div>
@@ -192,7 +197,7 @@ export const SmartMatchView: React.FC<SmartMatchViewProps> = ({
               <div className="space-y-1">
                 <label className="block text-xs font-bold text-slate-700 flex items-center gap-1">
                   <Calendar className="w-3.5 h-3.5 text-slate-500" />
-                  <span>Tanggal Tur</span>
+                  <span>{tr('Tanggal Tur', 'Tour Date')}</span>
                 </label>
                 <input
                   type="date"
@@ -206,7 +211,7 @@ export const SmartMatchView: React.FC<SmartMatchViewProps> = ({
               <div className="space-y-1">
                 <label className="block text-xs font-bold text-slate-700 flex items-center gap-1">
                   <Users className="w-3.5 h-3.5 text-slate-500" />
-                  <span>Jumlah Peserta</span>
+                  <span>{tr('Jumlah Peserta', 'Participants')}</span>
                 </label>
                 <input
                   type="number"
@@ -222,7 +227,7 @@ export const SmartMatchView: React.FC<SmartMatchViewProps> = ({
             {/* Budget Slider */}
             <div className="space-y-1.5">
               <div className="flex justify-between items-center">
-                <label className="text-xs font-bold text-slate-700">Target Budget Tur</label>
+                <label className="text-xs font-bold text-slate-700">{tr('Target Budget Tur', 'Target Tour Budget')}</label>
                 <span className="text-xs font-black text-[#19324d]">
                   Rp {smartMatchCriteria.budget.toLocaleString('id-ID')}
                 </span>
@@ -241,7 +246,7 @@ export const SmartMatchView: React.FC<SmartMatchViewProps> = ({
             {/* WEIGHTED SCORING INFO PANEL */}
             <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
               <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider block">
-                Bobot Kalkulasi Algoritma (100%):
+                {tr('Bobot Kalkulasi Algoritma (100%):', 'Algorithm Scoring Weights (100%):')}
               </span>
               <div className="grid grid-cols-3 gap-1.5 text-[10px]">
                 <div className="p-1.5 bg-white rounded border border-slate-200">
@@ -249,11 +254,11 @@ export const SmartMatchView: React.FC<SmartMatchViewProps> = ({
                   <span className="font-bold text-amber-600">25%</span>
                 </div>
                 <div className="p-1.5 bg-white rounded border border-slate-200">
-                  <span className="text-slate-500 block">Minat:</span>
+                  <span className="text-slate-500 block">{tr('Minat:', 'Interest:')}</span>
                   <span className="font-bold text-amber-600">25%</span>
                 </div>
                 <div className="p-1.5 bg-white rounded border border-slate-200">
-                  <span className="text-slate-500 block">Jarak GPS:</span>
+                  <span className="text-slate-500 block">{tr('Jarak GPS:', 'GPS Distance:')}</span>
                   <span className="font-bold text-sky-600">15%</span>
                 </div>
                 <div className="p-1.5 bg-white rounded border border-slate-200">
@@ -261,7 +266,7 @@ export const SmartMatchView: React.FC<SmartMatchViewProps> = ({
                   <span className="font-bold text-emerald-600">15%</span>
                 </div>
                 <div className="p-1.5 bg-white rounded border border-slate-200">
-                  <span className="text-slate-500 block">Riwayat:</span>
+                  <span className="text-slate-500 block">{tr('Riwayat:', 'History:')}</span>
                   <span className="font-bold text-purple-600">10%</span>
                 </div>
                 <div className="p-1.5 bg-white rounded border border-slate-200">

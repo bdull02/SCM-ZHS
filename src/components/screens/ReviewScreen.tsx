@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { useAppStore } from '../../store/useAppStore';
+import { useLanguage } from '../../lib/i18n';
 import { Star, ArrowLeft, QrCode, CheckCircle2, Camera, X, Image } from 'lucide-react';
 
 const RATING_CATEGORIES = [
@@ -19,6 +20,7 @@ const RATING_LABELS: Record<number, string> = {
 
 export const ReviewScreen: React.FC = () => {
   const { activeBooking, setActiveScreen, completeTourCheckOut } = useAppStore();
+  const { tr } = useLanguage();
 
   const [ratings, setRatings] = useState<Record<string, number>>({
     knowledge: activeBooking.reviewRating || 5,
@@ -63,7 +65,7 @@ export const ReviewScreen: React.FC = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (reviewText.trim().length < 20) {
-      setMinCharError('Ulasan minimal 20 karakter');
+      setMinCharError(tr('Ulasan minimal 20 karakter', 'Review must be at least 20 characters'));
       return;
     }
     setMinCharError('');
@@ -79,16 +81,19 @@ export const ReviewScreen: React.FC = () => {
             <QrCode className="w-8 h-8" />
           </div>
           <h2 className="text-lg font-black text-[#19324d]">
-            Menunggu Check-Out E-Tiket QR
+            {tr('Menunggu Check-Out E-Tiket QR', 'Waiting for E-Ticket QR Check-Out')}
           </h2>
           <p className="text-xs text-slate-500 leading-relaxed">
-            Rating dan ulasan pemandu hanya dapat diberikan setelah pemandu memindai <strong>E-Tiket Check-Out QR</strong> Anda dan status tur berubah menjadi <strong>Telah Selesai</strong>.
+            {tr(
+              'Rating dan ulasan pemandu hanya dapat diberikan setelah pemandu memindai E-Tiket Check-Out QR Anda dan status tur berubah menjadi Telah Selesai.',
+              'Guide rating and review can only be submitted after your guide scans your Check-Out E-Ticket QR and the tour status becomes Completed.'
+            )}
           </p>
           <button
             onClick={() => setActiveScreen('live-tour')}
             className="w-full py-3 bg-[#19324d] hover:bg-[#122438] text-white font-bold text-xs uppercase tracking-wider rounded-2xl shadow-sm cursor-pointer"
           >
-            Buka E-Tiket &amp; Live Tour
+            {tr('Buka E-Tiket & Live Tour', 'Open E-Ticket & Live Tour')}
           </button>
         </div>
       </div>
@@ -107,7 +112,7 @@ export const ReviewScreen: React.FC = () => {
           <ArrowLeft className="w-5 h-5" />
         </button>
         <h1 className="text-sm font-bold uppercase tracking-wider text-[#19324d]">
-          Beri Ulasan & Selesaikan Tur
+          {tr('Beri Ulasan & Selesaikan Tur', 'Leave Review & Complete Tour')}
         </h1>
         <div className="w-5" />
       </div>
@@ -118,19 +123,19 @@ export const ReviewScreen: React.FC = () => {
           <div className="w-20 h-20 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center">
             <CheckCircle2 className="w-12 h-12" />
           </div>
-          <h2 className="text-2xl font-extrabold text-[#19324d]">Ulasan Berhasil Dikirim!</h2>
+          <h2 className="text-2xl font-extrabold text-[#19324d]">{tr('Ulasan Berhasil Dikirim!', 'Review Submitted!')}</h2>
           <p className="text-xs text-slate-600 max-w-xs mx-auto leading-relaxed">
-            Terima kasih atas ulasan Anda! Dana Escrow sebesar{' '}
-            <strong>Rp {activeBooking.totalAmount.toLocaleString('id-ID')}</strong> telah dicairkan ke Pemandu{' '}
+            {tr('Terima kasih atas ulasan Anda! Dana Escrow sebesar', 'Thank you for your review! Escrow funds of')}{' '}
+            <strong>Rp {activeBooking.totalAmount.toLocaleString('id-ID')}</strong> {tr('telah dicairkan ke Pemandu', 'have been released to Guide')}{' '}
             <strong>{activeBooking.guide?.name}</strong>.
           </p>
 
           <div className="p-3 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-900 font-bold max-w-xs mx-auto">
-            🎉 +100 Poin Gamifikasi Ditambahkan ke Akun Anda!
+            {tr('🎉 +100 Poin Gamifikasi Ditambahkan ke Akun Anda!', '🎉 +100 Gamification Points Added to Your Account!')}
           </div>
 
           <div className="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 max-w-xs mx-auto">
-            Status ulasan: <strong className="text-[#19324d]">Sudah Diulas ✓</strong>
+            {tr('Status ulasan:', 'Review status:')} <strong className="text-[#19324d]">{tr('Sudah Diulas ✓', 'Reviewed ✓')}</strong>
           </div>
 
           <div className="space-y-2 pt-2 max-w-xs mx-auto">
@@ -138,13 +143,13 @@ export const ReviewScreen: React.FC = () => {
               onClick={() => setActiveScreen('booking-detail')}
               className="w-full py-3.5 bg-[#19324d] hover:bg-[#122438] text-white font-bold text-xs uppercase tracking-wider rounded-full shadow-md block transition-all"
             >
-              Lihat Riwayat Booking
+              {tr('Lihat Riwayat Booking', 'View Booking History')}
             </button>
             <button
               onClick={() => setActiveScreen('home')}
               className="w-full py-2.5 bg-white border border-slate-300 text-slate-700 font-bold text-xs rounded-full hover:bg-slate-50 block transition-all"
             >
-              Kembali ke Beranda
+              {tr('Kembali ke Beranda', 'Back to Home')}
             </button>
           </div>
         </div>
@@ -159,10 +164,10 @@ export const ReviewScreen: React.FC = () => {
               className="w-20 h-20 rounded-full object-cover border-4 border-[#19324d] mx-auto shadow-md"
             />
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-              PEMANDU WISATA ANDA
+              {tr('PEMANDU WISATA ANDA', 'YOUR TOUR GUIDE')}
             </span>
             <h3 className="text-lg font-extrabold text-[#19324d]">
-              {activeBooking.guide?.name || 'Pemandu ZHS'}
+              {activeBooking.guide?.name || tr('Pemandu ZHS', 'ZHS Guide')}
             </h3>
             <p className="text-xs text-slate-500">{activeBooking.title}</p>
           </div>
@@ -170,7 +175,7 @@ export const ReviewScreen: React.FC = () => {
           {/* ─── MULTI-KATEGORI RATING (Flow 5.1.7 step 5) ─── */}
           <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-4 shadow-sm">
             <h4 className="text-xs font-bold text-[#19324d] uppercase tracking-wider">
-              Rating per Kategori
+              {tr('Rating per Kategori', 'Rating by Category')}
             </h4>
             {RATING_CATEGORIES.map((cat) => (
               <div key={cat.key} className="space-y-1">
@@ -199,7 +204,7 @@ export const ReviewScreen: React.FC = () => {
 
             {/* Average Rating Badge */}
             <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-              <span className="text-xs text-slate-500">Rating Keseluruhan</span>
+              <span className="text-xs text-slate-500">{tr('Rating Keseluruhan', 'Overall Rating')}</span>
               <div className="flex items-center gap-1.5">
                 <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
                 <span className="text-sm font-extrabold text-[#19324d]">{avgRating}.0 / 5</span>
@@ -210,7 +215,7 @@ export const ReviewScreen: React.FC = () => {
           {/* ─── ULASAN NARASI (Flow 5.1.7 step 6) ─── */}
           <div className="space-y-1.5">
             <label className="block text-[10px] font-bold text-slate-600 uppercase tracking-wider">
-              Ulasan Naratif
+              {tr('Ulasan Naratif', 'Written Review')}
             </label>
             <textarea
               rows={4}
@@ -220,14 +225,14 @@ export const ReviewScreen: React.FC = () => {
                 setReviewText(e.target.value);
                 if (e.target.value.trim().length >= 20) setMinCharError('');
               }}
-              placeholder="Ceritakan pengalaman Anda bersama pemandu... (min. 20 karakter)"
+              placeholder={tr('Ceritakan pengalaman Anda bersama pemandu... (min. 20 karakter)', 'Tell us about your experience with the guide... (min. 20 chars)')}
               className={`w-full p-4 bg-white border rounded-2xl text-xs text-slate-800 focus:outline-none shadow-sm leading-relaxed transition-colors ${
                 minCharError ? 'border-red-400 focus:border-red-500' : 'border-slate-300 focus:border-[#19324d]'
               }`}
             />
             <div className="flex justify-between">
               <p className={`text-[10px] ${minCharError ? 'text-red-500 font-semibold' : 'text-slate-400 italic'}`}>
-                {minCharError || `"Ulasan Anda membantu UMKM lokal dan memperkuat reputasi pemandu!"`}
+                {minCharError || tr('"Ulasan Anda membantu UMKM lokal dan memperkuat reputasi pemandu!"', '"Your review supports local MSMEs and strengthens guide reputation!"')}
               </p>
               <span className={`text-[10px] font-mono ${reviewText.length < 20 ? 'text-red-400' : 'text-slate-400'}`}>
                 {reviewText.length}/20+
@@ -238,7 +243,7 @@ export const ReviewScreen: React.FC = () => {
           {/* ─── UPLOAD FOTO OPSIONAL (Flow 5.1.7 step 7) ─── */}
           <div className="space-y-2">
             <label className="block text-[10px] font-bold text-slate-600 uppercase tracking-wider">
-              Foto Pendukung <span className="text-slate-400 font-normal normal-case">(Opsional, maks. 5)</span>
+              {tr('Foto Pendukung', 'Supporting Photos')} <span className="text-slate-400 font-normal normal-case">{tr('(Opsional, maks. 5)', '(Optional, max 5)')}</span>
             </label>
             <div className="flex flex-wrap gap-2">
               {photos.map((photo, idx) => (
@@ -260,7 +265,7 @@ export const ReviewScreen: React.FC = () => {
                   className="w-16 h-16 rounded-xl border-2 border-dashed border-slate-300 flex flex-col items-center justify-center text-slate-400 hover:border-[#19324d] hover:text-[#19324d] transition-colors"
                 >
                   <Camera className="w-5 h-5" />
-                  <span className="text-[9px] mt-0.5">Tambah</span>
+                  <span className="text-[9px] mt-0.5">{tr('Tambah', 'Add')}</span>
                 </button>
               )}
               <input
@@ -275,7 +280,7 @@ export const ReviewScreen: React.FC = () => {
             {photos.length === 0 && (
               <p className="text-[10px] text-slate-400 flex items-center gap-1">
                 <Image className="w-3.5 h-3.5" />
-                <span>Unggah foto untuk memperkuat ulasan Anda</span>
+                <span>{tr('Unggah foto untuk memperkuat ulasan Anda', 'Upload photos to support your review')}</span>
               </p>
             )}
           </div>
@@ -283,7 +288,7 @@ export const ReviewScreen: React.FC = () => {
           {/* ─── TIP QRIS OPSIONAL (Disamakan dengan QRIS Pembayaran) ─── */}
           <div className="p-5 bg-white border border-slate-200 rounded-2xl text-center space-y-3 shadow-sm">
             <span className="text-[11px] font-bold text-[#19324d] uppercase tracking-wider block">
-              Tip untuk Pemandu (Opsional)
+              {tr('Tip untuk Pemandu (Opsional)', 'Tip for Guide (Optional)')}
             </span>
             <img
               src="/qris-demo.jpg"
@@ -291,14 +296,14 @@ export const ReviewScreen: React.FC = () => {
               className="w-full max-w-[240px] mx-auto rounded-2xl border border-slate-300 shadow-sm"
             />
             <div className="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-[11px] text-amber-900 max-w-xs mx-auto">
-              Scan QRIS di atas melalui e-wallet / m-banking untuk memberi apresiasi tip langsung (nominal bebas).
+              {tr('Scan QRIS di atas melalui e-wallet / m-banking untuk memberi apresiasi tip langsung (nominal bebas).', 'Scan the QRIS above via e-wallet / mobile banking to send a direct tip (any amount).')}
             </div>
             <a
               href="/qris-demo.jpg"
               download="QRIS-Tip-ZHS.jpg"
               className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#19324d] hover:underline"
             >
-              <span>Unduh Gambar QRIS</span>
+              <span>{tr('Unduh Gambar QRIS', 'Download QRIS Image')}</span>
             </a>
           </div>
 
@@ -308,14 +313,14 @@ export const ReviewScreen: React.FC = () => {
               type="submit"
               className="w-full py-3.5 bg-[#19324d] hover:bg-[#122438] text-white font-bold text-xs uppercase tracking-wider rounded-full shadow-md active:scale-98 transition-all"
             >
-              Kirim Ulasan
+              {tr('Kirim Ulasan', 'Submit Review')}
             </button>
             <button
               type="button"
               onClick={() => setActiveScreen('home')}
               className="w-full text-center text-xs text-slate-500 hover:text-slate-800 py-2"
             >
-              Nanti Saja (Ingatkan saya kemudian)
+              {tr('Nanti Saja (Ingatkan saya kemudian)', 'Maybe Later (Remind me later)')}
             </button>
           </div>
 

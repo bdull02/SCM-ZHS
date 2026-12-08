@@ -1,6 +1,7 @@
 import { QRCodeSVG } from 'qrcode.react';
 import React, { useEffect, useState } from 'react';
 import { useAppStore } from '../../store/useAppStore';
+import { useLanguage } from '../../lib/i18n';
 import { buildDynamicQrPayload, getQrSecondsRemaining, getQrTimeBucket } from '../../lib/qrToken';
 import { subscribeDemoBridge } from '../../services/localDemoBridge';
 import { 
@@ -10,6 +11,7 @@ import {
 
 export const LiveTourScreen: React.FC = () => {
   const { activeBooking, setActiveScreen, currentUser, markTourCompleted, openDirectChat, refreshLocalSync } = useAppStore();
+  const { tr } = useLanguage();
   const [activeTab, setActiveTab] = useState<'ticket' | 'session'>('ticket');
   const [emergencyOpen, setEmergencyOpen] = useState(false);
   const [qrBucket, setQrBucket] = useState(() => getQrTimeBucket());
@@ -50,11 +52,11 @@ export const LiveTourScreen: React.FC = () => {
             className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#19324d] hover:underline"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Riwayat Booking</span>
+            <span>{tr('Riwayat Booking', 'My Bookings')}</span>
           </button>
 
           <h1 className="text-base sm:text-lg font-black text-[#19324d]">
-            {activeTab === 'ticket' ? 'E-Tiket Digital' : (isCompleted ? 'Sesi Tur Selesai' : 'Live Tour Session')}
+            {activeTab === 'ticket' ? tr('E-Tiket Digital', 'Digital E-Ticket') : (isCompleted ? tr('Sesi Tur Selesai', 'Tour Completed') : tr('Live Tour Session', 'Live Tour Session'))}
           </h1>
 
           <button
@@ -62,7 +64,7 @@ export const LiveTourScreen: React.FC = () => {
             className="px-2.5 py-1 bg-red-100 text-red-600 rounded-lg text-xs font-bold hover:bg-red-200 flex items-center gap-1"
           >
             <AlertTriangle className="w-3.5 h-3.5" />
-            <span>Bantuan</span>
+            <span>{tr('Bantuan', 'Help')}</span>
           </button>
         </div>
         
@@ -74,7 +76,7 @@ export const LiveTourScreen: React.FC = () => {
               activeTab === 'session' ? 'bg-[#19324d] text-white shadow' : 'text-slate-600'
             }`}
           >
-            {isCompleted ? 'Status Tur (Selesai)' : 'Live Tour (Berjalan)'}
+            {isCompleted ? tr('Status Tur (Selesai)', 'Tour Status (Done)') : tr('Live Tour (Berjalan)', 'Live Tour (Active)')}
           </button>
           <button
             onClick={() => setActiveTab('ticket')}

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { MONTHS_ID, formatDateId } from '../../lib/dates';
 import { useAppStore } from '../../store/useAppStore';
+import { useLanguage } from '../../lib/i18n';
 import { MOCK_GUIDES } from '../../data/mockData';
 import { 
   AVAILABLE_DESTINATIONS, 
@@ -42,6 +43,7 @@ export const BookingConfirmScreen: React.FC = () => {
     bookingBusy,
     setActiveScreen 
   } = useAppStore();
+  const { tr } = useLanguage();
 
   // Modals
   const [destinationModalOpen, setDestinationModalOpen] = useState(false);
@@ -200,11 +202,11 @@ export const BookingConfirmScreen: React.FC = () => {
             className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 hover:border-[#1F3A5F]/40 bg-white text-xs font-bold text-[#2B2B2B] hover:text-[#1F3A5F] shadow-2xs transition-all shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5 text-[#1F3A5F]" />
-            <span>Kembali<span className="hidden sm:inline"> ke Detail Tour</span></span>
+            <span>{tr('Kembali', 'Back')}<span className="hidden sm:inline">{tr(' ke Detail Tour', ' to Tour Detail')}</span></span>
           </button>
 
           <h1 className="text-sm sm:text-lg font-black text-[#2B2B2B] truncate text-center">
-            Konfirmasi & Rincian Reservasi
+            {tr('Konfirmasi & Rincian Reservasi', 'Booking Confirmation & Details')}
           </h1>
 
           <div className="w-10 sm:w-20 shrink-0" />
@@ -214,17 +216,17 @@ export const BookingConfirmScreen: React.FC = () => {
         <div className="hidden md:flex items-center justify-center gap-12 py-3 bg-white border border-slate-200 rounded-2xl shadow-2xs">
           <div className="flex items-center gap-2 text-xs font-bold text-[#1F3A5F]">
             <span className="w-6 h-6 rounded-full bg-[#1F3A5F] text-white flex items-center justify-center text-xs">1</span>
-            <span>Detail Reservasi & Add-On</span>
+            <span>{tr('Detail Reservasi & Add-On', 'Booking Details & Add-Ons')}</span>
           </div>
           <div className="w-12 h-0.5 bg-slate-200" />
           <div className="flex items-center gap-2 text-xs font-semibold text-slate-400">
             <span className="w-6 h-6 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-xs">2</span>
-            <span>Pembayaran Escrow</span>
+            <span>{tr('Pembayaran Escrow', 'Escrow Payment')}</span>
           </div>
           <div className="w-12 h-0.5 bg-slate-200" />
           <div className="flex items-center gap-2 text-xs font-semibold text-slate-400">
             <span className="w-6 h-6 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-xs">3</span>
-            <span>E-Tiket & Check-In</span>
+            <span>{tr('E-Tiket & Check-In', 'E-Ticket & Check-In')}</span>
           </div>
         </div>
 
@@ -238,7 +240,7 @@ export const BookingConfirmScreen: React.FC = () => {
             <div className="p-3.5 bg-sky-50 border border-sky-200 rounded-2xl flex items-center justify-between text-xs text-sky-900 shadow-2xs">
               <div className="flex items-center gap-2">
                 <Compass className="w-4 h-4 text-sky-600 shrink-0" />
-                <span><strong>Trip Fleksibel:</strong> Memilih pemandu tidak mengunci wisata. Anda bebas merubah spot destinasi kapan saja!</span>
+                <span><strong>{tr('Trip Fleksibel:', 'Flexible Trip:')}</strong> {tr('Memilih pemandu tidak mengunci wisata. Anda bebas merubah spot destinasi kapan saja!', 'Choosing a guide does not lock your destination. You can change tour spots anytime!')}</span>
               </div>
             </div>
 
@@ -247,10 +249,10 @@ export const BookingConfirmScreen: React.FC = () => {
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div>
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                    DESTINASI WISATA TERPILIH
+                    {tr('DESTINASI WISATA TERPILIH', 'SELECTED DESTINATION')}
                   </span>
                   <span className="text-xs text-slate-500">
-                    Bisa diubah ke spot mana saja yang ingin dikunjungi
+                    {tr('Bisa diubah ke spot mana saja yang ingin dikunjungi', 'Can be changed to any spot you want to visit')}
                   </span>
                 </div>
                 <button
@@ -259,7 +261,7 @@ export const BookingConfirmScreen: React.FC = () => {
                   className="px-3.5 py-1.5 bg-[#19324d] hover:bg-[#122438] text-white font-bold text-xs rounded-full shadow-2xs transition-all flex items-center gap-1.5"
                 >
                   <Compass className="w-3.5 h-3.5" />
-                  <span>Katalog Wisata</span>
+                  <span>{tr('Katalog Wisata', 'Tour Catalog')}</span>
                 </button>
               </div>
 
@@ -932,11 +934,11 @@ export const BookingConfirmScreen: React.FC = () => {
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-[#19324d] flex items-center gap-1.5">
                   <Tag className="w-3.5 h-3.5 text-[#B8860B]" />
-                  <span>Kode Promo / Voucher</span>
+                  <span>{tr('Kode Promo / Voucher', 'Promo / Voucher Code')}</span>
                 </span>
                 {activeBooking.voucherCode && (
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
-                    Aktif: {activeBooking.voucherCode}
+                    {tr('Aktif:', 'Active:')} {activeBooking.voucherCode}
                   </span>
                 )}
               </div>
@@ -944,7 +946,7 @@ export const BookingConfirmScreen: React.FC = () => {
               {activeBooking.voucherCode ? (
                 <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-xs">
                   <span className="font-semibold text-emerald-800">
-                    Potongan Rp {activeBooking.discountAmount.toLocaleString('id-ID')} ({activeBooking.voucherCode})
+                    {tr('Potongan', 'Discount')} Rp {activeBooking.discountAmount.toLocaleString('id-ID')} ({activeBooking.voucherCode})
                   </span>
                   <button
                     type="button"
@@ -955,7 +957,7 @@ export const BookingConfirmScreen: React.FC = () => {
                     }}
                     className="text-red-600 hover:underline font-bold text-[11px]"
                   >
-                    Hapus
+                    {tr('Hapus', 'Remove')}
                   </button>
                 </div>
               ) : (
@@ -967,7 +969,7 @@ export const BookingConfirmScreen: React.FC = () => {
                       setPromoInput(e.target.value.toUpperCase());
                       if (promoFeedback) setPromoFeedback(null);
                     }}
-                    placeholder="Masukkan kode (misal: ZHSHEMAT)"
+                    placeholder={tr('Masukkan kode (misal: ZHSHEMAT)', 'Enter code (e.g. ZHSHEMAT)')}
                     className="flex-1 px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono uppercase text-slate-800 focus:outline-none focus:border-[#19324d]"
                   />
                   <button
@@ -981,7 +983,7 @@ export const BookingConfirmScreen: React.FC = () => {
                     }}
                     className="px-4 py-2 bg-[#19324d] hover:bg-[#122438] text-white font-bold text-xs rounded-xl disabled:opacity-50"
                   >
-                    {promoBusy ? '...' : 'Pakai'}
+                    {promoBusy ? '...' : tr('Pakai', 'Apply')}
                   </button>
                 </div>
               )}
@@ -998,8 +1000,8 @@ export const BookingConfirmScreen: React.FC = () => {
               <div className="flex items-center gap-2.5">
                 <Sparkles className="w-5 h-5 text-amber-600" />
                 <div>
-                  <span className="text-xs font-bold text-amber-950 block">Promo Poin ZHS</span>
-                  <span className="text-[11px] text-amber-700">Gunakan 500 Poin sebagai diskon</span>
+                  <span className="text-xs font-bold text-amber-950 block">{tr('Promo Poin ZHS', 'ZHS Points Promo')}</span>
+                  <span className="text-[11px] text-amber-700">{tr('Gunakan 500 Poin sebagai diskon', 'Use 500 Points as a discount')}</span>
                 </div>
               </div>
               <button
@@ -1014,7 +1016,7 @@ export const BookingConfirmScreen: React.FC = () => {
             {/* Rincian Biaya Card */}
             <div className="p-5 sm:p-6 bg-white border border-slate-200 rounded-3xl space-y-4 shadow-sm">
               <h3 className="text-sm font-bold text-[#19324d] uppercase tracking-wider pb-2 border-b border-slate-100 flex items-center justify-between">
-                <span>Rincian Biaya Transparan</span>
+                <span>{tr('Rincian Biaya Transparan', 'Transparent Cost Breakdown')}</span>
                 <span className="text-[10px] text-slate-400 font-normal">Escrow System</span>
               </h3>
 
@@ -1022,7 +1024,7 @@ export const BookingConfirmScreen: React.FC = () => {
                 {/* Tour tickets */}
                 <div className="flex justify-between text-slate-600">
                   <span>
-                    Tiket Wisata ({participants}x @Rp {unitPrice.toLocaleString('id-ID')})
+                    {tr('Tiket Wisata', 'Tour Tickets')} ({participants}x @Rp {unitPrice.toLocaleString('id-ID')})
                   </span>
                   <span className="font-semibold text-slate-900">
                     Rp {tourTicketSubtotal.toLocaleString('id-ID')}
@@ -1032,7 +1034,7 @@ export const BookingConfirmScreen: React.FC = () => {
                 {/* Extra guides fee */}
                 {extraGuides > 0 && (
                   <div className="flex justify-between text-amber-800 font-medium">
-                    <span>Pemandu Tambahan ({extraGuides} Co-Guide)</span>
+                    <span>{tr('Pemandu Tambahan', 'Additional Guides')} ({extraGuides} Co-Guide)</span>
                     <span className="font-semibold">
                       Rp {extraGuidesFee.toLocaleString('id-ID')}
                     </span>
@@ -1042,7 +1044,7 @@ export const BookingConfirmScreen: React.FC = () => {
                 {/* Transport fee */}
                 <div className="flex justify-between text-slate-600">
                   <span className="truncate pr-2">
-                    Transportasi: {selectedTransport.name}
+                    {tr('Transportasi:', 'Transportation:')} {selectedTransport.name}
                   </span>
                   <span className="font-semibold text-slate-900 shrink-0">
                     {selectedTransport.price === 0 ? 'Rp 0' : `Rp ${selectedTransport.price.toLocaleString('id-ID')}`}
@@ -1052,7 +1054,7 @@ export const BookingConfirmScreen: React.FC = () => {
                 {/* Food Add-on fee */}
                 {foodSubtotal > 0 && (
                   <div className="flex justify-between text-orange-700 font-medium">
-                    <span>Add-On Kuliner UMKM ({foodCartList.length} menu)</span>
+                    <span>{tr('Add-On Kuliner UMKM', 'MSME Culinary Add-On')} ({foodCartList.length} menu)</span>
                     <span className="font-semibold">
                       Rp {foodSubtotal.toLocaleString('id-ID')}
                     </span>
@@ -1062,7 +1064,7 @@ export const BookingConfirmScreen: React.FC = () => {
                 {/* Discount */}
                 {activeBooking.discountAmount > 0 && (
                   <div className="flex justify-between text-emerald-600 font-semibold">
-                    <span>Potongan Poin Promo</span>
+                    <span>{tr('Potongan Poin Promo', 'Promo Points Discount')}</span>
                     <span>- Rp {activeBooking.discountAmount.toLocaleString('id-ID')}</span>
                   </div>
                 )}
@@ -1070,7 +1072,7 @@ export const BookingConfirmScreen: React.FC = () => {
                 {/* Total */}
                 <div className="pt-3 border-t border-slate-100 flex justify-between items-center text-sm font-extrabold text-[#19324d]">
                   <div>
-                    <span className="block text-xs text-slate-500 font-normal">Total Pembayaran</span>
+                    <span className="block text-xs text-slate-500 font-normal">{tr('Total Pembayaran', 'Total Payment')}</span>
                     <span className="text-xl text-[#19324d] font-black">
                       Rp {activeBooking.totalAmount.toLocaleString('id-ID')}
                     </span>
@@ -1085,9 +1087,12 @@ export const BookingConfirmScreen: React.FC = () => {
               <div className="p-3.5 bg-sky-50 border border-sky-200 rounded-2xl flex items-start gap-2.5 text-xs text-sky-900">
                 <ShieldCheck className="w-5 h-5 text-sky-600 shrink-0 mt-0.5" />
                 <div>
-                  <strong className="block">Dana Aman Terjaga (Escrow)</strong>
+                  <strong className="block">{tr('Dana Aman Terjaga (Escrow)', 'Funds Safely Protected (Escrow)')}</strong>
                   <span className="text-[11px] text-sky-800 leading-snug">
-                    Uang Anda ditahan aman di sistem rekening bersama ZHS dan baru dicairkan setelah tur divalidasi selesai di lokasi.
+                    {tr(
+                      'Uang Anda ditahan aman di sistem rekening bersama ZHS dan baru dicairkan setelah tur divalidasi selesai di lokasi.',
+                      'Your money is safely held in ZHS escrow and only released after the tour is validated on-site.'
+                    )}
                   </span>
                 </div>
               </div>
@@ -1095,10 +1100,13 @@ export const BookingConfirmScreen: React.FC = () => {
               {(!selectedGuide || isSelectedGuideBookedOnDate) && (
                 <div className="p-3 bg-red-50 border border-red-200 rounded-2xl text-[11px] font-bold text-[#C94A4A] text-center">
                   {isSelectedGuideBookedOnDate
-                    ? `Pemandu ${selectedGuide?.name} sudah dibooking pada tanggal ${activeBooking.date}. Pilih tanggal lain atau ganti pemandu.`
+                    ? tr(
+                        `Pemandu ${selectedGuide?.name} sudah dibooking pada tanggal ${activeBooking.date}. Pilih tanggal lain atau ganti pemandu.`,
+                        `Guide ${selectedGuide?.name} is already booked on ${activeBooking.date}. Pick another date or switch guide.`
+                      )
                     : availableGuides.length === 0
-                      ? 'Tidak ada pemandu tersedia untuk destinasi ini. Checkout tidak dapat dilanjutkan.'
-                      : 'Wajib memilih pemandu wisata terlebih dahulu sebelum melanjutkan checkout.'}
+                      ? tr('Tidak ada pemandu tersedia untuk destinasi ini. Checkout tidak dapat dilanjutkan.', 'No guides available for this destination. Checkout cannot proceed.')
+                      : tr('Wajib memilih pemandu wisata terlebih dahulu sebelum melanjutkan checkout.', 'Please select a tour guide before proceeding to checkout.')}
                 </div>
               )}
 
@@ -1111,12 +1119,12 @@ export const BookingConfirmScreen: React.FC = () => {
               >
                 <span>
                   {bookingBusy
-                    ? 'MEMBUAT PESANAN…'
+                    ? tr('MEMBUAT PESANAN…', 'CREATING ORDER…')
                     : isSelectedGuideBookedOnDate
-                      ? 'TANGGAL SUDAH DIBOOKING'
+                      ? tr('TANGGAL SUDAH DIBOOKING', 'DATE ALREADY BOOKED')
                       : !selectedGuide
-                        ? 'PILIH PEMANDU TERLEBIH DAHULU'
-                        : 'LANJUT KE PEMBAYARAN QRIS →'}
+                        ? tr('PILIH PEMANDU TERLEBIH DAHULU', 'SELECT A GUIDE FIRST')
+                        : tr('LANJUT KE PEMBAYARAN QRIS →', 'PROCEED TO QRIS PAYMENT →')}
                 </span>
               </button>
             </div>

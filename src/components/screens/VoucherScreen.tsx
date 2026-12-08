@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { fetchVoucherCards } from '../../services/voucherService';
 import type { VoucherCard } from '../../services/voucherService';
 import { useAppStore } from '../../store/useAppStore';
+import { useLanguage } from '../../lib/i18n';
 import { timeAgo } from '../../services/tourismService';
 import {
   ArrowLeft, CheckCircle2, Copy, Check,
@@ -66,6 +67,7 @@ const LEVEL_TIERS = [
 
 export const VoucherScreen: React.FC = () => {
   const { pointsBalance, redeemVoucher, activeScreen, setActiveScreen, appliedVoucherCode, pointsHistory, loadPointsHistory } = useAppStore();
+  const { tr } = useLanguage();
   const [historyOpen, setHistoryOpen] = useState(false);
   const openHistory = () => {
     setHistoryOpen(true);
@@ -186,7 +188,7 @@ export const VoucherScreen: React.FC = () => {
               onClick={() => setActiveScreen('home')}
               className="w-full max-w-sm py-3.5 bg-[#19324d] text-white font-bold text-xs uppercase tracking-wider rounded-full shadow-md mx-auto block"
             >
-              Ke Beranda Sekarang
+              {tr('Ke Beranda Sekarang', 'Go to Home Now')}
             </button>
           </div>
         ) : (
@@ -195,13 +197,13 @@ export const VoucherScreen: React.FC = () => {
             <div className="bg-gradient-to-br from-[#19324d] to-[#122438] rounded-3xl p-5 text-white shadow-lg">
               <div className="flex items-start justify-between">
                 <div>
-                  <span className="text-xs text-sky-200 block font-medium">Saldo Poin Anda</span>
+                  <span className="text-xs text-sky-200 block font-medium">{tr('Saldo Poin Anda', 'Your Points Balance')}</span>
                   <div className="text-3xl sm:text-4xl font-extrabold flex items-center gap-2 mt-1">
                     <span>{pointsBalance.toLocaleString('id-ID')}</span>
-                    <span className="text-sm font-normal text-sky-200">Poin</span>
+                    <span className="text-sm font-normal text-sky-200">{tr('Poin', 'Points')}</span>
                   </div>
                   <div className="text-xs text-sky-200/90 pt-1 flex items-center gap-1.5">
-                    <span>Setara dengan</span>
+                    <span>{tr('Setara dengan', 'Equivalent to')}</span>
                     <strong className="text-white">Rp {(pointsBalance * 10).toLocaleString('id-ID')}</strong>
                   </div>
                 </div>
@@ -216,7 +218,7 @@ export const VoucherScreen: React.FC = () => {
                 <div className="mt-4">
                   <div className="flex justify-between text-[10px] text-sky-200 mb-1">
                     <span>{currentLevel.name}</span>
-                    <span>→ {nextLevel.name} ({nextLevel.minPoints - pointsBalance} poin lagi)</span>
+                    <span>→ {nextLevel.name} ({nextLevel.minPoints - pointsBalance} {tr('poin lagi', 'points to go')})</span>
                   </div>
                   <div className="h-2 bg-white/20 rounded-full overflow-hidden">
                     <div
@@ -250,7 +252,7 @@ export const VoucherScreen: React.FC = () => {
                 }`}
               >
                 <Zap className="w-3.5 h-3.5" />
-                <span>Poin</span>
+                <span>{tr('Poin', 'Points')}</span>
               </button>
             </div>
 
@@ -258,9 +260,9 @@ export const VoucherScreen: React.FC = () => {
             {activeTab === 'voucher' && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-base font-bold text-[#19324d]">Voucher Tersedia</h3>
+                  <h3 className="text-base font-bold text-[#19324d]">{tr('Voucher Tersedia', 'Available Vouchers')}</h3>
                   <button onClick={openHistory} className="text-xs text-slate-500 hover:underline flex items-center gap-1">
-                    <span>Riwayat</span>
+                    <span>{tr('Riwayat', 'History')}</span>
                     <ChevronRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -277,7 +279,7 @@ export const VoucherScreen: React.FC = () => {
                           <div className="flex-1">
                             <h4 className="font-extrabold text-sm text-[#19324d]">{v.title}</h4>
                             <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block mt-0.5">
-                              Berlaku s.d. {v.validUntil}
+                              {tr('Berlaku s.d.', 'Valid until')} {v.validUntil}
                             </span>
                           </div>
                           <div className="p-2 bg-sky-50 rounded-2xl text-center min-w-[58px] border border-sky-100">

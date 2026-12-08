@@ -1,7 +1,7 @@
 import { QRCodeSVG } from 'qrcode.react';
 import React, { useEffect, useState } from 'react';
 import { useAppStore, BookingState } from '../../store/useAppStore';
-import { useLanguage } from '../../lib/i18n';
+import { useLanguage, trBookingStatus } from '../../lib/i18n';
 import { buildDynamicQrPayload, getQrSecondsRemaining, getQrTimeBucket } from '../../lib/qrToken';
 import { 
   ArrowLeft, MapPin, Star, Ticket, FileText, 
@@ -22,7 +22,7 @@ export const BookingDetailScreen: React.FC = () => {
     openDirectChat,
     pointsBalance 
   } = useAppStore();
-  const { tr } = useLanguage();
+  const { tr, isEn } = useLanguage();
 
   useEffect(() => {
     void refreshLocalSync();
@@ -63,40 +63,41 @@ export const BookingDetailScreen: React.FC = () => {
   });
 
   const getStatusBadge = (status: BookingState['status']) => {
+    const label = trBookingStatus(status, isEn);
     switch (status) {
       case 'completed':
         return (
           <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Selesai & Escrow Dicairkan</span>
+            <span>{label}</span>
           </span>
         );
       case 'expired':
         return (
           <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">
             <Clock className="w-3.5 h-3.5 text-amber-600" />
-            <span>Kedaluwarsa (Batas 1 Jam Habis)</span>
+            <span>{label}</span>
           </span>
         );
       case 'cancelled':
         return (
           <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700 border border-red-300">
             <AlertCircle className="w-3.5 h-3.5 text-red-600" />
-            <span>Dibatalkan / Gagal</span>
+            <span>{label}</span>
           </span>
         );
       case 'pending_payment':
         return (
           <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">
             <Clock className="w-3.5 h-3.5 text-amber-600" />
-            <span>Menunggu Pembayaran</span>
+            <span>{label}</span>
           </span>
         );
       default:
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-800 border border-sky-300">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
-            <span>Sedang Berjalan (Escrow Aktif)</span>
+            <span>{label}</span>
           </span>
         );
     }
@@ -111,43 +112,43 @@ export const BookingDetailScreen: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
           <div>
             <h1 className="text-xl sm:text-2xl font-black text-[#2B2B2B] tracking-tight">
-              Riwayat Booking & E-Tiket
+              {tr('Riwayat Booking & E-Tiket', 'Booking History & E-Tickets')}
             </h1>
             <p className="text-xs text-[#7A818C] mt-0.5">
-              Pantau status tur aktif, akses tiket digital, dan riwayat pelepasan dana escrow
+              {tr('Pantau status tur aktif, akses tiket digital, dan riwayat pelepasan dana escrow', 'Monitor active tour status, access digital tickets, and view escrow release history')}
             </p>
           </div>
 
           <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-[#2F6B3A] self-start sm:self-auto shadow-2xs">
             <ShieldCheck className="w-4 h-4 text-[#2F6B3A] shrink-0" />
-            <span>100% Dana Aman di Rekening Escrow ZHS</span>
+            <span>{tr('100% Dana Aman di Rekening Escrow ZHS', '100% Funds Safe in ZHS Escrow Account')}</span>
           </div>
         </div>
         
         {/* STATS OVERVIEW CARDS */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
           <div className="p-4 bg-white border border-slate-200 rounded-3xl shadow-sm text-center">
-            <span className="text-[11px] text-slate-500 font-semibold block uppercase tracking-wider">Total Pesanan</span>
+            <span className="text-[11px] text-slate-500 font-semibold block uppercase tracking-wider">{tr('Total Pesanan', 'Total Orders')}</span>
             <span className="text-2xl font-black text-[#19324d] mt-1 block">{userBookings.length}</span>
-            <span className="text-[10px] text-slate-400">Reservasi Tur</span>
+            <span className="text-[10px] text-slate-400">{tr('Reservasi Tur', 'Tour Reservations')}</span>
           </div>
 
           <div className="p-4 bg-white border border-slate-200 rounded-3xl shadow-sm text-center">
-            <span className="text-[11px] text-sky-700 font-semibold block uppercase tracking-wider">Aktif / Berjalan</span>
+            <span className="text-[11px] text-sky-700 font-semibold block uppercase tracking-wider">{tr('Aktif / Berjalan', 'Active / Ongoing')}</span>
             <span className="text-2xl font-black text-sky-700 mt-1 block">{activeBookings.length}</span>
-            <span className="text-[10px] text-sky-600">Dalam Pendampingan</span>
+            <span className="text-[10px] text-sky-600">{tr('Dalam Pendampingan', 'With Guide')}</span>
           </div>
 
           <div className="p-4 bg-white border border-slate-200 rounded-3xl shadow-sm text-center">
-            <span className="text-[11px] text-emerald-700 font-semibold block uppercase tracking-wider">Tur Selesai</span>
+            <span className="text-[11px] text-emerald-700 font-semibold block uppercase tracking-wider">{tr('Tur Selesai', 'Completed Tours')}</span>
             <span className="text-2xl font-black text-emerald-700 mt-1 block">{completedBookings.length}</span>
-            <span className="text-[10px] text-emerald-600">Escrow Tuntas</span>
+            <span className="text-[10px] text-emerald-600">{tr('Escrow Tuntas', 'Escrow Settled')}</span>
           </div>
 
           <div className="p-4 bg-white border border-slate-200 rounded-3xl shadow-sm text-center">
-            <span className="text-[11px] text-amber-700 font-semibold block uppercase tracking-wider">Poin Loyalitas</span>
+            <span className="text-[11px] text-amber-700 font-semibold block uppercase tracking-wider">{tr('Poin Loyalitas', 'Loyalty Points')}</span>
             <span className="text-2xl font-black text-amber-600 mt-1 block">{pointsBalance}</span>
-            <span className="text-[10px] text-amber-700">Tukar Voucher</span>
+            <span className="text-[10px] text-amber-700">{tr('Tukar Voucher', 'Redeem Voucher')}</span>
           </div>
         </div>
 
@@ -155,10 +156,10 @@ export const BookingDetailScreen: React.FC = () => {
         <div className="flex items-center gap-2 border-b border-slate-200 pb-3 overflow-x-auto no-scrollbar">
           {(
             [
-              { key: 'Semua', count: userBookings.length },
-              { key: 'Aktif', count: activeBookings.length },
-              { key: 'Selesai', count: completedBookings.length },
-              { key: 'Dibatalkan', count: cancelledBookings.length }
+              { key: 'Semua', label: tr('Semua', 'All'), count: userBookings.length },
+              { key: 'Aktif', label: tr('Aktif', 'Active'), count: activeBookings.length },
+              { key: 'Selesai', label: tr('Selesai', 'Completed'), count: completedBookings.length },
+              { key: 'Dibatalkan', label: tr('Dibatalkan', 'Cancelled'), count: cancelledBookings.length }
             ] as const
           ).map((tab) => (
             <button
@@ -170,7 +171,7 @@ export const BookingDetailScreen: React.FC = () => {
                   : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
               }`}
             >
-              <span>{tab.key}</span>
+              <span>{tab.label}</span>
               <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
                 filterTab === tab.key ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
               }`}>
@@ -202,7 +203,7 @@ export const BookingDetailScreen: React.FC = () => {
               className="py-3 px-6 bg-[#19324d] hover:bg-[#122438] text-white text-xs font-bold rounded-full shadow-md transition-all inline-flex items-center gap-2"
             >
               <Compass className="w-4 h-4" />
-              <span>Jelajahi Wisata Sekarang</span>
+              <span>{tr('Jelajahi Wisata Sekarang', 'Explore Tours Now')}</span>
             </button>
           </div>
         ) : (
@@ -236,7 +237,7 @@ export const BookingDetailScreen: React.FC = () => {
                       <span className="text-slate-300">|</span>
                       <div>
                         <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">
-                          TANGGAL PESAN
+                          {tr('TANGGAL PESAN', 'ORDER DATE')}
                         </span>
                         <span className="text-xs font-semibold text-slate-600">
                           {booking.createdAt}
