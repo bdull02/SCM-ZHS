@@ -7,6 +7,7 @@ export interface DestinationItem {
   rating: string;
   category: string;
   image: string;
+  galleryImages?: string[];
   description: string;
   meetingPoints: { id: string; name: string; desc: string }[];
   highlights?: string[];

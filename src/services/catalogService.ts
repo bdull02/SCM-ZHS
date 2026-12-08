@@ -65,21 +65,27 @@ export async function loadCatalog(): Promise<boolean> {
     const firstError = [dest, transport, umkm, food, guides, certs, guideDest].find((r) => r.error)?.error;
     if (firstError) throw firstError;
 
-    const destItems: DestinationItem[] = (dest.data ?? []).map((d: any) => ({
-      id: d.slug,
-      dbId: d.id,
-      title: d.title,
-      location: d.location,
-      unitPrice: d.base_price,
-      rating: `${(Number(d.rating_avg || 0) * 2).toFixed(1)}/10`,
-      category: d.category,
-      image: d.image_url ?? '',
-      description: d.description ?? '',
-      highlights: d.highlights ?? [],
-      reviewsCount: d.reviews_count ?? 0,
-      ratingAvg: Number(d.rating_avg ?? 0),
-      meetingPoints: (d.meeting_points ?? []).map((m: any) => ({ id: m.id, name: m.name, desc: m.description ?? '' }))
-    }));
+    const destItems: DestinationItem[] = (dest.data ?? []).map((d: any) => {
+      const rawHighlights: string[] = Array.isArray(d.highlights) ? d.highlights : [];
+      const galleryImages = rawHighlights.filter((h) => h.startsWith('__img:')).map((h) => h.slice(6)).filter(Boolean);
+      const visibleHighlights = rawHighlights.filter((h) => !h.startsWith('__img:'));
+      return {
+        id: d.slug,
+        dbId: d.id,
+        title: d.title,
+        location: d.location,
+        unitPrice: d.base_price,
+        rating: `${(Number(d.rating_avg || 0) * 2).toFixed(1)}/10`,
+        category: d.category,
+        image: d.image_url ?? '',
+        galleryImages,
+        description: d.description ?? '',
+        highlights: visibleHighlights,
+        reviewsCount: d.reviews_count ?? 0,
+        ratingAvg: Number(d.rating_avg ?? 0),
+        meetingPoints: (d.meeting_points ?? []).map((m: any) => ({ id: m.id, name: m.name, desc: m.description ?? '' }))
+      };
+    });
     replaceInPlace(AVAILABLE_DESTINATIONS, destItems);
 
     replaceInPlace(
@@ -95,7 +101,7 @@ export async function loadCatalog(): Promise<boolean> {
         reviews: d.reviews_count ?? 0,
         estimatedBudget: d.base_price,
         description: d.description ?? '',
-        highlights: d.highlights ?? []
+        highlights: (Array.isArray(d.highlights) ? d.highlights : []).filter((h: string) => !h.startsWith('__img:'))
       }))
     );
 

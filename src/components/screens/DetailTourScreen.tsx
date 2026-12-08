@@ -23,11 +23,14 @@ export const DetailTourScreen: React.FC = () => {
     );
   }
 
-  const gallery = [
-    dest.image,
-    'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1200&q=80',
-    'https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1200&q=80'
-  ].filter(Boolean);
+  const customGallery = [dest.image, ...(dest.galleryImages ?? [])].filter(Boolean);
+  const gallery = customGallery.length > 1
+    ? customGallery
+    : [
+        ...customGallery,
+        'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1200&q=80',
+        'https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1200&q=80'
+      ].filter(Boolean);
   const currentImg = gallery[slideIdx % gallery.length];
 
   const handleShare = async () => {

@@ -18,21 +18,43 @@ const blankDestination = (): AdminDestination => ({
 const DestinationForm: React.FC<{ initial: AdminDestination; onClose: () => void; onSaved: () => void }> = ({ initial, onClose, onSaved }) => {
   const editing = Boolean(initial.id);
   const [d, setD] = useState<AdminDestination>(initial);
-  const [highlights, setHighlights] = useState(initial.highlights.join(', '));
+  const [extraImages, setExtraImages] = useState<string[]>(() =>
+    initial.highlights.filter((h) => h.startsWith('__img:')).map((h) => h.slice(6)).filter(Boolean)
+  );
+  const [highlights, setHighlights] = useState(
+    initial.highlights.filter((h) => !h.startsWith('__img:')).join(', ')
+  );
   const [slugTouched, setSlugTouched] = useState(editing);
-  const [uploading, setUploading] = useState(false);
+  const [uploadingIdx, setUploadingIdx] = useState<number | null>(null);
+  const uploading = uploadingIdx !== null;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   const set = <K extends keyof AdminDestination>(k: K, v: AdminDestination[K]) => setD((p) => ({ ...p, [k]: v }));
-  const final = (): AdminDestination => ({ ...d, highlights: highlights.split(',').map((h) => h.trim()).filter(Boolean) });
+  const final = (): AdminDestination => ({
+    ...d,
+    highlights: [
+      ...highlights.split(',').map((h) => h.trim()).filter(Boolean),
+      ...extraImages.map((u) => u.trim()).filter(Boolean).map((u) => `__img:${u}`)
+    ]
+  });
 
-  const pickImage = async (file?: File) => {
+  /** Unggah foto untuk slot tertentu: -1 = foto utama (image_url), >= 0 = foto galeri ke-(idx+2). */
+  const pickImage = async (slotIdx: number, file?: File) => {
     if (!file) return;
-    setUploading(true); setError('');
-    try { set('image_url', await uploadDestinationImage(file)); }
-    catch (e: any) { setError(e?.message ?? 'Gagal mengunggah gambar'); }
-    finally { setUploading(false); }
+    setUploadingIdx(slotIdx); setError('');
+    try {
+      const url = await uploadDestinationImage(file);
+      if (slotIdx === -1) {
+        set('image_url', url);
+      } else {
+        setExtraImages((prev) => prev.map((item, i) => (i === slotIdx ? url : item)));
+      }
+    } catch (e: any) {
+      setError(e?.message ?? 'Gagal mengunggah gambar');
+    } finally {
+      setUploadingIdx(null);
+    }
   };
 
   const save = async () => {
@@ -79,16 +101,73 @@ const DestinationForm: React.FC<{ initial: AdminDestination; onClose: () => void
           </Field>
         </div>
 
-        <Field label="Gambar" hint="Tempel alamat gambar, atau unggah (otomatis diperkecil, maks 5 MB)">
-          <div className="flex gap-2">
-            <input value={d.image_url} placeholder="https://…" className={inputCls} onChange={(e) => set('image_url', e.target.value)} />
-            <label className={`shrink-0 px-3.5 py-2.5 text-xs font-bold rounded-xl border border-slate-300 bg-white hover:bg-slate-50 cursor-pointer inline-flex items-center gap-1.5 ${uploading ? 'opacity-50 pointer-events-none' : ''}`}>
-              <Upload className="w-4 h-4" /> {uploading ? 'Mengunggah…' : 'Unggah'}
-              <input type="file" accept="image/*" className="hidden" onChange={(e) => { void pickImage(e.target.files?.[0]); e.target.value = ''; }} />
-            </label>
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wider block">
+                Galeri Foto Destinasi
+              </span>
+              <span className="text-[11px] text-slate-400">
+                Ubah foto tertentu atau tambah foto slide baru (otomatis diperkecil, maks 5 MB)
+              </span>
+            </div>
+            <Btn
+              tone="ghost"
+              onClick={() => setExtraImages((prev) => [...prev, ''])}
+              className="inline-flex items-center gap-1 shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" /> Tambah Foto
+            </Btn>
           </div>
-          {d.image_url && <img src={d.image_url} alt="Pratinjau" className="mt-2 h-32 rounded-xl border border-slate-200 object-cover" />}
-        </Field>
+
+          {/* Foto 1 (Utama) */}
+          <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold text-[#19324d]">Foto 1 (Utama)</span>
+            </div>
+            <div className="flex gap-2 items-center">
+              {d.image_url && (
+                <img src={d.image_url} alt="Foto 1" className="w-14 h-14 rounded-xl border border-slate-200 object-cover shrink-0 bg-white" />
+              )}
+              <input value={d.image_url} placeholder="https://…" className={inputCls} onChange={(e) => set('image_url', e.target.value)} />
+              <label className={`shrink-0 px-3 py-2 text-xs font-bold rounded-xl border border-slate-300 bg-white hover:bg-slate-100 cursor-pointer inline-flex items-center gap-1.5 ${uploading ? 'opacity-50 pointer-events-none' : ''}`}>
+                <Upload className="w-3.5 h-3.5" /> {uploadingIdx === -1 ? 'Mengunggah…' : 'Ganti Foto'}
+                <input type="file" accept="image/*" className="hidden" onChange={(e) => { void pickImage(-1, e.target.files?.[0]); e.target.value = ''; }} />
+              </label>
+            </div>
+          </div>
+
+          {/* Foto 2, 3, dst. (Bisa diubah/hapus satu per satu) */}
+          {extraImages.map((imgUrl, idx) => (
+            <div key={idx} className="p-3 bg-slate-50 border border-slate-200 rounded-2xl space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold text-[#19324d]">Foto {idx + 2} (Slide Galeri)</span>
+                <button
+                  type="button"
+                  onClick={() => setExtraImages((prev) => prev.filter((_, i) => i !== idx))}
+                  className="text-[11px] text-red-600 hover:underline font-bold flex items-center gap-1"
+                >
+                  <Trash2 className="w-3 h-3" /> Hapus Foto
+                </button>
+              </div>
+              <div className="flex gap-2 items-center">
+                {imgUrl && (
+                  <img src={imgUrl} alt={`Foto ${idx + 2}`} className="w-14 h-14 rounded-xl border border-slate-200 object-cover shrink-0 bg-white" />
+                )}
+                <input
+                  value={imgUrl}
+                  placeholder="https://…"
+                  className={inputCls}
+                  onChange={(e) => setExtraImages((prev) => prev.map((u, i) => (i === idx ? e.target.value : u)))}
+                />
+                <label className={`shrink-0 px-3 py-2 text-xs font-bold rounded-xl border border-slate-300 bg-white hover:bg-slate-100 cursor-pointer inline-flex items-center gap-1.5 ${uploading ? 'opacity-50 pointer-events-none' : ''}`}>
+                  <Upload className="w-3.5 h-3.5" /> {uploadingIdx === idx ? 'Mengunggah…' : 'Ganti Foto'}
+                  <input type="file" accept="image/*" className="hidden" onChange={(e) => { void pickImage(idx, e.target.files?.[0]); e.target.value = ''; }} />
+                </label>
+              </div>
+            </div>
+          ))}
+        </div>
 
         <Field label="Deskripsi">
           <textarea value={d.description} rows={4} className={inputCls} onChange={(e) => set('description', e.target.value)} />
