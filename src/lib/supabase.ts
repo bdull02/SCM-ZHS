@@ -49,11 +49,18 @@ const supabaseFetch: typeof fetch = async (input, init) => {
   }
 };
 
+const isAdminPath = typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
+
 export const supabase = createClient(
   isValidUrl(rawUrl) ? rawUrl! : 'http://localhost:54321',
   rawKey || 'anon-key-belum-diisi',
   {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true,
+      ...(isAdminPath ? { storageKey: 'sb-zhs-admin-auth-token' } : {})
+    },
     global: { fetch: supabaseFetch }
   }
 );

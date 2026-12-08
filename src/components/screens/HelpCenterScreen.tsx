@@ -380,7 +380,7 @@ export const HelpCenterScreen: React.FC = () => {
               </a>
 
               <a
-                href="mailto:support@travelapp.id"
+                href="mailto:zamzamhiddenspot@gmail.com"
                 className="p-4 bg-white border border-slate-200 rounded-2xl flex items-center justify-between shadow-sm hover:border-sky-500 transition-colors block"
               >
                 <div className="flex items-center gap-3">
@@ -389,7 +389,7 @@ export const HelpCenterScreen: React.FC = () => {
                   </div>
                   <div>
                     <h5 className="font-bold text-xs text-[#19324d]">Email Dukungan</h5>
-                    <span className="text-[11px] text-slate-500">support@travelapp.id</span>
+                    <span className="text-[11px] text-slate-500">zamzamhiddenspot@gmail.com</span>
                   </div>
                 </div>
                 <span className="text-xs text-slate-400">›</span>
@@ -480,7 +480,7 @@ export const HelpCenterScreen: React.FC = () => {
                 </button>
 
                 <a
-                  href="mailto:support@travelapp.id"
+                  href="mailto:zamzamhiddenspot@gmail.com"
                   className="py-2.5 bg-slate-100 text-slate-700 font-bold text-xs rounded-xl border border-slate-200 flex items-center justify-center gap-1.5 hover:bg-slate-200"
                 >
                   <Mail className="w-4 h-4" />

@@ -1903,10 +1903,55 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   refreshLocalSync: async () => {
-    const ok = await syncFromServerBridge();
-    if (!ok) return;
+    await syncFromServerBridge();
     const user = get().currentUser;
-    if (!user || isUuid(user.id)) return;
+    if (!user) return;
+    if (isUuid(user.id)) {
+      const [remoteBookings, localBookings] = await Promise.all([
+        fetchMyBookings(user.id, user.role).catch(() => [] as BookingState[]),
+        Promise.resolve(getLocalBookingsForUser(user.id, user.role))
+      ]);
+      const remoteIds = new Set(remoteBookings.map((b) => b.id));
+      const mergedBookings = [
+        ...remoteBookings,
+        ...localBookings.filter((lb) => !remoteIds.has(lb.id))
+      ];
+      const chatTargetId = get().activeChatBookingId || get().activeBooking?.id;
+      const targetBooking = mergedBookings.find((b) => b.id === chatTargetId) || get().activeBooking;
+      let latestChat = get().directChatMessages;
+      if (targetBooking?.dbId && isUuid(targetBooking.dbId)) {
+        const remoteMsgs = await fetchChat(
+          targetBooking.dbId,
+          targetBooking.id,
+          {
+            me: user.id,
+            myRole: user.role === 'pemandu' ? 'pemandu' : 'wisatawan',
+            names: {
+              me: user.name,
+              other: user.role === 'pemandu' ? (targetBooking.touristName ?? 'Wisatawan') : (targetBooking.guide?.name ?? 'Pemandu')
+            },
+            avatars: {
+              me: user.avatar || '',
+              other: user.role === 'pemandu' ? (targetBooking.touristAvatar || '') : (targetBooking.guide?.avatar || '')
+            }
+          }
+        ).catch(() => null);
+        if (remoteMsgs) {
+          const otherMsgs = latestChat.filter((m) => m.bookingId !== targetBooking.id);
+          latestChat = [...otherMsgs, ...remoteMsgs];
+        }
+      }
+      const localChat = getLocalChatMessages();
+      const msgIds = new Set(latestChat.map((m) => m.id));
+      const mergedChat = [...latestChat, ...localChat.filter((m) => !msgIds.has(m.id))];
+
+      set((state) => ({
+        userBookings: mergedBookings,
+        activeBooking: mergedBookings.find((b) => b.id === state.activeBooking.id) ?? state.activeBooking,
+        directChatMessages: mergedChat
+      }));
+      return;
+    }
     const bookings = getLocalBookingsForUser(user.id, user.role);
     const notifications = getLocalNotifications(user.id);
     const chatMessages = getLocalChatMessages();

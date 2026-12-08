@@ -1,6 +1,7 @@
 import { QRCodeSVG } from 'qrcode.react';
 import React, { useEffect, useState } from 'react';
 import { useAppStore, BookingState } from '../../store/useAppStore';
+import { useLanguage } from '../../lib/i18n';
 import { buildDynamicQrPayload, getQrSecondsRemaining, getQrTimeBucket } from '../../lib/qrToken';
 import { 
   ArrowLeft, MapPin, Star, Ticket, FileText, 
@@ -21,6 +22,7 @@ export const BookingDetailScreen: React.FC = () => {
     openDirectChat,
     pointsBalance 
   } = useAppStore();
+  const { tr } = useLanguage();
 
   useEffect(() => {
     void refreshLocalSync();
@@ -359,7 +361,7 @@ export const BookingDetailScreen: React.FC = () => {
                             }}
                             className="px-3 py-2 text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-xs font-bold rounded-xl transition-colors cursor-pointer"
                           >
-                            Ubah Jadwal
+                            {tr('Ubah Jadwal', 'Reschedule')}
                           </button>
                           <button
                             onClick={() => {
@@ -368,7 +370,7 @@ export const BookingDetailScreen: React.FC = () => {
                             }}
                             className="px-3 py-2 text-red-600 hover:text-red-800 text-xs font-bold rounded-xl transition-colors hover:bg-red-50 cursor-pointer"
                           >
-                            Batalkan
+                            {tr('Batalkan', 'Cancel')}
                           </button>
                         </>
                       )}

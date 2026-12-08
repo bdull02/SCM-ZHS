@@ -2,13 +2,14 @@ import { QRCodeSVG } from 'qrcode.react';
 import React, { useEffect, useState } from 'react';
 import { useAppStore } from '../../store/useAppStore';
 import { buildDynamicQrPayload, getQrSecondsRemaining, getQrTimeBucket } from '../../lib/qrToken';
+import { subscribeDemoBridge } from '../../services/localDemoBridge';
 import { 
   ArrowLeft, QrCode, Phone, AlertTriangle, ShieldCheck, 
   MapPin, Clock, MessageSquare, CheckCircle2, ChevronRight, Star 
 } from 'lucide-react';
 
 export const LiveTourScreen: React.FC = () => {
-  const { activeBooking, setActiveScreen, currentUser, markTourCompleted, openDirectChat } = useAppStore();
+  const { activeBooking, setActiveScreen, currentUser, markTourCompleted, openDirectChat, refreshLocalSync } = useAppStore();
   const [activeTab, setActiveTab] = useState<'ticket' | 'session'>('ticket');
   const [emergencyOpen, setEmergencyOpen] = useState(false);
   const [qrBucket, setQrBucket] = useState(() => getQrTimeBucket());
@@ -21,6 +22,13 @@ export const LiveTourScreen: React.FC = () => {
     }, 1000);
     return () => clearInterval(t);
   }, []);
+
+  useEffect(() => {
+    void refreshLocalSync();
+    const unsub = subscribeDemoBridge(() => void refreshLocalSync());
+    const poll = setInterval(() => void refreshLocalSync(), 3500);
+    return () => { unsub(); clearInterval(poll); };
+  }, [refreshLocalSync]);
 
   const isCompleted = activeBooking.status === 'completed';
   const isInTour = activeBooking.status === 'in_tour';
