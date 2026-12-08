@@ -743,9 +743,16 @@ export const BookingConfirmScreen: React.FC = () => {
                       />
                       <div className="min-w-0 flex flex-col justify-between">
                         <div>
-                          <span className="text-[10px] text-slate-400 font-semibold block truncate">
-                            {food.umkmName}
-                          </span>
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-[10px] text-slate-400 font-semibold block truncate">
+                              {food.umkmName}
+                            </span>
+                            {(food.name.toLowerCase().includes('maranggi') || food.name.toLowerCase().includes('liwet')) && (
+                              <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 shrink-0">
+                                ⭐ Best Seller
+                              </span>
+                            )}
+                          </div>
                           <h4 className="font-extrabold text-xs text-[#19324d] line-clamp-1 leading-snug">
                             {food.name}
                           </h4>

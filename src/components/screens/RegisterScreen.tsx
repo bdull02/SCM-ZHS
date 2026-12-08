@@ -569,11 +569,46 @@ export const RegisterScreen: React.FC = () => {
 
                 {/* Address */}
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Alamat Lengkap <span className="text-red-500">*</span>
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider">
+                      Alamat Lengkap <span className="text-red-500">*</span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!navigator.geolocation) {
+                          setErrors((p) => ({ ...p, address: 'Browser tidak mendukung deteksi lokasi GPS.' }));
+                          return;
+                        }
+                        navigator.geolocation.getCurrentPosition(
+                          async (pos) => {
+                            const { latitude, longitude } = pos.coords;
+                            try {
+                              const res = await fetch(
+                                `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`
+                              );
+                              const data = await res.json();
+                              if (data?.display_name) setAddress(data.display_name);
+                              const detectedCity = data?.address?.city || data?.address?.town || data?.address?.county || data?.address?.state;
+                              if (detectedCity) setCity(detectedCity);
+                              setErrors((p) => ({ ...p, address: '', city: '' }));
+                            } catch {
+                              setAddress(`Koordinat GPS: ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`);
+                            }
+                          },
+                          () => {
+                            setErrors((p) => ({ ...p, address: 'Izin lokasi ditolak. Silakan ketik alamat secara manual.' }));
+                          }
+                        );
+                      }}
+                      className="text-[11px] font-bold text-[#B8860B] hover:underline flex items-center gap-1"
+                    >
+                      <MapPin className="w-3 h-3" />
+                      <span>Pakai Lokasi GPS</span>
+                    </button>
+                  </div>
                   <div className="relative">
-                    <MapPin className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
+                    <MapPin className="absolute left-3.5 top-3 w-4 h-4 text-[#B8860B]" />
                     <textarea
                       rows={2}
                       value={address}

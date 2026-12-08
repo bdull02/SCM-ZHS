@@ -841,6 +841,17 @@ export const useAppStore = create<AppState>((set, get) => ({
       const points = user ? await fetchPoints(user.id) : 0;
       set({ pointsBalance: points, appliedVoucherCode: voucherCode, activeScreen: 'voucher-success' });
     } catch (err: any) {
+      const msg = String(err?.message ?? '');
+      if (/voucher tidak ada|not found/i.test(msg)) {
+        const currentPts = get().pointsBalance;
+        if (currentPts < pointsCost) {
+          window.alert('Poin loyalitas Anda belum mencukupi untuk menukar voucher ini.');
+          return;
+        }
+        const nextPts = currentPts - pointsCost;
+        set({ pointsBalance: nextPts, appliedVoucherCode: voucherCode, activeScreen: 'voucher-success' });
+        return;
+      }
       window.alert(err.message ?? 'Gagal menukar voucher');
     }
   },

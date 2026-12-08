@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import { useLanguage } from '../lib/i18n';
+import { AVAILABLE_DESTINATIONS } from '../data/bookingExtras';
 import { 
   Bot, X, Minus, Send, Sparkles, ShieldCheck, 
   ArrowRight, Check, RefreshCw
@@ -14,6 +15,7 @@ export const AIChatbotWidget: React.FC = () => {
     sendAiMessage, 
     isAiLoading,
     setActiveScreen,
+    openDestination,
     activeScreen,
     escalateToAdmin
   } = useAppStore();
@@ -153,50 +155,71 @@ export const AIChatbotWidget: React.FC = () => {
                         : 'bg-white border border-slate-200 text-slate-800 rounded-tl-none shadow-sm'
                     }`}
                   >
-                    <p className="whitespace-pre-line leading-relaxed">{msg.text}</p>
+                    <div className="space-y-1 leading-relaxed">
+                      {msg.text.split('\n').map((line, lineIdx) => {
+                        const cleaned = line.replace(/^#{1,6}\s*/, '');
+                        const isHeading = /^#{1,6}\s+/.test(line);
+                        const parts = cleaned.split(/(\*\*[^*]+\*\*)/g);
+                        return (
+                          <p key={lineIdx} className={isHeading ? 'font-extrabold text-[#19324d] pt-1' : ''}>
+                            {parts.map((part, pIdx) =>
+                              part.startsWith('**') && part.endsWith('**') ? (
+                                <strong key={pIdx} className="font-bold text-[#19324d]">
+                                  {part.slice(2, -2)}
+                                </strong>
+                              ) : (
+                                <React.Fragment key={pIdx}>{part}</React.Fragment>
+                              )
+                            )}
+                          </p>
+                        );
+                      })}
+                    </div>
 
-                    {/* TOP-N SMART MATCH CARDS (exact as Figma Page 76) */}
-                    {msg.intent === 'rekomendasi' && (
-                      <div className="mt-3 space-y-2 pt-2 border-t border-slate-100">
-                        <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
-                          <div className="flex justify-between items-center">
-                            <strong className="text-slate-800 text-[11px]">Trip to Situ Buleud (Purwakarta)</strong>
-                            <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-1.5 py-0.5 rounded">
-                              92% cocok
-                            </span>
-                          </div>
-                          <div className="flex justify-between items-center text-[10px]">
-                            <span className="text-slate-500">Rp 35.000 /org</span>
-                            <div className="flex gap-1">
+                    {/* Kartu Destinasi Interaktif dengan Foto & Link Langsung */}
+                    {msg.sender === 'ai' && (() => {
+                      const lower = msg.text.toLowerCase();
+                      const matched = AVAILABLE_DESTINATIONS.filter(
+                        (d) =>
+                          lower.includes(d.title.toLowerCase()) ||
+                          lower.includes(d.location.toLowerCase())
+                      ).slice(0, 2);
+                      const cards = matched.length > 0
+                        ? matched
+                        : msg.intent === 'rekomendasi'
+                          ? AVAILABLE_DESTINATIONS.slice(0, 2)
+                          : [];
+                      if (cards.length === 0) return null;
+                      return (
+                        <div className="mt-3 space-y-2 pt-2 border-t border-slate-100">
+                          {cards.map((dest) => (
+                            <div key={dest.id} className="p-2 bg-slate-50 border border-slate-200 rounded-xl flex items-center gap-2.5">
+                              <img
+                                src={dest.image}
+                                alt={dest.title}
+                                className="w-12 h-12 rounded-lg object-cover shrink-0 bg-slate-200"
+                              />
+                              <div className="flex-1 min-w-0">
+                                <strong className="text-slate-800 text-[11px] block truncate">{dest.title}</strong>
+                                <span className="text-[10px] text-slate-500 block truncate">
+                                  {dest.location} • Rp {dest.unitPrice.toLocaleString('id-ID')}
+                                </span>
+                              </div>
                               <button
-                                onClick={() => setActiveScreen('detail-tour')}
-                                className="px-2 py-0.5 bg-[#19324d] text-white rounded font-semibold"
+                                type="button"
+                                onClick={() => {
+                                  openDestination(dest.id);
+                                  toggleAiDrawer(false);
+                                }}
+                                className="px-2.5 py-1.5 bg-[#19324d] hover:bg-[#122438] text-white rounded-lg font-bold text-[10px] shrink-0"
                               >
-                                Pesan
+                                Lihat
                               </button>
                             </div>
-                          </div>
+                          ))}
                         </div>
-
-                        <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
-                          <div className="flex justify-between items-center">
-                            <strong className="text-slate-800 text-[11px]">Gracia Spa Hot Spring (Subang)</strong>
-                            <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-1.5 py-0.5 rounded">
-                              88% cocok
-                            </span>
-                          </div>
-                          <div className="flex justify-between items-center text-[10px]">
-                            <span className="text-slate-500">Rp 100.000 /org</span>
-                            <button
-                              onClick={() => setActiveScreen('explore')}
-                              className="px-2 py-0.5 bg-[#19324d] text-white rounded font-semibold"
-                            >
-                              Pesan
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    )}
+                      );
+                    })()}
 
                     {/* TIKET ESKALASI KE ADMIN (exact as Figma Page 79) */}
                     {msg.ticketId && (

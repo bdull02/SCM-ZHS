@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useAppStore } from '../../store/useAppStore';
-import { ArrowLeft, MapPin, Users, Store, ShieldCheck, Share2, Tag, Compass } from 'lucide-react';
+import { ArrowLeft, MapPin, Users, Store, ShieldCheck, Share2, Tag, Compass, ChevronLeft, ChevronRight } from 'lucide-react';
 import { AVAILABLE_DESTINATIONS } from '../../data/bookingExtras';
 import { DestinationReviews } from '../DestinationReviews';
 
@@ -13,6 +13,7 @@ export const DetailTourScreen: React.FC = () => {
   const dest =
     AVAILABLE_DESTINATIONS.find((d) => d.id === (selectedDestinationId ?? activeBooking.destinationId)) ??
     AVAILABLE_DESTINATIONS[0];
+  const [slideIdx, setSlideIdx] = useState(0);
 
   if (!dest) {
     return (
@@ -21,6 +22,13 @@ export const DetailTourScreen: React.FC = () => {
       </div>
     );
   }
+
+  const gallery = [
+    dest.image,
+    'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1200&q=80',
+    'https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1200&q=80'
+  ].filter(Boolean);
+  const currentImg = gallery[slideIdx % gallery.length];
 
   const handleShare = async () => {
     const data = { title: dest.title, text: `${dest.title} - ${dest.location}`, url: window.location.origin };
@@ -64,13 +72,41 @@ export const DetailTourScreen: React.FC = () => {
           </button>
         </div>
 
-        {/* Hero */}
+        {/* Hero Image Slider */}
         <div className="space-y-3">
-          <div className="relative h-56 sm:h-80 rounded-3xl overflow-hidden shadow-md bg-slate-200">
-            <img src={dest.image} alt={dest.title} className="w-full h-full object-cover" />
+          <div className="relative h-56 sm:h-80 rounded-3xl overflow-hidden shadow-md bg-slate-200 group">
+            <img src={currentImg} alt={dest.title} className="w-full h-full object-cover transition-all duration-500" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none" />
             <span className="absolute top-4 right-4 px-3 py-1 rounded-full bg-sky-100 text-sky-700 text-xs font-bold uppercase tracking-wider border border-sky-300 shadow-sm">
               {dest.category}
             </span>
+            <button
+              type="button"
+              onClick={() => setSlideIdx((i) => (i - 1 + gallery.length) % gallery.length)}
+              className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/85 hover:bg-white text-slate-800 flex items-center justify-center shadow"
+              aria-label="Foto sebelumnya"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setSlideIdx((i) => (i + 1) % gallery.length)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/85 hover:bg-white text-slate-800 flex items-center justify-center shadow"
+              aria-label="Foto berikutnya"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5">
+              {gallery.map((_, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setSlideIdx(idx)}
+                  className={`h-2 rounded-full transition-all ${idx === slideIdx % gallery.length ? 'w-5 bg-white' : 'w-2 bg-white/60'}`}
+                  aria-label={`Slide ${idx + 1}`}
+                />
+              ))}
+            </div>
           </div>
 
           <div>
