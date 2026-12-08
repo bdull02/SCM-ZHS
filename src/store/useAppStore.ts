@@ -1692,6 +1692,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     const user = get().currentUser;
     const target = bookingId ? get().userBookings.find((b) => b.id === bookingId) : get().activeBooking;
     if (!target?.dbId) return;
+    if (target.reviewRating && target.reviewRating > 0) return; // Sudah diulas, tidak bisa mengulas lagi
 
     if (target.dbId.startsWith('local-') || (user && !isUuid(user.id))) {
       const wasCompleted = target.status === 'completed';
@@ -1718,11 +1719,12 @@ export const useAppStore = create<AppState>((set, get) => ({
             linkScreen: 'guide-dashboard'
           });
         }
-        const pts = user ? (wasCompleted ? getLocalPoints(user.id) : addLocalPoints(user.id, 50)) : get().pointsBalance;
+        const pts = user ? addLocalPoints(user.id, 100) : get().pointsBalance;
         set((state) => ({
           activeBooking: updated,
           userBookings: state.userBookings.map((b) => (b.id === updated.id ? updated : b)),
           pointsBalance: pts,
+          currentUser: state.currentUser ? { ...state.currentUser, points: pts } : null,
           activeScreen: 'review'
         }));
       }
@@ -1737,6 +1739,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         activeBooking: fresh ?? state.activeBooking,
         userBookings: state.userBookings.map((b) => (b.dbId === target.dbId && fresh ? fresh : b)),
         pointsBalance: points,
+        currentUser: state.currentUser ? { ...state.currentUser, points } : null,
         activeScreen: 'review'
       }));
     } catch (err: any) {

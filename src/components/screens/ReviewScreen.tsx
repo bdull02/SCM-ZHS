@@ -64,6 +64,7 @@ export const ReviewScreen: React.FC = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (activeBooking.reviewRating && activeBooking.reviewRating > 0) return;
     if (reviewText.trim().length < 20) {
       setMinCharError(tr('Ulasan minimal 20 karakter', 'Review must be at least 20 characters'));
       return;
@@ -95,6 +96,50 @@ export const ReviewScreen: React.FC = () => {
           >
             {tr('Buka E-Tiket & Live Tour', 'Open E-Ticket & Live Tour')}
           </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (activeBooking.reviewRating && activeBooking.reviewRating > 0 && !isSuccess) {
+    return (
+      <div className="min-h-screen bg-[#f8fafc] text-slate-800 flex items-center justify-center p-5">
+        <div className="max-w-md w-full bg-white border border-slate-200 rounded-3xl p-8 text-center space-y-4 shadow-sm">
+          <div className="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mx-auto">
+            <CheckCircle2 className="w-8 h-8" />
+          </div>
+          <h2 className="text-lg font-black text-[#19324d]">
+            {tr('Ulasan Sudah Dikirim', 'Review Already Submitted')}
+          </h2>
+          <p className="text-xs text-slate-500 leading-relaxed">
+            {tr(
+              'Anda sudah memberikan penilaian untuk tur ini. Setiap pesanan hanya dapat diulas satu kali.',
+              'You have already reviewed this tour. Each booking can only be reviewed once.'
+            )}
+          </p>
+          <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl text-left space-y-1.5 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-[#19324d]">{activeBooking.guide?.name || tr('Pemandu ZHS', 'ZHS Guide')}</span>
+              <span className="font-extrabold text-amber-600">⭐ {activeBooking.reviewRating} / 5</span>
+            </div>
+            {activeBooking.reviewComment && (
+              <p className="text-slate-600 italic leading-relaxed">"{activeBooking.reviewComment}"</p>
+            )}
+          </div>
+          <div className="space-y-2 pt-1">
+            <button
+              onClick={() => setActiveScreen('booking-detail')}
+              className="w-full py-3 bg-[#19324d] hover:bg-[#122438] text-white font-bold text-xs uppercase tracking-wider rounded-2xl shadow-sm cursor-pointer"
+            >
+              {tr('Kembali ke Riwayat Booking', 'Back to Booking History')}
+            </button>
+            <button
+              onClick={() => setActiveScreen('home')}
+              className="w-full py-2.5 bg-white border border-slate-300 text-slate-700 font-bold text-xs rounded-2xl hover:bg-slate-50 cursor-pointer"
+            >
+              {tr('Kembali ke Beranda', 'Back to Home')}
+            </button>
+          </div>
         </div>
       </div>
     );

@@ -133,13 +133,18 @@ export const LiveTourScreen: React.FC = () => {
                   : 'Tunjukkan QR dinamis ini kepada pemandu untuk memulai tur (status akan berubah menjadi Sedang Berjalan).'}
             </p>
 
-            {isCompleted && (
+            {isCompleted && !activeBooking.reviewRating && (
               <button
                 onClick={() => setActiveScreen('review')}
                 className="w-full py-3 bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs uppercase tracking-wider rounded-full shadow-md cursor-pointer"
               >
-                ★ Beri Rating &amp; Ulasan Pemandu
+                {tr('★ Beri Rating & Ulasan Pemandu', '★ Rate & Review Guide')}
               </button>
+            )}
+            {isCompleted && Boolean(activeBooking.reviewRating) && (
+              <div className="w-full py-2.5 px-4 bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-xs rounded-full text-center">
+                ✓ {tr(`Sudah Diulas (⭐ ${activeBooking.reviewRating}/5)`, `Reviewed (⭐ ${activeBooking.reviewRating}/5)`)}
+              </div>
             )}
 
             <button
@@ -332,13 +337,20 @@ export const LiveTourScreen: React.FC = () => {
 
               {isCompleted ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <button
-                    onClick={() => setActiveScreen('review')}
-                    className="w-full py-3 bg-amber-50 border border-amber-300 text-amber-900 font-bold text-xs uppercase tracking-wider rounded-full shadow-2xs hover:bg-amber-100 transition-colors flex items-center justify-center gap-1.5"
-                  >
-                    <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
-                    <span>{activeBooking.reviewRating ? 'Ubah / Lihat Ulasan' : 'Beri Ulasan Tur'}</span>
-                  </button>
+                  {activeBooking.reviewRating ? (
+                    <div className="w-full py-3 bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-xs uppercase tracking-wider rounded-full flex items-center justify-center gap-1.5">
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>{tr(`Sudah Diulas (⭐ ${activeBooking.reviewRating})`, `Reviewed (⭐ ${activeBooking.reviewRating})`)}</span>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => setActiveScreen('review')}
+                      className="w-full py-3 bg-amber-50 border border-amber-300 text-amber-900 font-bold text-xs uppercase tracking-wider rounded-full shadow-2xs hover:bg-amber-100 transition-colors flex items-center justify-center gap-1.5"
+                    >
+                      <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+                      <span>{tr('Beri Ulasan Tur', 'Leave Tour Review')}</span>
+                    </button>
+                  )}
                   <button
                     onClick={() => setActiveScreen('booking-detail')}
                     className="w-full py-3 bg-white border border-slate-300 text-slate-800 font-bold text-xs uppercase tracking-wider rounded-full shadow-2xs hover:bg-slate-50 transition-colors"

@@ -428,16 +428,23 @@ export const BookingDetailScreen: React.FC = () => {
                             <span>Lihat E-Tiket Arsip</span>
                           </button>
 
-                          <button
-                            onClick={() => {
-                              setActiveBookingById(booking.id);
-                              setActiveScreen('review');
-                            }}
-                            className="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold rounded-xl shadow-sm transition-all flex items-center gap-1.5"
-                          >
-                            <Star className="w-3.5 h-3.5 fill-current" />
-                            <span>{booking.reviewRating ? `Ulasan (⭐ ${booking.reviewRating})` : 'Beri Ulasan'}</span>
-                          </button>
+                          {booking.reviewRating ? (
+                            <span className="px-3.5 py-2 bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold rounded-xl flex items-center gap-1.5">
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>{tr(`Sudah Diulas (⭐ ${booking.reviewRating})`, `Reviewed (⭐ ${booking.reviewRating})`)}</span>
+                            </span>
+                          ) : (
+                            <button
+                              onClick={() => {
+                                setActiveBookingById(booking.id);
+                                setActiveScreen('review');
+                              }}
+                              className="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold rounded-xl shadow-sm transition-all flex items-center gap-1.5"
+                            >
+                              <Star className="w-3.5 h-3.5 fill-current" />
+                              <span>{tr('Beri Ulasan', 'Leave Review')}</span>
+                            </button>
+                          )}
 
                           <button
                             onClick={() => {
