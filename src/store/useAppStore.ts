@@ -134,6 +134,8 @@ export interface BookingState {
   completedAt?: string;
   reviewRating?: number;
   reviewComment?: string;
+  noShowReported?: boolean;
+  noShowReportedAt?: string;
 }
 
 export function computeBookingTotals(draft: BookingState): BookingState {
@@ -335,6 +337,8 @@ interface AppState {
   removeVoucherCode: () => void;
   processPaymentSuccess: () => Promise<void>;
   cancelActiveBooking: () => Promise<void>;
+  rescheduleBooking: (bookingId: string, newDate: string) => Promise<{ ok: boolean; message: string }>;
+  reportTouristNoShow: (bookingId: string) => void;
   updateUserProfile: (profile: Partial<User>) => void;
 
   setSmartMatchCriteria: (criteria: Partial<SmartMatchCriteria>) => void;
@@ -1149,6 +1153,54 @@ export const useAppStore = create<AppState>((set, get) => ({
       voucherMinOrder: undefined
     });
     set({ currentDraftBooking: updated, activeBooking: updated, appliedVoucherCode: null });
+  },
+
+  rescheduleBooking: async (bookingId, newDate) => {
+    const todayIso = new Date().toISOString().slice(0, 10);
+    if (!newDate || newDate < todayIso) {
+      return { ok: false, message: 'Pilih tanggal baru minimal hari ini atau mendatang.' };
+    }
+    const target = get().userBookings.find((b) => b.id === bookingId) || get().activeBooking;
+    if (!target) return { ok: false, message: 'Pesanan tidak ditemukan.' };
+    if (target.guide?.id && isGuideBookedOnDate(target.guide.id, newDate, target.id)) {
+      return { ok: false, message: `Pemandu ${target.guide.name} sudah ter-booking pada tanggal ${newDate}.` };
+    }
+    if (target.dbId && isUuid(target.dbId) && isSupabaseConfigured) {
+      const { error } = await supabase.from('bookings').update({ tour_date: newDate }).eq('id', target.dbId);
+      if (error) return { ok: false, message: error.message };
+    }
+    const updatedBooking = { ...target, date: newDate };
+    updateLocalBooking(target.id, (b) => ({ ...b, date: newDate }));
+    if (target.guide?.id) {
+      pushLocalNotification(target.guide.id, {
+        title: 'Jadwal Tur Diubah Wisatawan',
+        body: `Pesanan ${target.id} (${target.title}) dijadwalkan ulang ke ${newDate}.`,
+        linkScreen: 'guide-dashboard'
+      });
+    }
+    set((state) => ({
+      activeBooking: state.activeBooking.id === target.id ? updatedBooking : state.activeBooking,
+      userBookings: state.userBookings.map((b) => (b.id === target.id ? updatedBooking : b))
+    }));
+    return { ok: true, message: `Jadwal tur berhasil diubah ke ${newDate}.` };
+  },
+
+  reportTouristNoShow: (bookingId) => {
+    const now = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
+    updateLocalBooking(bookingId, (b) => ({
+      ...b,
+      noShowReported: true,
+      noShowReportedAt: now
+    }));
+    set((state) => ({
+      activeBooking:
+        state.activeBooking.id === bookingId
+          ? { ...state.activeBooking, noShowReported: true, noShowReportedAt: now }
+          : state.activeBooking,
+      userBookings: state.userBookings.map((b) =>
+        b.id === bookingId ? { ...b, noShowReported: true, noShowReportedAt: now } : b
+      )
+    }));
   },
 
   // Dipanggil tombol "Cek Status Pembayaran". Status asli datang dari webhook payment gateway.

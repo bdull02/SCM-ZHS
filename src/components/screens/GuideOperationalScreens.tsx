@@ -554,7 +554,7 @@ export const GuideTourSummaryScreen: React.FC = () => {
 // GUIDE NO-SHOW REPORT SCREEN
 // ============================================================
 export const GuideNoShowReportScreen: React.FC = () => {
-  const { activeBooking, setActiveScreen } = useAppStore();
+  const { activeBooking, setActiveScreen, reportTouristNoShow } = useAppStore();
   const [photoUploaded, setPhotoUploaded] = useState(false);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [reportSent, setReportSent] = useState(false);
@@ -694,9 +694,13 @@ export const GuideNoShowReportScreen: React.FC = () => {
 
         {/* Submit */}
         <button
-          onClick={() => photoUploaded && setReportSent(true)}
+          onClick={() => {
+            if (!photoUploaded) return;
+            reportTouristNoShow(activeBooking.id);
+            setReportSent(true);
+          }}
           disabled={!photoUploaded}
-          className="w-full py-4 bg-red-600 hover:bg-red-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-extrabold text-sm uppercase tracking-wider rounded-2xl shadow-md transition-all flex items-center justify-center gap-2"
+          className="w-full py-4 bg-red-600 hover:bg-red-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-extrabold text-sm uppercase tracking-wider rounded-2xl shadow-md transition-all flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8860B]"
         >
           <Upload className="w-4 h-4" />
           Kirim Laporan

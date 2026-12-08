@@ -45,6 +45,52 @@ export const GuideDashboard: React.FC = () => {
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [qrFeedback, setQrFeedback] = useState<{ success?: boolean; message?: string } | null>(null);
   const [withdrawSuccess, setWithdrawSuccess] = useState(false);
+  const [withdrawModalOpen, setWithdrawModalOpen] = useState(false);
+  const [withdrawBank, setWithdrawBank] = useState('BCA');
+  const [withdrawAcc, setWithdrawAcc] = useState('');
+  const [withdrawHolder, setWithdrawHolder] = useState(currentUser?.name ?? '');
+  const [withdrawAmount, setWithdrawAmount] = useState(String(guideWithdrawableBalance || ''));
+  const [withdrawError, setWithdrawError] = useState('');
+  const [withdrawHistory, setWithdrawHistory] = useState<Array<{
+    id: string; bank: string; account: string; holder: string; amount: number; status: string; date: string;
+  }>>(() => {
+    if (typeof window === 'undefined' || !currentUser) return [];
+    try {
+      const raw = window.localStorage.getItem(`zhs_guide_withdrawals_${currentUser.id}`);
+      return raw ? JSON.parse(raw) : [];
+    } catch { return []; }
+  });
+
+  // CV Pemandu Builder State
+  const [cvModalOpen, setCvModalOpen] = useState(false);
+  const [cvSavedMsg, setCvSavedMsg] = useState('');
+  const [cvForm, setCvForm] = useState(() => {
+    const fallback = {
+      fullName: currentUser?.name ?? 'Pemandu ZHS',
+      location: localGuide?.location ?? 'Purwakarta, Subang & Bandung Barat',
+      specialties: (localGuide?.specialties ?? ['Budaya & Sejarah', 'Wisata Alam']).join(', '),
+      languages: (localGuide?.languages ?? ['Indonesia', 'Sunda', 'Inggris']).join(', '),
+      experience: localGuide?.bio ?? 'Mitra pemandu resmi bersertifikat BNSP dengan pengalaman mendampingi wisata budaya & alam.',
+      certifications: (localGuide?.certifications ?? ['Lisensi BNSP', 'Mitra Terverifikasi ZHS']).join(', ')
+    };
+    if (typeof window === 'undefined' || !currentUser) return fallback;
+    try {
+      const raw = window.localStorage.getItem(`zhs_guide_cv_${currentUser.id}`);
+      return raw ? { ...fallback, ...JSON.parse(raw) } : fallback;
+    } catch { return fallback; }
+  });
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setQrModalOpen(false);
+        setWithdrawModalOpen(false);
+        setCvModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   // Guide destination selections state
   const [selectedDests, setSelectedDests] = useState<string[]>(
@@ -124,9 +170,68 @@ export const GuideDashboard: React.FC = () => {
 
   const handleWithdraw = () => {
     if (guideWithdrawableBalance <= 0) return;
-    withdrawGuideBalance();
+    setWithdrawAmount(String(guideWithdrawableBalance));
+    setWithdrawHolder(currentUser?.name ?? '');
+    setWithdrawError('');
+    setWithdrawModalOpen(true);
+  };
+
+  const handleSubmitWithdraw = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setWithdrawError('');
+    const amt = Number(withdrawAmount);
+    if (!withdrawBank.trim() || !withdrawAcc.trim() || !withdrawHolder.trim()) {
+      setWithdrawError('Nama bank, nomor rekening, dan nama pemilik wajib diisi.');
+      return;
+    }
+    if (!Number.isFinite(amt) || amt <= 0) {
+      setWithdrawError('Nominal penarikan harus lebih dari Rp 0.');
+      return;
+    }
+    if (amt > guideWithdrawableBalance) {
+      setWithdrawError(`Nominal melebihi saldo tersedia (Rp ${guideWithdrawableBalance.toLocaleString('id-ID')}).`);
+      return;
+    }
+    await withdrawGuideBalance();
+    const entry = {
+      id: `WD-${Date.now().toString().slice(-6)}`,
+      bank: withdrawBank.trim(),
+      account: withdrawAcc.trim(),
+      holder: withdrawHolder.trim(),
+      amount: amt,
+      status: 'Diproses (1x24 Jam)',
+      date: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+    };
+    const nextHist = [entry, ...withdrawHistory];
+    setWithdrawHistory(nextHist);
+    if (typeof window !== 'undefined' && currentUser) {
+      window.localStorage.setItem(`zhs_guide_withdrawals_${currentUser.id}`, JSON.stringify(nextHist));
+    }
+    setWithdrawModalOpen(false);
     setWithdrawSuccess(true);
-    setTimeout(() => setWithdrawSuccess(false), 3000);
+    setTimeout(() => setWithdrawSuccess(false), 4000);
+  };
+
+  const handleSaveCv = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (typeof window !== 'undefined' && currentUser) {
+      window.localStorage.setItem(`zhs_guide_cv_${currentUser.id}`, JSON.stringify(cvForm));
+    }
+    setCvSavedMsg('CV pemandu berhasil disimpan! Klik "Unduh / Buka CV" untuk melihat hasilnya.');
+  };
+
+  const handleDownloadCv = () => {
+    const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"/><title>CV Pemandu - ${cvForm.fullName}</title><style>body{font-family:Arial,sans-serif;max-width:760px;margin:32px auto;padding:24px;color:#0f172a;line-height:1.6}h1{margin:0 0 4px;color:#19324d}.sub{color:#b8860b;font-weight:bold;margin-bottom:20px}.box{background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:16px;margin-bottom:16px}h3{margin:0 0 8px;color:#19324d;font-size:14px;text-transform:uppercase}</style></head><body><h1>${cvForm.fullName}</h1><div class="sub">Mitra Pemandu Resmi Zamzam Hidden Spot • ${cvForm.location}</div><div class="box"><h3>Ringkasan Pengalaman</h3><p>${cvForm.experience}</p></div><div class="box"><h3>Keahlian &amp; Spesialisasi</h3><p>${cvForm.specialties}</p></div><div class="box"><h3>Bahasa yang Dikuasai</h3><p>${cvForm.languages}</p></div><div class="box"><h3>Sertifikasi</h3><p>${cvForm.certifications}</p></div></body></html>`;
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `CV-Pemandu-${cvForm.fullName.replace(/\s+/g, '-')}.html`;
+    a.target = '_blank';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const handleToggleDestination = (destId: string) => {
@@ -401,7 +506,27 @@ export const GuideDashboard: React.FC = () => {
 
               {withdrawSuccess && (
                 <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/50 border border-[#2F6B3A]/40 rounded-xl text-[11px] text-[#2F6B3A] dark:text-emerald-300 text-center font-bold animate-in fade-in">
-                  ✓ Penarikan dana berhasil diproses!
+                  ✓ Permintaan penarikan dana tercatat dan sedang diproses!
+                </div>
+              )}
+
+              {withdrawHistory.length > 0 && (
+                <div className="space-y-1.5 pt-1">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                    Riwayat Penarikan Terbaru
+                  </span>
+                  {withdrawHistory.slice(0, 2).map((w) => (
+                    <div key={w.id} className="p-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl flex items-center justify-between text-[10px]">
+                      <div>
+                        <span className="font-bold text-[#2B2B2B] dark:text-white block">{w.bank} • {w.account}</span>
+                        <span className="text-slate-400">{w.id} • {w.date}</span>
+                      </div>
+                      <div className="text-right">
+                        <span className="font-black text-[#1F3A5F] dark:text-[#F5B97A] block">Rp {w.amount.toLocaleString('id-ID')}</span>
+                        <span className="text-amber-600 font-bold">{w.status}</span>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
 
@@ -509,10 +634,19 @@ export const GuideDashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => downloadGuideBookPdf()}
-                className="w-full py-2 rounded-xl border border-[#1F3A5F]/20 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-slate-800 text-[#1F3A5F] dark:text-[#F5B97A] font-bold text-[11px] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full py-2 rounded-xl border border-[#1F3A5F]/20 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-slate-800 text-[#1F3A5F] dark:text-[#F5B97A] font-bold text-[11px] transition-colors flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8860B]"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Buku Panduan Pemandu (PDF)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => { setCvSavedMsg(''); setCvModalOpen(true); }}
+                className="w-full py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold text-[11px] transition-colors flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8860B]"
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span>Buat / Buka CV Pemandu</span>
               </button>
             </div>
           </div>
@@ -1190,6 +1324,94 @@ export const GuideDashboard: React.FC = () => {
               </div>
             )}
           </div>
+        </div>
+      )}
+
+      {/* MODAL PENARIKAN DANA KE REKENING */}
+      {withdrawModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+          <form onSubmit={handleSubmitWithdraw} className="bg-white dark:bg-[#172B46] border border-slate-200 dark:border-white/10 rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="font-black text-base text-[#1F3A5F] dark:text-white">Tarik Saldo ke Rekening</h3>
+              <button type="button" onClick={() => setWithdrawModalOpen(false)} className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900 flex justify-between">
+              <span>Saldo Tersedia</span>
+              <strong>Rp {guideWithdrawableBalance.toLocaleString('id-ID')}</strong>
+            </div>
+            <div className="space-y-2.5 text-xs">
+              <div>
+                <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Bank / E-Wallet</label>
+                <input type="text" value={withdrawBank} onChange={(e) => setWithdrawBank(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-slate-900" placeholder="Contoh: BCA / Mandiri / BRI" />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Nomor Rekening</label>
+                <input type="text" value={withdrawAcc} onChange={(e) => setWithdrawAcc(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-slate-900" placeholder="Masukkan nomor rekening" />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Nama Pemilik Rekening</label>
+                <input type="text" value={withdrawHolder} onChange={(e) => setWithdrawHolder(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-slate-900" />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Nominal Penarikan (Rp)</label>
+                <input type="number" min={1} max={guideWithdrawableBalance} value={withdrawAmount} onChange={(e) => setWithdrawAmount(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-slate-900" />
+              </div>
+            </div>
+            {withdrawError && <p className="text-xs font-semibold text-red-600">{withdrawError}</p>}
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setWithdrawModalOpen(false)} className="flex-1 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-600">Batal</button>
+              <button type="submit" className="flex-1 py-2.5 rounded-xl bg-[#2F6B3A] hover:bg-[#25572e] text-white text-xs font-bold">Ajukan Penarikan</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* MODAL PEMBUAT CV PEMANDU */}
+      {cvModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+          <form onSubmit={handleSaveCv} className="bg-white dark:bg-[#172B46] border border-slate-200 dark:border-white/10 rounded-3xl p-6 max-w-lg w-full space-y-3.5 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between">
+              <h3 className="font-black text-base text-[#1F3A5F] dark:text-white">Pembuat CV Pemandu Resmi</h3>
+              <button type="button" onClick={() => setCvModalOpen(false)} className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="space-y-2.5 text-xs">
+              <div>
+                <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Nama Lengkap</label>
+                <input type="text" value={cvForm.fullName} onChange={(e) => setCvForm({ ...cvForm, fullName: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-slate-900" />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Wilayah Layanan</label>
+                <input type="text" value={cvForm.location} onChange={(e) => setCvForm({ ...cvForm, location: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-slate-900" />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Spesialisasi</label>
+                <input type="text" value={cvForm.specialties} onChange={(e) => setCvForm({ ...cvForm, specialties: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-slate-900" />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Bahasa yang Dikuasai</label>
+                <input type="text" value={cvForm.languages} onChange={(e) => setCvForm({ ...cvForm, languages: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-slate-900" />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Sertifikasi</label>
+                <input type="text" value={cvForm.certifications} onChange={(e) => setCvForm({ ...cvForm, certifications: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-slate-900" />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Ringkasan Pengalaman</label>
+                <textarea rows={3} value={cvForm.experience} onChange={(e) => setCvForm({ ...cvForm, experience: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-slate-900" />
+              </div>
+            </div>
+            {cvSavedMsg && <p className="text-xs font-semibold text-emerald-700">{cvSavedMsg}</p>}
+            <div className="flex gap-2 pt-1">
+              <button type="submit" className="flex-1 py-2.5 rounded-xl bg-[#1F3A5F] hover:bg-[#162B46] text-white text-xs font-bold">Simpan CV</button>
+              <button type="button" onClick={handleDownloadCv} className="flex-1 py-2.5 rounded-xl bg-[#B8860B] hover:bg-[#996F08] text-white text-xs font-bold flex items-center justify-center gap-1.5">
+                <Download className="w-3.5 h-3.5" /> Unduh / Buka CV
+              </button>
+            </div>
+          </form>
         </div>
       )}
 

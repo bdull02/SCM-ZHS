@@ -17,6 +17,7 @@ export const BookingDetailScreen: React.FC = () => {
     setActiveBookingById, 
     resumePendingPayment,
     refreshLocalSync,
+    rescheduleBooking,
     openDirectChat,
     pointsBalance 
   } = useAppStore();
@@ -29,6 +30,10 @@ export const BookingDetailScreen: React.FC = () => {
 
   const [filterTab, setFilterTab] = useState<'Semua' | 'Aktif' | 'Selesai' | 'Dibatalkan'>('Semua');
   const [detailModalBooking, setDetailModalBooking] = useState<BookingState | null>(null);
+  const [rescheduleTarget, setRescheduleTarget] = useState<BookingState | null>(null);
+  const [newScheduleDate, setNewScheduleDate] = useState('');
+  const [rescheduleMsg, setRescheduleMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [rescheduleBusy, setRescheduleBusy] = useState(false);
   const [qrBucket, setQrBucket] = useState(() => getQrTimeBucket());
   const [qrSecs, setQrSecs] = useState(() => getQrSecondsRemaining());
 
@@ -345,15 +350,27 @@ export const BookingDetailScreen: React.FC = () => {
                       )}
 
                       {(isPendingPayment || isOngoing) && (
-                        <button
-                          onClick={() => {
-                            setActiveBookingById(booking.id);
-                            toggleCancelModal(true);
-                          }}
-                          className="px-3 py-2 text-red-600 hover:text-red-800 text-xs font-bold rounded-xl transition-colors hover:bg-red-50 cursor-pointer"
-                        >
-                          Batalkan
-                        </button>
+                        <>
+                          <button
+                            onClick={() => {
+                              setRescheduleTarget(booking);
+                              setNewScheduleDate(booking.date || new Date().toISOString().slice(0, 10));
+                              setRescheduleMsg(null);
+                            }}
+                            className="px-3 py-2 text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-xs font-bold rounded-xl transition-colors cursor-pointer"
+                          >
+                            Ubah Jadwal
+                          </button>
+                          <button
+                            onClick={() => {
+                              setActiveBookingById(booking.id);
+                              toggleCancelModal(true);
+                            }}
+                            className="px-3 py-2 text-red-600 hover:text-red-800 text-xs font-bold rounded-xl transition-colors hover:bg-red-50 cursor-pointer"
+                          >
+                            Batalkan
+                          </button>
+                        </>
                       )}
                     </div>
 
@@ -441,6 +458,68 @@ export const BookingDetailScreen: React.FC = () => {
         )}
 
       </div>
+
+      {/* MODAL UBAH JADWAL */}
+      {rescheduleTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+          <div className="bg-white rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl border border-slate-200">
+            <div className="flex items-center justify-between">
+              <h3 className="font-black text-base text-[#19324d]">Ubah Jadwal Tur</h3>
+              <button
+                type="button"
+                onClick={() => setRescheduleTarget(null)}
+                className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-slate-600">
+              Pesanan <strong>{rescheduleTarget.id}</strong> ({rescheduleTarget.title}) • Jadwal saat ini:{' '}
+              <strong>{rescheduleTarget.date}</strong>
+            </p>
+            <div className="space-y-1.5">
+              <label className="block text-[11px] font-bold text-slate-600 uppercase">Tanggal Baru</label>
+              <input
+                type="date"
+                min={new Date().toISOString().slice(0, 10)}
+                value={newScheduleDate}
+                onChange={(e) => { setNewScheduleDate(e.target.value); setRescheduleMsg(null); }}
+                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#19324d]"
+              />
+            </div>
+            {rescheduleMsg && (
+              <p className={`text-xs font-semibold ${rescheduleMsg.ok ? 'text-emerald-700' : 'text-red-600'}`}>
+                {rescheduleMsg.text}
+              </p>
+            )}
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setRescheduleTarget(null)}
+                className="flex-1 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-50"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={rescheduleBusy}
+                onClick={async () => {
+                  setRescheduleBusy(true);
+                  const res = await rescheduleBooking(rescheduleTarget.id, newScheduleDate);
+                  setRescheduleMsg({ ok: res.ok, text: res.message });
+                  setRescheduleBusy(false);
+                  if (res.ok) {
+                    setTimeout(() => setRescheduleTarget(null), 900);
+                  }
+                }}
+                className="flex-1 py-2.5 rounded-xl bg-[#19324d] hover:bg-[#122438] text-white text-xs font-bold disabled:opacity-50"
+              >
+                {rescheduleBusy ? 'Menyimpan...' : 'Simpan Jadwal'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* DETAIL MODAL / DRAWER FOR SPECIFIC BOOKING */}
       {detailModalBooking && (
