@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo } from 'react';
 import { useAppStore } from '../../store/useAppStore';
+import { useLanguage } from '../../lib/i18n';
 import type { ScreenType } from '../../store/useAppStore';
 import { ArrowLeft, CheckCircle2, Tag, Compass, MessageSquare, CreditCard, BellOff, CheckCheck } from 'lucide-react';
 import { timeAgo } from '../../services/tourismService';
@@ -32,6 +33,7 @@ export const NotificationsScreen: React.FC = () => {
     currentUser, notifications, userBookings, loadNotifications,
     markNotificationRead, markAllNotificationsRead, setActiveBookingById, setActiveScreen
   } = useAppStore();
+  const { tr } = useLanguage();
 
   useEffect(() => {
     void loadNotifications();
@@ -69,14 +71,14 @@ export const NotificationsScreen: React.FC = () => {
             className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#19324d] hover:underline"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>{home === 'home' ? 'Kembali ke Beranda' : 'Kembali ke Dashboard'}</span>
+            <span>{home === 'home' ? tr('Kembali ke Beranda', 'Back to Home') : tr('Kembali ke Dashboard', 'Back to Dashboard')}</span>
           </button>
-          <h1 className="text-base sm:text-lg font-black text-[#19324d]">Notifikasi</h1>
+          <h1 className="text-base sm:text-lg font-black text-[#19324d]">{tr('Notifikasi', 'Notifications')}</h1>
           <button
             onClick={() => void markAllNotificationsRead()}
             disabled={unread === 0}
             className="text-[11px] font-bold text-sky-600 disabled:text-slate-300 flex items-center gap-1"
-            title="Tandai semua dibaca"
+            title={tr('Tandai semua dibaca', 'Mark all as read')}
           >
             <CheckCheck className="w-4 h-4" />
           </button>
@@ -85,8 +87,8 @@ export const NotificationsScreen: React.FC = () => {
         {notifications.length === 0 ? (
           <div className="bg-white border border-slate-200 rounded-3xl p-10 text-center space-y-2">
             <BellOff className="w-10 h-10 text-slate-300 mx-auto" />
-            <p className="text-sm font-bold text-[#19324d]">Belum ada notifikasi</p>
-            <p className="text-xs text-slate-500">Status booking, pembayaran, dan balasan bantuan akan muncul di sini.</p>
+            <p className="text-sm font-bold text-[#19324d]">{tr('Belum ada notifikasi', 'No notifications yet')}</p>
+            <p className="text-xs text-slate-500">{tr('Status booking, pembayaran, dan balasan bantuan akan muncul di sini.', 'Booking status, payments, and support replies will appear here.')}</p>
           </div>
         ) : (
           groups.map((g) => (

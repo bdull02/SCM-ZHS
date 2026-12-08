@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Star } from 'lucide-react';
 import { fetchDestinationReviews, timeAgo } from '../services/tourismService';
 import type { PublicReview } from '../services/tourismService';
+import { useLanguage } from '../lib/i18n';
 
 const Stars: React.FC<{ value: number }> = ({ value }) => (
   <span className="inline-flex">
@@ -16,6 +17,7 @@ export const DestinationReviews: React.FC<{ destinationDbId?: string; ratingAvg?
   destinationDbId, ratingAvg = 0, reviewsCount = 0
 }) => {
   const [reviews, setReviews] = useState<PublicReview[] | null>(null);
+  const { tr } = useLanguage();
 
   useEffect(() => {
     if (!destinationDbId) { setReviews([]); return; }
@@ -29,16 +31,16 @@ export const DestinationReviews: React.FC<{ destinationDbId?: string; ratingAvg?
   return (
     <div className="p-5 bg-white border border-slate-200 rounded-3xl space-y-3 shadow-sm">
       <div className="flex items-center justify-between">
-        <h3 className="text-base font-bold text-[#19324d]">Ulasan Wisatawan</h3>
+        <h3 className="text-base font-bold text-[#19324d]">{tr('Ulasan Wisatawan', 'Tourist Reviews')}</h3>
         {reviewsCount > 0 && (
-          <span className="text-xs font-bold text-amber-600">⭐ {ratingAvg.toFixed(1)} · {reviewsCount} ulasan</span>
+          <span className="text-xs font-bold text-amber-600">⭐ {ratingAvg.toFixed(1)} · {reviewsCount} {tr('ulasan', 'reviews')}</span>
         )}
       </div>
 
       {reviews === null ? (
-        <p className="text-xs text-slate-400">Memuat ulasan…</p>
+        <p className="text-xs text-slate-400">{tr('Memuat ulasan…', 'Loading reviews…')}</p>
       ) : reviews.length === 0 ? (
-        <p className="text-xs text-slate-500">Belum ada ulasan. Jadilah yang pertama setelah menyelesaikan tur ini.</p>
+        <p className="text-xs text-slate-500">{tr('Belum ada ulasan. Jadilah yang pertama setelah menyelesaikan tur ini.', 'No reviews yet. Be the first after completing this tour.')}</p>
       ) : (
         reviews.map((r) => (
           <div key={r.id} className="flex items-start gap-3 py-2 border-t border-slate-100 first:border-t-0">

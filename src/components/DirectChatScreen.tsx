@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAppStore } from '../store/useAppStore';
+import { useLanguage, trDateLabel } from '../lib/i18n';
 import { 
   Send, ShieldCheck, LifeBuoy, CheckCheck, 
   MapPin, Calendar, Clock, Ticket, AlertCircle,
@@ -35,6 +36,7 @@ export const DirectChatScreen: React.FC = () => {
     setActiveScreen,
     darkMode
   } = useAppStore();
+  const { tr, isEn } = useLanguage();
 
   useEffect(() => {
     void refreshLocalSync();
@@ -58,21 +60,21 @@ export const DirectChatScreen: React.FC = () => {
       return {
         id: b.id,
         partnerName: isGuideUser
-          ? (b.touristName || 'Wisatawan')
-          : (b.guide?.name || 'Pemandu ZHS'),
+          ? (b.touristName || tr('Wisatawan', 'Tourist'))
+          : (b.guide?.name || tr('Pemandu ZHS', 'ZHS Guide')),
         partnerAvatar: isGuideUser
           ? (b.touristAvatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80')
           : (b.guide?.avatar || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80'),
         partnerSubtitle: isGuideUser
-          ? `${b.participants || 1} Peserta • Wisatawan Terverifikasi`
-          : 'Mitra Pemandu BNSP',
+          ? `${b.participants || 1} ${tr('Peserta • Wisatawan Terverifikasi', 'Pax • Verified Tourist')}`
+          : tr('Mitra Pemandu BNSP', 'BNSP Guide Partner'),
         partnerRole: (isGuideUser ? 'wisatawan' : 'pemandu') as 'wisatawan' | 'pemandu',
-        tourTitle: b.title || 'Tur Budaya & Alam Zamzam',
-        tourDate: b.date || 'Hari Ini',
+        tourTitle: b.title || tr('Tur Budaya & Alam Zamzam', 'Zamzam Culture & Nature Tour'),
+        tourDate: trDateLabel(b.date || tr('Hari Ini', 'Today'), isEn),
         meetingPoint: b.meetingPoint || 'Gazebo Heritage ZHS',
-        statusText: b.status === 'in_tour' ? 'Tur Berjalan' : b.status === 'completed' ? 'Selesai' : 'Terkonfirmasi',
-        lastMessage: latest ? latest.text : 'Belum ada pesan. Mulai koordinasi di sini.',
-        timestamp: latest ? latest.timestamp : (b.date || 'Aktif')
+        statusText: b.status === 'in_tour' ? tr('Tur Berjalan', 'Tour in Progress') : b.status === 'completed' ? tr('Selesai', 'Completed') : tr('Terkonfirmasi', 'Confirmed'),
+        lastMessage: latest ? latest.text : tr('Belum ada pesan. Mulai koordinasi di sini.', 'No messages yet. Start coordinating here.'),
+        timestamp: latest ? latest.timestamp : trDateLabel(b.date || tr('Aktif', 'Active'), isEn)
       };
     });
 
@@ -179,10 +181,10 @@ export const DirectChatScreen: React.FC = () => {
                 </div>
                 <div>
                   <h2 className="text-sm font-black text-[#2B2B2B] dark:text-white">
-                    {isGuideUser ? 'Pesan Wisatawan' : 'Chat Pemandu Tur'}
+                    {isGuideUser ? tr('Pesan Wisatawan', 'Tourist Messages') : tr('Chat Pemandu Tur', 'Tour Guide Chat')}
                   </h2>
                   <span className="text-[10px] text-[#7A818C] block -mt-0.5">
-                    {filteredConversations.length} Kontak Terhubung
+                    {filteredConversations.length} {tr('Kontak Terhubung', 'Connected Contacts')}
                   </span>
                 </div>
               </div>
@@ -200,7 +202,7 @@ export const DirectChatScreen: React.FC = () => {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari nama atau kode reservasi..."
+                placeholder={tr('Cari nama atau kode reservasi...', 'Search name or booking code...')}
                 className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[#2B2B2B] dark:text-white placeholder-[#7A818C] focus:outline-hidden focus:border-[#1F3A5F] transition-colors"
               />
             </div>
@@ -446,7 +448,7 @@ export const DirectChatScreen: React.FC = () => {
           <div className="border-t border-slate-200/90 dark:border-slate-800 px-4 py-2 bg-white dark:bg-[#111C2E] shrink-0">
             <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
               <span className="text-[10px] uppercase font-bold text-[#7A818C] whitespace-nowrap shrink-0">
-                Respon Cepat:
+                {tr('Respon Cepat:', 'Quick Reply:')}
               </span>
               {quickReplies.map((reply, idx) => (
                 <button
@@ -469,8 +471,8 @@ export const DirectChatScreen: React.FC = () => {
                 onChange={(e) => setInputMessage(e.target.value)}
                 placeholder={
                   isGuideUser
-                    ? `Kirim pesan koordinasi ke ${selectedConversation.partnerName}...`
-                    : `Tanyakan titik kumpul atau kebutuhan tur ke pemandu...`
+                    ? tr(`Kirim pesan koordinasi ke ${selectedConversation.partnerName}...`, `Send coordination message to ${selectedConversation.partnerName}...`)
+                    : tr('Tanyakan titik kumpul atau kebutuhan tur ke pemandu...', 'Ask the guide about the meeting point or tour needs...')
                 }
                 className="flex-1 px-4 py-3 rounded-2xl bg-[#F2F4F7] dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm text-[#2B2B2B] dark:text-white placeholder-[#7A818C] focus:outline-hidden focus:border-[#1F3A5F] focus:bg-white dark:focus:bg-slate-900 transition-all shadow-inner"
               />
@@ -479,7 +481,7 @@ export const DirectChatScreen: React.FC = () => {
                 type="submit"
                 disabled={!inputMessage.trim()}
                 className="p-3 rounded-2xl bg-[#1F3A5F] hover:bg-[#162B46] disabled:bg-slate-200 dark:disabled:bg-slate-800 text-white disabled:text-slate-400 transition-all shadow-md active:scale-95 cursor-pointer shrink-0"
-                title="Kirim Pesan"
+                title={tr('Kirim Pesan', 'Send Message')}
               >
                 <Send className="w-4 h-4" />
               </button>

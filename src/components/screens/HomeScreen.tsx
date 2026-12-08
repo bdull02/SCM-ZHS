@@ -1,12 +1,12 @@
 import React from 'react';
 import { useAppStore } from '../../store/useAppStore';
-import { useLanguage } from '../../lib/i18n';
+import { useLanguage, trCategory } from '../../lib/i18n';
 import { Bell, Search, Star, ArrowRight, MapPin, Sparkles, ShieldCheck } from 'lucide-react';
 import { AVAILABLE_DESTINATIONS } from '../../data/bookingExtras';
 
 export const HomeScreen: React.FC = () => {
   const { currentUser, setActiveScreen, notifications, openDestination } = useAppStore();
-  const { tr } = useLanguage();
+  const { tr, isEn } = useLanguage();
   const unreadCount = notifications.filter((n) => !n.isRead).length;
 
   // Rekomendasi wisata yang banyak dipilih (diurutkan berdasarkan ulasan dan rating)
@@ -17,7 +17,7 @@ export const HomeScreen: React.FC = () => {
     title: d.title,
     location: d.location,
     rating: (d.reviewsCount ?? 0) > 0
-      ? `${(d.ratingAvg ?? 0).toFixed(1)}/5 (${d.reviewsCount} ulasan)`
+      ? `${(d.ratingAvg ?? 0).toFixed(1)}/5 (${d.reviewsCount} ${tr('ulasan', 'reviews')})`
       : `${(d.ratingAvg ?? 0).toFixed(1)}/5`,
     priceWeekday: `Rp ${d.unitPrice.toLocaleString('id-ID')}`,
     category: d.category,
@@ -82,7 +82,7 @@ export const HomeScreen: React.FC = () => {
 
           <div className="absolute bottom-5 left-5 right-5">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[#F5B97A] block mb-1">
-              {featured?.category ?? 'Cagar Budaya'}
+              {trCategory(featured?.category ?? 'Cagar Budaya', isEn)}
             </span>
             <h2 className="text-xl sm:text-3xl font-extrabold text-white leading-tight drop-shadow-md">
               {tr('Jelajahi Pesona Nusantara', 'Explore Nusantara Wonders')} <br />
@@ -128,7 +128,7 @@ export const HomeScreen: React.FC = () => {
                 <div className="flex-1 flex flex-col justify-between min-w-0">
                   <div>
                     <span className="text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#F5B97A]/20 text-[#1F3A5F] border border-[#F5B97A]/40">
-                      {spot.category}
+                      {trCategory(spot.category, isEn)}
                     </span>
                     <h4 className="font-extrabold text-[#2B2B2B] text-sm leading-snug line-clamp-2 mt-1.5 group-hover:text-[#1F3A5F] transition-colors">
                       {spot.title}

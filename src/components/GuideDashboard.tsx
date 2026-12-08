@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useAppStore } from '../store/useAppStore';
+import { useLanguage } from '../lib/i18n';
 import { AVAILABLE_DESTINATIONS } from '../data/bookingExtras';
 import { downloadGuideBookPdf } from '../lib/guideBook';
 import { createDemoWithdrawal, getLocalGuideState, registerLocalGuideAccount } from '../services/localDemoBridge';
@@ -34,6 +35,7 @@ export const GuideDashboard: React.FC = () => {
     logout,
     darkMode
   } = useAppStore();
+  const { tr } = useLanguage();
 
   const localGuide = currentUser ? getLocalGuideState(currentUser.id) : undefined;
   const [activeTab, setActiveTab] = useState<'tours' | 'chat' | 'destinations' | 'pricing' | 'reviews'>('tours');
@@ -279,10 +281,10 @@ export const GuideDashboard: React.FC = () => {
           </div>
           <div>
             <h2 className="text-xl font-black text-[#1F3A5F] dark:text-white">
-              Akses Khusus Mitra Pemandu
+              {tr('Akses Khusus Mitra Pemandu', 'Guide Partner Access Only')}
             </h2>
             <p className="text-xs text-[#7A818C] dark:text-slate-300 mt-2 leading-relaxed">
-              Dashboard Operasional ini terpisah khusus untuk akun <strong>Mitra Pemandu</strong> resmi BNSP. Anda saat ini masuk dengan akun <strong>Wisatawan</strong> ({currentUser?.name || 'Pengunjung'}).
+              {tr('Dashboard Operasional ini terpisah khusus untuk akun', 'This Operational Dashboard is reserved for official')} <strong>{tr('Mitra Pemandu', 'Guide Partner')}</strong> {tr('resmi BNSP. Anda saat ini masuk dengan akun', 'BNSP accounts. You are currently signed in as a')} <strong>{tr('Wisatawan', 'Tourist')}</strong> ({currentUser?.name || tr('Pengunjung', 'Visitor')}).
             </p>
           </div>
           <div className="pt-2 flex flex-col gap-2.5">
@@ -290,7 +292,7 @@ export const GuideDashboard: React.FC = () => {
               onClick={() => setActiveScreen('home')}
               className="w-full py-3 bg-[#1F3A5F] hover:bg-[#162B46] text-white font-extrabold text-xs uppercase tracking-wider rounded-xl transition-all shadow-xs cursor-pointer"
             >
-              Kembali ke Beranda Wisatawan
+              {tr('Kembali ke Beranda Wisatawan', 'Back to Tourist Home')}
             </button>
             <button
               onClick={async () => {
@@ -298,7 +300,7 @@ export const GuideDashboard: React.FC = () => {
               }}
               className="w-full py-3 bg-[#E0A93A] hover:bg-[#c9952e] text-white font-extrabold text-xs rounded-xl transition-all cursor-pointer shadow-xs"
             >
-              Beralih ke Akun Pemandu (Kang Asep)
+              {tr('Beralih ke Akun Pemandu (Kang Asep)', 'Switch to Guide Account (Kang Asep)')}
             </button>
             <button
               onClick={() => {
@@ -307,7 +309,7 @@ export const GuideDashboard: React.FC = () => {
               }}
               className="w-full py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[#7A818C] dark:text-slate-300 font-bold text-xs rounded-xl transition-all cursor-pointer border border-slate-200 dark:border-slate-700"
             >
-              Keluar & Masuk Akun Lain
+              {tr('Keluar & Masuk Akun Lain', 'Sign Out & Switch Account')}
             </button>
           </div>
         </div>
@@ -356,7 +358,7 @@ export const GuideDashboard: React.FC = () => {
                       : 'bg-[#F5B97A]/15 text-[#1F3A5F] border-[#F5B97A]/40'
                   }`}>
                     <ShieldCheck className="w-3.5 h-3.5 text-[#1F3A5F] dark:text-[#F5B97A]" />
-                    <span>Lisensi BNSP #ID-BNSP-889</span>
+                    <span>{tr('Lisensi BNSP #ID-BNSP-889', 'BNSP License #ID-BNSP-889')}</span>
                   </span>
                   <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold border transition-colors ${
                     darkMode 
@@ -364,7 +366,7 @@ export const GuideDashboard: React.FC = () => {
                       : 'bg-[#2F6B3A]/10 text-[#2F6B3A] border-[#2F6B3A]/30'
                   }`}>
                     <UserCheck className="w-3.5 h-3.5 text-[#2F6B3A] dark:text-emerald-400" />
-                    <span>Mitra Terverifikasi ZHS</span>
+                    <span>{tr('Mitra Terverifikasi ZHS', 'ZHS Verified Partner')}</span>
                   </span>
                 </div>
 
@@ -379,12 +381,12 @@ export const GuideDashboard: React.FC = () => {
                 }`}>
                   <span className="flex items-center gap-1 text-[#E0A93A] font-bold">
                     <Star className="w-3.5 h-3.5 fill-[#E0A93A] text-[#E0A93A]" />
-                    <span>{avgRatingText} Rating Kepuasan</span>
+                    <span>{avgRatingText} {tr('Rating Kepuasan', 'Satisfaction Rating')}</span>
                   </span>
                   <span className={`${darkMode ? 'text-slate-600' : 'text-slate-300'} hidden sm:inline`}>•</span>
-                  <span>{completedTours.length} Tur Tuntas</span>
+                  <span>{completedTours.length} {tr('Tur Tuntas', 'Completed Tours')}</span>
                   <span className={`${darkMode ? 'text-slate-600' : 'text-slate-300'} hidden sm:inline`}>•</span>
-                  <span className="truncate max-w-xs">Jangkauan: {coverageArea}</span>
+                  <span className="truncate max-w-xs">{tr('Jangkauan:', 'Coverage:')} {coverageArea}</span>
                 </div>
               </div>
             </div>
@@ -466,7 +468,7 @@ export const GuideDashboard: React.FC = () => {
                 className="px-4 py-2.5 bg-[#1F3A5F] hover:bg-[#162B46] active:scale-98 text-white font-extrabold text-xs rounded-2xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0 border border-[#1F3A5F]/30"
               >
                 <QrCode className="w-4 h-4 text-[#F5B97A]" />
-                <span>Validasi E-Tiket QR</span>
+                <span>{tr('Validasi E-Tiket QR', 'Validate QR E-Ticket')}</span>
               </button>
 
             </div>
@@ -487,7 +489,7 @@ export const GuideDashboard: React.FC = () => {
             <div>
               <div className="flex items-center justify-between text-xs text-[#7A818C] dark:text-slate-400 mb-2">
                 <span className="font-extrabold uppercase tracking-wider text-[11px] text-[#1F3A5F] dark:text-[#F5B97A]">
-                  Dompet & Saldo Escrow
+                  {tr('Dompet & Saldo Escrow', 'Wallet & Escrow Balance')}
                 </span>
                 <span className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-[#2F6B3A] dark:text-emerald-400">
                   <Wallet className="w-4 h-4" />
@@ -498,7 +500,7 @@ export const GuideDashboard: React.FC = () => {
                 Rp {guideWithdrawableBalance.toLocaleString('id-ID')}
               </div>
               <p className="text-[11px] text-[#7A818C] dark:text-slate-400 mt-0.5">
-                Saldo siap dicairkan langsung ke rekening bank Anda
+                {tr('Saldo siap dicairkan langsung ke rekening bank Anda', 'Balance ready to withdraw directly to your bank account')}
               </p>
             </div>
 
@@ -509,19 +511,19 @@ export const GuideDashboard: React.FC = () => {
                 disabled={guideWithdrawableBalance <= 0}
                 className="w-full py-2.5 bg-[#2F6B3A] hover:bg-[#25572e] disabled:bg-slate-100 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-600 text-white font-extrabold text-xs uppercase tracking-wider rounded-xl transition-all shadow-xs cursor-pointer active:scale-98 disabled:cursor-not-allowed"
               >
-                Tarik Saldo ke Rekening
+                {tr('Tarik Saldo ke Rekening', 'Withdraw to Bank Account')}
               </button>
 
               {withdrawSuccess && (
                 <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/50 border border-[#2F6B3A]/40 rounded-xl text-[11px] text-[#2F6B3A] dark:text-emerald-300 text-center font-bold animate-in fade-in">
-                  ✓ Permintaan penarikan dana tercatat dan sedang diproses!
+                  {tr('✓ Permintaan penarikan dana tercatat dan sedang diproses!', '✓ Withdrawal request recorded and being processed!')}
                 </div>
               )}
 
               {withdrawHistory.length > 0 && (
                 <div className="space-y-1.5 pt-1">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                    Riwayat Penarikan Terbaru
+                    {tr('Riwayat Penarikan Terbaru', 'Recent Withdrawal History')}
                   </span>
                   {withdrawHistory.slice(0, 2).map((w) => (
                     <div key={w.id} className="p-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl flex items-center justify-between text-[10px]">
@@ -543,7 +545,7 @@ export const GuideDashboard: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <Lock className="w-3.5 h-3.5 text-[#1F3A5F] dark:text-[#F5B97A]" />
                   <span className="text-[11px] font-bold text-[#2B2B2B] dark:text-slate-300">
-                    Tertahan di Escrow:
+                    {tr('Tertahan di Escrow:', 'Held in Escrow:')}
                   </span>
                 </div>
                 <span className="text-xs font-black text-[#1F3A5F] dark:text-[#F5B97A]">
@@ -558,7 +560,7 @@ export const GuideDashboard: React.FC = () => {
                   className="text-[11px] font-bold text-[#7A818C] dark:text-slate-400 hover:text-[#C94A4A] dark:hover:text-[#C94A4A] flex items-center gap-1 transition-colors cursor-pointer"
                 >
                   <ShieldCheck className="w-3.5 h-3.5 text-[#C94A4A]" />
-                  <span>Ajukan Dispute Escrow</span>
+                  <span>{tr('Ajukan Dispute Escrow', 'File Escrow Dispute')}</span>
                 </button>
                 <button
                   type="button"
@@ -576,7 +578,7 @@ export const GuideDashboard: React.FC = () => {
             <div>
               <div className="flex items-center justify-between text-xs text-[#7A818C] dark:text-slate-400 mb-2">
                 <span className="font-extrabold uppercase tracking-wider text-[11px] text-[#1F3A5F] dark:text-[#F5B97A]">
-                  Sesi Tur Hari Ini
+                  {tr('Sesi Tur Hari Ini', "Today's Tour Session")}
                 </span>
                 <span className="p-2 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-[#3A7BD5] dark:text-sky-400">
                   <Calendar className="w-4 h-4" />
@@ -586,23 +588,23 @@ export const GuideDashboard: React.FC = () => {
               {primaryTour ? (
                 <div className="space-y-1.5">
                   <span className="inline-block px-2.5 py-0.5 rounded-full bg-sky-100 dark:bg-sky-900/40 text-[#1F3A5F] dark:text-sky-300 text-[10px] font-bold">
-                    {primaryTour.status === 'in_tour' ? '● Tur Berlangsung' : 'Siap Berangkat'}
+                    {primaryTour.status === 'in_tour' ? tr('● Tur Berlangsung', '● Tour in Progress') : tr('Siap Berangkat', 'Ready to Depart')}
                   </span>
                   <h4 className="font-black text-sm sm:text-base text-[#2B2B2B] dark:text-white line-clamp-1">
                     {primaryTour.title}
                   </h4>
                   <p className="text-[11px] text-[#7A818C] dark:text-slate-400 flex items-center gap-1.5">
                     <MapPin className="w-3.5 h-3.5 text-[#C94A4A] shrink-0" />
-                    <span className="truncate">{primaryTour.meetingPoint} ({primaryTour.participants} Orang)</span>
+                    <span className="truncate">{primaryTour.meetingPoint} ({primaryTour.participants} {tr('Orang', 'Pax')})</span>
                   </p>
                 </div>
               ) : (
                 <div className="space-y-1">
                   <div className="text-base font-black text-[#2B2B2B] dark:text-white">
-                    Tidak Ada Tur Aktif Hari Ini
+                    {tr('Tidak Ada Tur Aktif Hari Ini', 'No Active Tours Today')}
                   </div>
                   <p className="text-[11px] text-[#7A818C] dark:text-slate-400">
-                    Pastikan status Anda ONLINE agar Smart Matching Engine dapat menautkan tamu baru.
+                    {tr('Pastikan status Anda ONLINE agar Smart Matching Engine dapat menautkan tamu baru.', 'Keep your status ONLINE so the Smart Matching Engine can match new guests.')}
                   </p>
                 </div>
               )}
@@ -618,7 +620,7 @@ export const GuideDashboard: React.FC = () => {
                 className="w-full py-2.5 bg-[#1F3A5F] hover:bg-[#162B46] text-white font-extrabold text-xs uppercase tracking-wider rounded-xl transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer active:scale-98"
               >
                 <Play className="w-3.5 h-3.5 text-[#F5B97A] fill-[#F5B97A]" />
-                <span>Mulai Tur Hari Ini</span>
+                <span>{tr('Mulai Tur Hari Ini', "Start Today's Tour")}</span>
               </button>
 
               {/* Tinjau Booking Masuk (Dipindahkan tepat di bawah Mulai Tur Hari Ini) */}
@@ -631,7 +633,7 @@ export const GuideDashboard: React.FC = () => {
                 className="w-full py-2.5 bg-[#2F6B3A] hover:bg-[#25572e] text-white font-extrabold text-xs rounded-xl transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer active:scale-98"
               >
                 <CheckCircle2 className="w-4 h-4" />
-                <span>Tinjau Booking Masuk</span>
+                <span>{tr('Tinjau Booking Masuk', 'Review Incoming Bookings')}</span>
                 {pendingRequests.length > 0 && (
                   <span className="px-1.5 py-0.2 bg-[#C94A4A] text-white text-[9px] font-black rounded-full shrink-0 animate-pulse">
                     {pendingRequests.length}
@@ -645,7 +647,7 @@ export const GuideDashboard: React.FC = () => {
                 className="w-full py-2 rounded-xl border border-[#1F3A5F]/20 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-slate-800 text-[#1F3A5F] dark:text-[#F5B97A] font-bold text-[11px] transition-colors flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8860B]"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>Buku Panduan Pemandu (PDF)</span>
+                <span>{tr('Buku Panduan Pemandu (PDF)', 'Guide Handbook (PDF)')}</span>
               </button>
 
               <button
@@ -654,7 +656,7 @@ export const GuideDashboard: React.FC = () => {
                 className="w-full py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold text-[11px] transition-colors flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8860B]"
               >
                 <FileText className="w-3.5 h-3.5" />
-                <span>Buat / Buka CV Pemandu</span>
+                <span>{tr('Buat / Buka CV Pemandu', 'Create / Open Guide CV')}</span>
               </button>
             </div>
           </div>
@@ -664,7 +666,7 @@ export const GuideDashboard: React.FC = () => {
             <div>
               <div className="flex items-center justify-between text-xs text-[#7A818C] dark:text-slate-400 mb-2">
                 <span className="font-extrabold uppercase tracking-wider text-[11px] text-[#1F3A5F] dark:text-[#F5B97A]">
-                  Performa Smart Match
+                  {tr('Performa Smart Match', 'Smart Match Performance')}
                 </span>
                 <span className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-[#E0A93A]">
                   <TrendingUp className="w-4 h-4" />
@@ -672,17 +674,17 @@ export const GuideDashboard: React.FC = () => {
               </div>
 
               <div className="text-2xl sm:text-3xl font-black text-[#2B2B2B] dark:text-white">
-                {responseRate}% Respon Cepat
+                {responseRate}% {tr('Respon Cepat', 'Fast Response')}
               </div>
               <p className="text-[11px] text-[#7A818C] dark:text-slate-400 mt-0.5">
-                {completedTours.length > 0 ? `${completedTours.length} Tur Tuntas` : 'Belum ada riwayat tur'} • Rating {avgRatingText} / 5.0
+                {completedTours.length > 0 ? `${completedTours.length} ${tr('Tur Tuntas', 'Completed Tours')}` : tr('Belum ada riwayat tur', 'No tour history yet')} • Rating {avgRatingText} / 5.0
               </p>
             </div>
 
             <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800">
               <div className="space-y-1">
                 <div className="flex justify-between text-[11px] font-bold text-[#7A818C] dark:text-slate-400">
-                  <span>Tingkat Kepuasan Tamu</span>
+                  <span>{tr('Tingkat Kepuasan Tamu', 'Guest Satisfaction Rate')}</span>
                   <span className="text-[#1F3A5F] dark:text-[#F5B97A]">{avgRatingText} / 5.0</span>
                 </div>
                 <div className="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">

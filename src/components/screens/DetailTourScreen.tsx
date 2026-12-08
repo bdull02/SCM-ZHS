@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useAppStore } from '../../store/useAppStore';
-import { trCategory, useLanguage } from '../../lib/i18n';
+import { trCategory, trHighlight, useLanguage } from '../../lib/i18n';
 import { ArrowLeft, MapPin, Users, Store, ShieldCheck, Share2, Tag, Compass, ChevronLeft, ChevronRight } from 'lucide-react';
 import { AVAILABLE_DESTINATIONS } from '../../data/bookingExtras';
 import { DestinationReviews } from '../DestinationReviews';
@@ -119,7 +119,7 @@ export const DetailTourScreen: React.FC = () => {
             <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mt-1">
               <span className="text-amber-500 font-bold">
                 ⭐ {(dest.ratingAvg ?? 0).toFixed(1)}
-                {(dest.reviewsCount ?? 0) > 0 ? ` (${dest.reviewsCount} ulasan)` : ' (belum ada ulasan)'}
+                {(dest.reviewsCount ?? 0) > 0 ? ` (${dest.reviewsCount} ${tr('ulasan', 'reviews')})` : ` (${tr('belum ada ulasan', 'no reviews yet')})`}
               </span>
               <span>•</span>
               <span className="flex items-center gap-1 text-slate-600">
@@ -134,25 +134,25 @@ export const DetailTourScreen: React.FC = () => {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="p-3.5 bg-white border border-slate-200 rounded-2xl text-center space-y-1 shadow-sm">
             <Tag className="w-5 h-5 text-sky-600 mx-auto" />
-            <span className="text-[10px] text-slate-400 block uppercase font-bold">Harga / Orang</span>
+            <span className="text-[10px] text-slate-400 block uppercase font-bold">{tr('Harga / Orang', 'Price / Pax')}</span>
             <span className="text-xs sm:text-sm font-extrabold text-[#19324d]">Rp {dest.unitPrice.toLocaleString('id-ID')}</span>
           </div>
           <div className="p-3.5 bg-white border border-slate-200 rounded-2xl text-center space-y-1 shadow-sm">
             <MapPin className="w-5 h-5 text-indigo-600 mx-auto" />
             <span className="text-[10px] text-slate-400 block uppercase font-bold">Meeting Point</span>
             <span className="text-xs sm:text-sm font-extrabold text-[#19324d] truncate block">
-              {dest.meetingPoints[0]?.name ?? 'Dikonfirmasi pemandu'}
+              {dest.meetingPoints[0]?.name ?? tr('Dikonfirmasi pemandu', 'Confirmed by guide')}
             </span>
           </div>
           <div className="p-3.5 bg-white border border-slate-200 rounded-2xl text-center space-y-1 shadow-sm">
             <Compass className="w-5 h-5 text-amber-600 mx-auto" />
-            <span className="text-[10px] text-slate-400 block uppercase font-bold">Kategori</span>
-            <span className="text-xs sm:text-sm font-extrabold text-[#19324d] truncate block">{dest.category}</span>
+            <span className="text-[10px] text-slate-400 block uppercase font-bold">{tr('Kategori', 'Category')}</span>
+            <span className="text-xs sm:text-sm font-extrabold text-[#19324d] truncate block">{trCategory(dest.category, isEn)}</span>
           </div>
           <div className="p-3.5 bg-white border border-slate-200 rounded-2xl text-center space-y-1 shadow-sm">
             <Users className="w-5 h-5 text-emerald-600 mx-auto" />
-            <span className="text-[10px] text-slate-400 block uppercase font-bold">Rasio Pemandu</span>
-            <span className="text-xs sm:text-sm font-extrabold text-[#19324d]">1 : 10 peserta</span>
+            <span className="text-[10px] text-slate-400 block uppercase font-bold">{tr('Rasio Pemandu', 'Guide Ratio')}</span>
+            <span className="text-xs sm:text-sm font-extrabold text-[#19324d]">{tr('1 : 10 peserta', '1 : 10 pax')}</span>
           </div>
         </div>
 
@@ -164,7 +164,7 @@ export const DetailTourScreen: React.FC = () => {
             <div className="flex flex-wrap gap-2 pt-1">
               {dest.highlights.map((h) => (
                 <span key={h} className="px-2.5 py-1 bg-sky-50 text-sky-700 border border-sky-200 rounded-full text-[11px] font-semibold">
-                  {h}
+                  {trHighlight(h, isEn)}
                 </span>
               ))}
             </div>

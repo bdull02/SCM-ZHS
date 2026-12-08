@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useAppStore } from '../store/useAppStore';
-import { trCategory, useLanguage } from '../lib/i18n';
+import { trCategory, trHighlight, useLanguage } from '../lib/i18n';
 import { Guide, MOCK_GUIDES, MOCK_UMKM } from '../data/mockData';
 import { AVAILABLE_DESTINATIONS } from '../data/bookingExtras';
 import { getGuideTestimonials, syncFromServerBridge, syncLocalGuidesToMock } from '../services/localDemoBridge';
@@ -357,7 +357,7 @@ export const ExploreScreen: React.FC = () => {
                             key={i}
                             className="text-[10px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-medium"
                           >
-                            ✓ {h}
+                            ✓ {trHighlight(h, isEn)}
                           </span>
                         ))}
                       </div>

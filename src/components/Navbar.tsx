@@ -58,7 +58,7 @@ export const Navbar: React.FC = () => {
               </span>
               {isGuide ? (
                 <span className="hidden sm:inline-block text-[10px] bg-[#F5B97A]/25 text-[#1F3A5F] dark:text-[#F5B97A] border border-[#F5B97A]/40 px-2 py-0.5 rounded-full font-bold">
-                  Portal Pemandu BNSP
+                  {tr('Portal Pemandu BNSP', 'BNSP Guide Portal')}
                 </span>
               ) : currentUser ? (
                 <span className={`hidden sm:inline-block text-[10px] border px-2 py-0.5 rounded-full font-bold ${
@@ -66,7 +66,7 @@ export const Navbar: React.FC = () => {
                     ? 'bg-[#F5B97A]/20 text-[#F5B97A] border-[#F5B97A]/40' 
                     : 'bg-[#F2F4F7] text-[#1F3A5F] border-[#1F3A5F]/20'
                 }`}>
-                  Wisatawan
+                  {tr('Wisatawan', 'Tourist')}
                 </span>
               ) : (
                 <span className={`hidden sm:inline-block text-[10px] border px-2 py-0.5 rounded-full font-bold ${
@@ -74,7 +74,7 @@ export const Navbar: React.FC = () => {
                     ? 'bg-slate-800 text-slate-300 border-slate-700' 
                     : 'bg-[#F2F4F7] text-[#7A818C] border-slate-200'
                 }`}>
-                  Platform Wisata & Escrow
+                  {tr('Platform Wisata & Escrow', 'Tourism & Escrow Platform')}
                 </span>
               )}
             </div>
@@ -96,7 +96,7 @@ export const Navbar: React.FC = () => {
                   : darkMode ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-[#7A818C] hover:text-[#1F3A5F] hover:bg-slate-100'
               }`}
             >
-              Jelajahi Wisata
+              {tr('Jelajahi Wisata', 'Explore Tours')}
             </button>
           ) : isGuide ? (
             /* 2. KONDISI PEMANDU (SUDAH LOGIN) */
@@ -110,7 +110,7 @@ export const Navbar: React.FC = () => {
                 }`}
               >
                 <LayoutDashboard className="w-3.5 h-3.5 text-[#F5B97A]" />
-                <span>Dashboard Operasional & Booking</span>
+                <span>{tr('Dashboard Operasional & Booking', 'Operations & Booking Dashboard')}</span>
               </button>
 
               <button

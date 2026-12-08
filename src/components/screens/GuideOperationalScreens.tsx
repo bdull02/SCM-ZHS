@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAppStore } from '../../store/useAppStore';
+import { useLanguage, trDateLabel } from '../../lib/i18n';
 import { downloadGuideBookPdf } from '../../lib/guideBook';
 import { QrScannerBox } from '../QrScannerBox';
 import { parseQrPayload } from '../../lib/qrToken';
@@ -29,6 +30,7 @@ interface Participant {
 // ============================================================
 export const GuideStartTourScreen: React.FC = () => {
   const { activeBooking, userBookings, setActiveScreen, guideValidateQr, markTourCompleted } = useAppStore();
+  const { tr, isEn } = useLanguage();
   const activeTours = userBookings.filter((b) => b.status === 'confirmed_by_guide' || b.status === 'in_tour');
   const currentTour =
     (activeBooking.status === 'confirmed_by_guide' || activeBooking.status === 'in_tour'
@@ -125,16 +127,16 @@ export const GuideStartTourScreen: React.FC = () => {
             🧭
           </div>
           <div className="space-y-2">
-            <h2 className="text-xl font-black text-[#19324d]">Belum Ada Tur Terkonfirmasi</h2>
+            <h2 className="text-xl font-black text-[#19324d]">{tr('Belum Ada Tur Terkonfirmasi', 'No Confirmed Tours Yet')}</h2>
             <p className="text-xs text-slate-500 leading-relaxed">
-              Anda belum memiliki sesi tur aktif hari ini. Terima permintaan booking dari wisatawan terlebih dahulu untuk memulai tur.
+              {tr('Anda belum memiliki sesi tur aktif hari ini. Terima permintaan booking dari wisatawan terlebih dahulu untuk memulai tur.', 'You have no active tour sessions today. Accept a tourist booking request first to start a tour.')}
             </p>
           </div>
           <button
             onClick={() => setActiveScreen('guide-dashboard')}
             className="w-full py-3.5 bg-[#19324d] hover:bg-[#122438] text-white font-bold text-xs uppercase tracking-wider rounded-2xl shadow-md cursor-pointer"
           >
-            Kembali ke Dashboard
+            {tr('Kembali ke Dashboard', 'Back to Dashboard')}
           </button>
         </div>
       </div>
@@ -151,13 +153,13 @@ export const GuideStartTourScreen: React.FC = () => {
             <ArrowLeft className="w-5 h-5 text-slate-600" />
           </button>
           <div className="flex-1">
-            <h1 className="text-xl font-black text-[#19324d]">Tur Hari Ini</h1>
-            <p className="text-xs text-slate-500">{activeBooking.date}</p>
+            <h1 className="text-xl font-black text-[#19324d]">{tr('Tur Hari Ini', "Today's Tour")}</h1>
+            <p className="text-xs text-slate-500">{trDateLabel(activeBooking.date, isEn)}</p>
           </div>
           {sessionActive && (
             <div className="flex items-center gap-2 bg-emerald-50 border border-emerald-300 px-3 py-1.5 rounded-full">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
-              <span className="text-xs font-bold text-emerald-700">AKTIF {formatTime(elapsedSeconds)}</span>
+              <span className="text-xs font-bold text-emerald-700">{tr('AKTIF', 'ACTIVE')} {formatTime(elapsedSeconds)}</span>
             </div>
           )}
         </div>
@@ -180,14 +182,14 @@ export const GuideStartTourScreen: React.FC = () => {
               </div>
               <div className="flex items-center gap-1.5 text-xs text-slate-600">
                 <Users className="w-3.5 h-3.5 text-sky-600 shrink-0" />
-                <span>{activeBooking.participants} Peserta</span>
+                <span>{activeBooking.participants} {tr('Peserta', 'Pax')}</span>
               </div>
             </div>
           </div>
 
           {/* Map placeholder */}
           <div className="bg-slate-100 border border-slate-200 rounded-2xl h-24 flex items-center justify-center text-slate-400 text-xs gap-2">
-            <MapPin className="w-4 h-4" /> Peta Lokasi Titik Temu
+            <MapPin className="w-4 h-4" /> {tr('Peta Lokasi Titik Temu', 'Meeting Point Location Map')}
           </div>
 
           {!sessionActive ? (
@@ -196,7 +198,7 @@ export const GuideStartTourScreen: React.FC = () => {
                 onClick={() => setShowActivateModal(true)}
                 className="w-full py-4 bg-[#19324d] hover:bg-[#122438] text-white font-extrabold text-sm uppercase tracking-wider rounded-2xl shadow-md transition-all flex items-center justify-center gap-2"
               >
-                <span>Aktifkan Sesi Tur & Beritahu Wisatawan</span>
+                <span>{tr('Aktifkan Sesi Tur & Beritahu Wisatawan', 'Activate Tour Session & Notify Tourist')}</span>
               </button>
 
               {/* Guide Book PDF Button (Dipindahkan tepat di bawah tombol aktifkan sesi tur) */}
