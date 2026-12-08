@@ -312,7 +312,7 @@ interface AppState {
   setSelectedLanguage: (lang: string) => void;
   initApp: () => Promise<void>;
   hydrateUser: (opts?: { navigate?: boolean }) => Promise<void>;
-  signIn: (email: string, password: string) => Promise<void>;
+  signIn: (email: string, password: string, rememberMe?: boolean) => Promise<void>;
   logout: () => void;
   toggleAiDrawer: (open?: boolean) => void;
   toggleCancelModal: (open?: boolean) => void;
@@ -686,7 +686,58 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   hydrateUser: async (opts) => {
     const user = await fetchCurrentUser();
-    if (!user) return;
+    if (!user) {
+      if (typeof window !== 'undefined' && window.localStorage.getItem('zhs_remember_me') !== 'false') {
+        try {
+          const raw = window.localStorage.getItem('zhs_remembered_user');
+          if (raw) {
+            const remembered = JSON.parse(raw) as User;
+            if (remembered?.id && !isUuid(remembered.id)) {
+              await syncFromServerBridge();
+              syncLocalGuidesToMock();
+              const bookings = getLocalBookingsForUser(remembered.id, remembered.role);
+              const notifications = getLocalNotifications(remembered.id);
+              const chatMessages = getLocalChatMessages();
+              const { activeScreen, redirectAfterLogin } = get();
+              const onAuthScreen = ['welcome', 'login', 'register'].includes(activeScreen);
+
+              if (remembered.role === 'pemandu') {
+                const gState = getLocalGuideState(remembered.id);
+                set({
+                  currentUser: remembered,
+                  activeScreen: (opts?.navigate || onAuthScreen) ? 'guide-dashboard' : activeScreen,
+                  userBookings: bookings,
+                  activeBooking: bookings[0] ?? makeDefaultBooking(),
+                  guideWithdrawableBalance: gState?.withdrawableBalance ?? 0,
+                  guideAvailability: gState?.isAvailable ?? true,
+                  guideManagedDestinations: gState?.destinationIds ?? ['situ-buleud', 'pasir-langlang', 'curug-tilu', 'gracia-spa'],
+                  notifications,
+                  directChatMessages: chatMessages,
+                  redirectAfterLogin: null
+                });
+                return;
+              }
+
+              const pts = getLocalPoints(remembered.id);
+              set({
+                currentUser: { ...remembered, points: pts },
+                pointsBalance: pts,
+                userBookings: bookings,
+                activeBooking: get().currentDraftBooking ? get().activeBooking : (bookings[0] ?? makeDefaultBooking()),
+                notifications,
+                directChatMessages: chatMessages,
+                activeScreen: (opts?.navigate || onAuthScreen) ? (redirectAfterLogin || 'home') : activeScreen,
+                redirectAfterLogin: null
+              });
+              return;
+            }
+          }
+        } catch {
+          window.localStorage.removeItem('zhs_remembered_user');
+        }
+      }
+      return;
+    }
     if (user.role === 'admin') return; // admin hanya masuk lewat halaman admin yang terpisah
     const isGuide = user.role === 'pemandu';
     const [bookings, balance, managed, guideRow] = await Promise.all([
@@ -740,9 +791,18 @@ export const useAppStore = create<AppState>((set, get) => ({
       .catch(() => undefined);
   },
 
-  signIn: async (email, password) => {
+  signIn: async (email, password, rememberMe = true) => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('zhs_remember_me', rememberMe ? 'true' : 'false');
+      if (!rememberMe) {
+        window.localStorage.removeItem('zhs_remembered_user');
+      }
+    }
     const user = await signInWithPassword(email, password);
     if (user && !isUuid(user.id)) {
+      if (typeof window !== 'undefined' && rememberMe) {
+        window.localStorage.setItem('zhs_remembered_user', JSON.stringify(user));
+      }
       await syncFromServerBridge();
       syncLocalGuidesToMock();
       const bookings = getLocalBookingsForUser(user.id, user.role);
@@ -783,6 +843,9 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   logout: () => {
     stopWatchers();
+    if (typeof window !== 'undefined') {
+      window.localStorage.removeItem('zhs_remembered_user');
+    }
     void signOut();
     set({
       currentUser: null, userBookings: [], activeBooking: makeDefaultBooking(), currentDraftBooking: null,

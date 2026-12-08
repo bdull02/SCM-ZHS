@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAppStore } from '../../store/useAppStore';
+import { useLanguage } from '../../lib/i18n';
 import { downloadGuideBookPdf } from '../../lib/guideBook';
 import { LogoZH } from '../LogoZH';
 import { 
@@ -10,9 +11,14 @@ import { signInWithProvider, sendPasswordReset } from '../../services/authServic
 
 export const LoginScreen: React.FC = () => {
   const { signIn, setActiveScreen, redirectAfterLogin } = useAppStore();
+  const { tr } = useLanguage();
   const [roleTab, setRoleTab] = useState<'Wisatawan' | 'Pemandu'>('Wisatawan');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    return window.localStorage.getItem('zhs_remember_me') !== 'false';
+  });
   const [hasError, setHasError] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [loading, setLoading] = useState(false);
@@ -29,7 +35,7 @@ export const LoginScreen: React.FC = () => {
     setHasError(false);
     setLoading(true);
     try {
-      await signIn(username.trim(), password);
+      await signIn(username.trim(), password, rememberMe);
     } catch (err: any) {
       setErrorMsg(err?.message === 'Invalid login credentials' ? 'Email atau password tidak valid. Silakan coba lagi.' : err?.message ?? 'Gagal masuk.');
       setHasError(true);
@@ -370,6 +376,19 @@ export const LoginScreen: React.FC = () => {
                     placeholder="••••••••"
                     className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-sm text-[#0F172A] focus:outline-none focus:border-[#B8860B] focus:ring-1 focus:ring-[#B8860B] transition-colors"
                   />
+                </div>
+
+                <div className="flex items-center justify-between pt-0.5">
+                  <label className="inline-flex items-center gap-2 cursor-pointer select-none text-xs font-semibold text-slate-700">
+                    <input
+                      type="checkbox"
+                      id="checkbox-remember-me"
+                      checked={rememberMe}
+                      onChange={(e) => setRememberMe(e.target.checked)}
+                      className="w-4 h-4 rounded border-slate-300 text-[#B8860B] focus:ring-[#B8860B] accent-[#B8860B] cursor-pointer"
+                    />
+                    <span>{tr('Ingat saya (tetap masuk saat refresh)', 'Remember me (stay signed in on refresh)')}</span>
+                  </label>
                 </div>
 
                 {hasError && (
