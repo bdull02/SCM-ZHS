@@ -25,15 +25,8 @@ export const DetailTourScreen: React.FC = () => {
     );
   }
 
-  const customGallery = [dest.image, ...(dest.galleryImages ?? [])].filter(Boolean);
-  const gallery = customGallery.length > 1
-    ? customGallery
-    : [
-        ...customGallery,
-        'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1200&q=80',
-        'https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1200&q=80'
-      ].filter(Boolean);
-  const currentImg = gallery[slideIdx % gallery.length];
+  const gallery = Array.from(new Set([dest.image, ...(dest.galleryImages ?? [])].filter(Boolean)));
+  const currentImg = gallery.length > 0 ? gallery[slideIdx % gallery.length] : '';
 
   const handleShare = async () => {
     const data = { title: dest.title, text: `${dest.title} - ${dest.location}`, url: window.location.origin };
@@ -85,33 +78,37 @@ export const DetailTourScreen: React.FC = () => {
             <span className="absolute top-4 right-4 px-3 py-1 rounded-full bg-sky-100 text-sky-700 text-xs font-bold uppercase tracking-wider border border-sky-300 shadow-sm">
               {trCategory(dest.category, isEn)}
             </span>
-            <button
-              type="button"
-              onClick={() => setSlideIdx((i) => (i - 1 + gallery.length) % gallery.length)}
-              className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/85 hover:bg-white text-slate-800 flex items-center justify-center shadow"
-              aria-label="Foto sebelumnya"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setSlideIdx((i) => (i + 1) % gallery.length)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/85 hover:bg-white text-slate-800 flex items-center justify-center shadow"
-              aria-label="Foto berikutnya"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5">
-              {gallery.map((_, idx) => (
+            {gallery.length > 1 && (
+              <>
                 <button
-                  key={idx}
                   type="button"
-                  onClick={() => setSlideIdx(idx)}
-                  className={`h-2 rounded-full transition-all ${idx === slideIdx % gallery.length ? 'w-5 bg-white' : 'w-2 bg-white/60'}`}
-                  aria-label={`Slide ${idx + 1}`}
-                />
-              ))}
-            </div>
+                  onClick={() => setSlideIdx((i) => (i - 1 + gallery.length) % gallery.length)}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/85 hover:bg-white text-slate-800 flex items-center justify-center shadow"
+                  aria-label="Foto sebelumnya"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSlideIdx((i) => (i + 1) % gallery.length)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/85 hover:bg-white text-slate-800 flex items-center justify-center shadow"
+                  aria-label="Foto berikutnya"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5">
+                  {gallery.map((_, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setSlideIdx(idx)}
+                      className={`h-2 rounded-full transition-all ${idx === slideIdx % gallery.length ? 'w-5 bg-white' : 'w-2 bg-white/60'}`}
+                      aria-label={`Slide ${idx + 1}`}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
           </div>
 
           <div>
