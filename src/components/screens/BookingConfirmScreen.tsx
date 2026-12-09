@@ -2,6 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { MONTHS_ID, formatDateId } from '../../lib/dates';
 import { useAppStore } from '../../store/useAppStore';
 import { useLanguage, trCategory, trDateLabel, trTransportBadge, trTransportName, trFoodCategory } from '../../lib/i18n';
+import { getBusinessRules, loadBusinessRules } from '../../lib/businessRules';
+import { fetchVoucherCards } from '../../services/voucherService';
+import type { VoucherCard } from '../../services/voucherService';
 import { MOCK_GUIDES } from '../../data/mockData';
 import { 
   AVAILABLE_DESTINATIONS, 
@@ -39,11 +42,13 @@ export const BookingConfirmScreen: React.FC = () => {
     applyPointsDiscount,
     applyVoucherCode,
     removeVoucherCode,
+    appliedVoucherCode,
     confirmPayment,
     bookingBusy,
     setActiveScreen 
   } = useAppStore();
   const { tr, isEn } = useLanguage();
+  const [promoVouchers, setPromoVouchers] = useState<VoucherCard[]>([]);
 
   // Modals
   const [destinationModalOpen, setDestinationModalOpen] = useState(false);
@@ -58,11 +63,21 @@ export const BookingConfirmScreen: React.FC = () => {
   const [syncTick, setSyncTick] = useState(0);
 
   useEffect(() => {
-    void Promise.all([loadCatalog(), syncFromServerBridge()]).then(() => {
+    void Promise.all([loadCatalog(), loadBusinessRules(), syncFromServerBridge()]).then(() => {
       setSyncTick((t) => t + 1);
     });
+    void fetchVoucherCards().then(setPromoVouchers).catch(() => undefined);
   }, [guideModalOpen]);
   void syncTick;
+
+  useEffect(() => {
+    if (appliedVoucherCode && !activeBooking.voucherCode) {
+      setPromoInput(appliedVoucherCode);
+      void applyVoucherCode(appliedVoucherCode).then((res) => {
+        setPromoFeedback({ ok: res.ok, text: res.message });
+      });
+    }
+  }, [appliedVoucherCode, activeBooking.voucherCode, applyVoucherCode]);
   const [transportDetailModal, setTransportDetailModal] = useState<TransportOption | null>(null);
   
   // ShopeeFood Add-on Modal State
@@ -78,13 +93,16 @@ export const BookingConfirmScreen: React.FC = () => {
   const [notes, setNotes] = useState('');
   const [participantInputStr, setParticipantInputStr] = useState<string>('');
 
-  // Guide calculation: 1 guide per 10 people
+  // Guide calculation from Admin Settings (default: 1 guide per 10 people)
+  const rules = getBusinessRules();
+  const paxPerGuide = Math.max(1, rules.settings.pax_per_guide || 10);
+  const extraGuideUnitFee = Math.max(0, rules.settings.extra_guide_fee || 0);
   const participants = Math.max(1, activeBooking.participants || 1);
-  const recommendedGuides = Math.max(1, Math.ceil(participants / 10));
+  const recommendedGuides = Math.max(1, Math.ceil(participants / paxPerGuide));
   const currentGuidesCount = activeBooking.guidesCount !== undefined 
     ? activeBooking.guidesCount 
     : recommendedGuides;
-  const isGroupLarge = participants > 10;
+  const isGroupLarge = participants > paxPerGuide;
 
   // Selected destination info & DYNAMIC PRICING PER PAX
   const currentDestination = AVAILABLE_DESTINATIONS.find(d => d.id === activeBooking.destinationId) 
@@ -98,7 +116,7 @@ export const BookingConfirmScreen: React.FC = () => {
 
   // Extra guides fee
   const extraGuides = Math.max(0, currentGuidesCount - 1);
-  const extraGuidesFee = extraGuides * 150000;
+  const extraGuidesFee = extraGuides * extraGuideUnitFee;
 
   // Selected transport
   const selectedTransport = activeBooking.selectedTransport || TRANSPORT_OPTIONS[0];
@@ -517,38 +535,45 @@ export const BookingConfirmScreen: React.FC = () => {
                   {tr('💡 Skema Harga Tiket Dinamis Per Orang:', '💡 Dynamic Ticket Pricing Per Pax:')}
                 </span>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px]">
-                  <div className={`p-2 rounded-xl border text-center ${participants <= 3 ? 'bg-sky-50 border-[#19324d] font-bold text-[#19324d]' : 'bg-white border-slate-200 text-slate-600'}`}>
-                    <span>1 - 3 {tr('Orang', 'Pax')}</span>
-                    <strong className="block text-xs mt-0.5">Rp {baseDestPrice.toLocaleString('id-ID')}</strong>
-                    <span className="text-[9px] text-slate-400">{tr('Tarif Standar', 'Standard Rate')}</span>
-                  </div>
-                  <div className={`p-2 rounded-xl border text-center ${participants >= 4 && participants <= 9 ? 'bg-sky-50 border-[#19324d] font-bold text-[#19324d]' : 'bg-white border-slate-200 text-slate-600'}`}>
-                    <span>4 - 9 {tr('Orang', 'Pax')}</span>
-                    <strong className="block text-xs mt-0.5">Rp {Math.round(baseDestPrice * 0.9).toLocaleString('id-ID')}</strong>
-                    <span className="text-[9px] text-emerald-600 font-bold">{tr('Hemat 10%', 'Save 10%')}</span>
-                  </div>
-                  <div className={`p-2 rounded-xl border text-center ${participants >= 10 && participants <= 19 ? 'bg-sky-50 border-[#19324d] font-bold text-[#19324d]' : 'bg-white border-slate-200 text-slate-600'}`}>
-                    <span>10 - 19 {tr('Orang', 'Pax')}</span>
-                    <strong className="block text-xs mt-0.5">Rp {Math.round(baseDestPrice * 0.8).toLocaleString('id-ID')}</strong>
-                    <span className="text-[9px] text-emerald-600 font-bold">{tr('Hemat 20%', 'Save 20%')}</span>
-                  </div>
-                  <div className={`p-2 rounded-xl border text-center ${participants >= 20 ? 'bg-sky-50 border-[#19324d] font-bold text-[#19324d]' : 'bg-white border-slate-200 text-slate-600'}`}>
-                    <span>20+ {tr('Orang', 'Pax')}</span>
-                    <strong className="block text-xs mt-0.5">Rp {Math.round(baseDestPrice * 0.7).toLocaleString('id-ID')}</strong>
-                    <span className="text-[9px] text-emerald-600 font-bold">{tr('Hemat 30%', 'Save 30%')}</span>
-                  </div>
+                  {rules.tiers.map((tier, idx) => {
+                    const nextTier = rules.tiers[idx + 1];
+                    const isActiveTier =
+                      participants >= tier.min_pax && (!nextTier || participants < nextTier.min_pax);
+                    const rangeLabel = nextTier
+                      ? tier.min_pax === nextTier.min_pax - 1
+                        ? `${tier.min_pax} ${tr('Orang', 'Pax')}`
+                        : `${tier.min_pax} - ${nextTier.min_pax - 1} ${tr('Orang', 'Pax')}`
+                      : `${tier.min_pax}+ ${tr('Orang', 'Pax')}`;
+                    const tierUnitPrice = Math.round(baseDestPrice * (1 - tier.discount_percent / 100));
+                    return (
+                      <div
+                        key={tier.min_pax}
+                        className={`p-2 rounded-xl border text-center ${
+                          isActiveTier
+                            ? 'bg-sky-50 border-[#19324d] font-bold text-[#19324d]'
+                            : 'bg-white border-slate-200 text-slate-600'
+                        }`}
+                      >
+                        <span>{rangeLabel}</span>
+                        <strong className="block text-xs mt-0.5">Rp {tierUnitPrice.toLocaleString('id-ID')}</strong>
+                        <span className={`text-[9px] ${tier.discount_percent > 0 ? 'text-emerald-600 font-bold' : 'text-slate-400'}`}>
+                          {tier.discount_percent > 0 ? `${tr('Hemat', 'Save')} ${tier.discount_percent}%` : tr('Tarif Standar', 'Standard Rate')}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
-              {/* REKOMENDASI 1 PEMANDU PER 10 ORANG */}
+              {/* REKOMENDASI 1 PEMANDU PER N ORANG (ADMIN SETTING) */}
               {isGroupLarge && (
                 <div className="p-4 bg-amber-50 border border-amber-300 rounded-2xl space-y-3 animate-in fade-in">
                   <div className="flex items-start gap-2.5 text-xs text-amber-950 font-bold">
                     <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                     <div className="space-y-1">
-                      <span className="text-sm">{tr('Rekomendasi Kenyamanan: 1 Pemandu per 10 Orang', 'Comfort Recommendation: 1 Guide per 10 Pax')}</span>
+                      <span className="text-sm">{tr(`Rekomendasi Kenyamanan: 1 Pemandu per ${paxPerGuide} Orang`, `Comfort Recommendation: 1 Guide per ${paxPerGuide} Pax`)}</span>
                       <p className="text-[11px] font-normal text-amber-900 leading-relaxed">
-                        {tr('Rombongan Anda berjumlah', 'Your group has')} <strong>{participants} {tr('orang', 'pax')}</strong>. {tr('Standar operasional Zam Zam merekomendasikan', 'Zam Zam standards recommend')} <strong>{recommendedGuides} {tr('Pemandu', 'Guides')}</strong> {tr('(1 pemandu per 10 orang) agar penjelasan sejarah, pengawalan cagar budaya, dan keselamatan rombongan terjaga prima.', '(1 guide per 10 pax) to ensure quality storytelling and group safety.')}
+                        {tr('Rombongan Anda berjumlah', 'Your group has')} <strong>{participants} {tr('orang', 'pax')}</strong>. {tr('Standar operasional Zam Zam merekomendasikan', 'Zam Zam standards recommend')} <strong>{recommendedGuides} {tr('Pemandu', 'Guides')}</strong> {tr(`(1 pemandu per ${paxPerGuide} orang) agar penjelasan sejarah, pengawalan cagar budaya, dan keselamatan rombongan terjaga prima.`, `(1 guide per ${paxPerGuide} pax) to ensure quality storytelling and group safety.`)}
                       </p>
                     </div>
                   </div>
@@ -992,6 +1017,35 @@ export const BookingConfirmScreen: React.FC = () => {
                 <p className={`text-[11px] font-semibold ${promoFeedback.ok ? 'text-emerald-700' : 'text-red-600'}`}>
                   {promoFeedback.text}
                 </p>
+              )}
+
+              {!activeBooking.voucherCode && promoVouchers.filter((v) => v.points === 0 || v.code === appliedVoucherCode).length > 0 && (
+                <div className="pt-1 space-y-1.5">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                    {tr('Voucher Siap Pakai:', 'Available Vouchers:')}
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {promoVouchers
+                      .filter((v) => v.points === 0 || v.code === appliedVoucherCode)
+                      .slice(0, 4)
+                      .map((v) => (
+                        <button
+                          key={v.code}
+                          type="button"
+                          onClick={async () => {
+                            setPromoInput(v.code);
+                            setPromoBusy(true);
+                            const res = await applyVoucherCode(v.code);
+                            setPromoFeedback({ ok: res.ok, text: res.message });
+                            setPromoBusy(false);
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-[11px] font-bold transition-colors"
+                        >
+                          {v.code} · {v.minTrx}
+                        </button>
+                      ))}
+                  </div>
+                </div>
               )}
             </div>
 

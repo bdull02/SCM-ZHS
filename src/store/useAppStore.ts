@@ -4,6 +4,13 @@ import { MOCK_GUIDES, MOCK_UMKM, MOCK_DESTINATIONS, AI_KNOWLEDGE_BASE } from '..
 import { callGeminiApi, answerFromLiveCatalog } from '../services/geminiService';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { defaultTourDate, MONTHS_ID } from '../lib/dates';
+import {
+  calculateExtraGuidesFee,
+  calculateGuideNetPayout,
+  calculateRecommendedGuides,
+  calculateRefundBreakdown,
+  getBusinessRules
+} from '../lib/businessRules';
 import { loadCatalog } from '../services/catalogService';
 import { fetchCurrentUser, signInWithPassword, signOut, updateProfileRow } from '../services/authService';
 import type { PaymentInfo } from '../services/bookingService';
@@ -145,11 +152,10 @@ export function computeBookingTotals(draft: BookingState): BookingState {
   const { unitPrice: effectiveUnitPrice } = calculatePerPaxPrice(rawBase, p);
   const tourSubtotal = effectiveUnitPrice * p;
 
-  // Recommended guides: 1 guide per 10 people
-  const recommendedGuides = Math.max(1, Math.ceil(p / 10));
+  // Recommended guides from Admin Settings (default 1 guide per 10 people)
+  const recommendedGuides = calculateRecommendedGuides(p);
   const count = draft.guidesCount !== undefined ? draft.guidesCount : recommendedGuides;
-  const extraGuides = Math.max(0, count - 1);
-  const extraGuidesFee = extraGuides * 150000;
+  const extraGuidesFee = calculateExtraGuidesFee(count);
 
   const transportFee = draft.selectedTransport ? draft.selectedTransport.price : 0;
   const foodSubtotal = (draft.foodAddOns || []).reduce((acc, item) => acc + item.totalPrice, 0);
@@ -889,6 +895,25 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   redeemVoucher: async (pointsCost, voucherCode) => {
     const user = get().currentUser;
+    const saveLocalRedeemed = (uid: string, code: string) => {
+      if (typeof window === 'undefined') return;
+      try {
+        const key = `zhs_redeemed_vouchers_${uid}`;
+        const prev: string[] = JSON.parse(window.localStorage.getItem(key) || '[]');
+        if (!prev.includes(code)) {
+          window.localStorage.setItem(key, JSON.stringify([...prev, code]));
+        }
+      } catch {
+        /* abaikan */
+      }
+    };
+
+    if (pointsCost <= 0) {
+      if (user) saveLocalRedeemed(user.id, voucherCode);
+      set({ appliedVoucherCode: voucherCode, activeScreen: 'voucher-success' });
+      return;
+    }
+
     if (user && !isUuid(user.id)) {
       const currentPts = getLocalPoints(user.id);
       if (currentPts < pointsCost) {
@@ -896,13 +921,25 @@ export const useAppStore = create<AppState>((set, get) => ({
         return;
       }
       const nextPts = addLocalPoints(user.id, -pointsCost);
-      set({ pointsBalance: nextPts, appliedVoucherCode: voucherCode, activeScreen: 'voucher-success' });
+      saveLocalRedeemed(user.id, voucherCode);
+      set({
+        pointsBalance: nextPts,
+        currentUser: { ...user, points: nextPts },
+        appliedVoucherCode: voucherCode,
+        activeScreen: 'voucher-success'
+      });
       return;
     }
     try {
       await redeemVoucherRpc(voucherCode); // potong poin & catat voucher di server
       const points = user ? await fetchPoints(user.id) : 0;
-      set({ pointsBalance: points, appliedVoucherCode: voucherCode, activeScreen: 'voucher-success' });
+      if (user) saveLocalRedeemed(user.id, voucherCode);
+      set({
+        pointsBalance: points,
+        currentUser: user ? { ...user, points } : null,
+        appliedVoucherCode: voucherCode,
+        activeScreen: 'voucher-success'
+      });
     } catch (err: any) {
       const msg = String(err?.message ?? '');
       if (/voucher tidak ada|not found/i.test(msg)) {
@@ -912,6 +949,7 @@ export const useAppStore = create<AppState>((set, get) => ({
           return;
         }
         const nextPts = currentPts - pointsCost;
+        if (user) saveLocalRedeemed(user.id, voucherCode);
         set({ pointsBalance: nextPts, appliedVoucherCode: voucherCode, activeScreen: 'voucher-success' });
         return;
       }
@@ -1304,18 +1342,19 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (!target?.dbId) { set({ isCancelModalOpen: false }); return; }
 
     if (target.dbId.startsWith('local-') || (user && !isUuid(user.id))) {
+      const refund = calculateRefundBreakdown(target.date, target.totalAmount, target.status);
       const updated = updateLocalBooking(target.dbId, (b) => ({ ...b, status: 'cancelled' }));
       if (updated) {
         if (user?.role === 'pemandu' && updated.touristId) {
           pushLocalNotification(updated.touristId, {
             title: 'Booking Dibatalkan Pemandu',
-            body: `Permintaan booking "${updated.title}" (${updated.id}) dibatalkan. Dana escrow dikembalikan penuh.`,
+            body: `Permintaan booking "${updated.title}" (${updated.id}) dibatalkan. Dana escrow dikembalikan penuh (Rp ${updated.totalAmount.toLocaleString('id-ID')}).`,
             linkScreen: 'booking-detail'
           });
         } else if (updated.guide?.id) {
           pushLocalNotification(updated.guide.id, {
             title: 'Booking Dibatalkan Wisatawan',
-            body: `${updated.touristName || 'Wisatawan'} membatalkan booking "${updated.title}" (${updated.id}).`,
+            body: `${updated.touristName || 'Wisatawan'} membatalkan booking "${updated.title}" (${updated.id}). Refund wisatawan: ${refund.refundPercent}% (Rp ${refund.refundAmount.toLocaleString('id-ID')}).`,
             linkScreen: 'guide-dashboard'
           });
         }
@@ -1664,7 +1703,8 @@ export const useAppStore = create<AppState>((set, get) => ({
         const updated = updateLocalBooking(target.id, (b) => ({ ...b, status: 'completed', completedAt }));
         if (updated) {
           const guideId = updated.guide?.id || user?.id;
-          const g = guideId ? releaseLocalEscrowToGuide(guideId, updated.totalAmount) : null;
+          const netPayout = calculateGuideNetPayout(updated.totalAmount).netAmount;
+          const g = guideId ? releaseLocalEscrowToGuide(guideId, netPayout) : null;
           if (updated.touristId) {
             addLocalPoints(updated.touristId, 50);
             pushLocalNotification(updated.touristId, {
@@ -1706,9 +1746,10 @@ export const useAppStore = create<AppState>((set, get) => ({
       }));
       if (updated) {
         if (updated.guide?.id) {
+          const netPayout = wasCompleted ? 0 : calculateGuideNetPayout(updated.totalAmount).netAmount;
           releaseLocalEscrowToGuide(
             updated.guide.id,
-            wasCompleted ? 0 : updated.totalAmount,
+            netPayout,
             rating,
             updated.destinationId,
             !wasCompleted
@@ -1882,8 +1923,9 @@ export const useAppStore = create<AppState>((set, get) => ({
         }));
         if (updated) {
           const guideId = updated.guide?.id || user?.id;
+          const netPayout = calculateGuideNetPayout(updated.totalAmount).netAmount;
           const g = guideId
-            ? releaseLocalEscrowToGuide(guideId, updated.totalAmount, undefined, updated.destinationId, true)
+            ? releaseLocalEscrowToGuide(guideId, netPayout, undefined, updated.destinationId, true)
             : null;
           if (updated.touristId) {
             addLocalPoints(updated.touristId, 50);

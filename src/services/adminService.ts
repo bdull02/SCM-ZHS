@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { setBusinessRules } from '../lib/businessRules';
 import {
   fetchAllDemoTicketsForAdmin,
   fetchDemoWithdrawals,
@@ -310,5 +311,7 @@ export async function fetchRules(): Promise<Rules> {
     policies: (p.data ?? []) as Rules['policies']
   };
 }
-export const saveRules = (rules: Rules) =>
-  rpc<void>('admin_save_rules', { p_settings: rules.settings, p_tiers: rules.tiers, p_policies: rules.policies });
+export const saveRules = async (rules: Rules) => {
+  await rpc<void>('admin_save_rules', { p_settings: rules.settings, p_tiers: rules.tiers, p_policies: rules.policies });
+  setBusinessRules(rules);
+};

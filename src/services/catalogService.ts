@@ -4,6 +4,7 @@ import type { Guide, UMKM, Destination } from '../data/mockData';
 import { AVAILABLE_DESTINATIONS, TRANSPORT_OPTIONS, FOOD_ADDON_ITEMS } from '../data/bookingExtras';
 import type { DestinationItem, TransportOption, FoodAddOnItem } from '../data/bookingExtras';
 import { syncLocalGuidesToMock } from './localDemoBridge';
+import { loadBusinessRules } from '../lib/businessRules';
 
 /**
  * JEMBATAN MIGRASI
@@ -159,6 +160,7 @@ export async function loadCatalog(): Promise<boolean> {
       (guides.data ?? []).map((g: any) => ({ ...rowToGuide(g, certMap.get(g.id)), destinationIds: destMap.get(g.id) ?? [] }))
     );
     syncLocalGuidesToMock();
+    await loadBusinessRules();
 
     return true;
   } catch (err) {

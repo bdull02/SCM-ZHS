@@ -1,13 +1,25 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAppStore } from '../../store/useAppStore';
 import { useLanguage } from '../../lib/i18n';
+import { calculateRefundBreakdown, getBusinessRules, loadBusinessRules } from '../../lib/businessRules';
 import { AlertTriangle, X, ShieldCheck } from 'lucide-react';
 
 export const CancelBookingModal: React.FC = () => {
   const { isCancelModalOpen, toggleCancelModal, cancelActiveBooking, activeBooking } = useAppStore();
   const { tr } = useLanguage();
+  const [rulesTick, setRulesTick] = useState(0);
+
+  useEffect(() => {
+    if (isCancelModalOpen) {
+      void loadBusinessRules().then(() => setRulesTick((t) => t + 1));
+    }
+  }, [isCancelModalOpen]);
+  void rulesTick;
 
   if (!isCancelModalOpen) return null;
+
+  const rules = getBusinessRules();
+  const refund = calculateRefundBreakdown(activeBooking.date, activeBooking.totalAmount, activeBooking.status, rules);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
@@ -40,42 +52,78 @@ export const CancelBookingModal: React.FC = () => {
             {tr('KEBIJAKAN PENGEMBALIAN DANA:', 'REFUND POLICY:')}
           </span>
 
-          {/* H-3 or more */}
-          <div className="p-3 bg-sky-50 border border-sky-300 rounded-xl flex items-center justify-between">
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="px-1.5 py-0.5 rounded bg-sky-600 text-white text-[9px] font-bold">{tr('Saat Ini', 'Current')}</span>
-                <strong className="text-[#19324d]">{tr('H-3 atau lebih', 'D-3 or earlier')}</strong>
+          {/* Dynamic Refund Policy Rules from Admin Settings */}
+          {refund.policiesSorted.map((p, idx) => {
+            const lower = p.min_days_before;
+            const upper = idx === 0 ? Infinity : refund.policiesSorted[idx - 1].min_days_before - 1;
+            const isActiveRule = refund.isPaid && p.min_days_before === refund.activeMinDays;
+            const title =
+              upper === Infinity
+                ? tr(`H-${lower} atau lebih`, `D-${lower} or earlier`)
+                : lower === upper
+                  ? lower === 0
+                    ? tr('H-0 (Hari tur)', 'D-0 (Tour day)')
+                    : `H-${lower} / D-${lower}`
+                  : `H-${lower} – H-${upper}`;
+            const sub =
+              upper === Infinity
+                ? tr(`${lower} hari atau lebih sebelum tur`, `${lower}+ days before tour`)
+                : lower === upper
+                  ? lower === 0
+                    ? tr('Pada hari pelaksanaan', 'On tour day')
+                    : tr(`${lower} hari sebelum tur`, `${lower} day(s) before tour`)
+                  : tr(`${lower}-${upper} hari sebelum tur`, `${lower}-${upper} days before tour`);
+            const pctColor =
+              p.refund_percent >= 80
+                ? 'text-emerald-600'
+                : p.refund_percent > 0
+                  ? 'text-amber-600'
+                  : 'text-red-500';
+
+            return (
+              <div
+                key={p.min_days_before}
+                className={`p-3 rounded-xl flex items-center justify-between border ${
+                  isActiveRule
+                    ? 'bg-sky-50 border-sky-300'
+                    : 'bg-slate-50 border-slate-200 text-slate-500'
+                }`}
+              >
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    {isActiveRule && (
+                      <span className="px-1.5 py-0.5 rounded bg-sky-600 text-white text-[9px] font-bold">
+                        {tr('Berlaku', 'Applies')}
+                      </span>
+                    )}
+                    <strong className={isActiveRule ? 'text-[#19324d]' : 'font-semibold'}>{title}</strong>
+                  </div>
+                  <span className="text-[11px] text-slate-500 block mt-0.5">{sub}</span>
+                </div>
+                <span className={`font-extrabold ${isActiveRule ? 'text-sm' : 'text-xs'} ${pctColor}`}>
+                  {p.refund_percent === 0
+                    ? tr('0% (Hangus)', '0% (No refund)')
+                    : `${p.refund_percent}% ${tr('Pengembalian', 'Refund')}`}
+                </span>
               </div>
-              <span className="text-[11px] text-slate-500 block mt-0.5">{tr('Pembatalan sebelum 21 Nov 2025', 'Cancellation 3+ days before tour')}</span>
-            </div>
-            <span className="text-sm font-extrabold text-emerald-600">{tr('100% Pengembalian', '100% Refund')}</span>
-          </div>
-
-          {/* H-1 */}
-          <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between text-slate-500">
-            <div>
-              <span className="font-semibold block">D-1</span>
-              <span className="text-[10px]">{tr('1-2 hari sebelum tur', '1-2 days before tour')}</span>
-            </div>
-            <span className="font-bold text-amber-600">{tr('50% Pengembalian', '50% Refund')}</span>
-          </div>
-
-          {/* H-0 */}
-          <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between text-slate-500">
-            <div>
-              <span className="font-semibold block">{tr('H-0 (Hari tur)', 'D-0 (Tour day)')}</span>
-              <span className="text-[10px]">{tr('Pada hari pelaksanaan', 'On tour day')}</span>
-            </div>
-            <span className="font-bold text-red-500">{tr('0% (Hangus)', '0% (Non-refundable)')}</span>
-          </div>
+            );
+          })}
         </div>
 
         {/* DANA KEMBALI */}
         <div className="p-3.5 bg-slate-100 rounded-2xl flex items-center justify-between text-xs">
-          <span className="font-bold text-slate-700">{tr('Dana kembali ke rekening asal:', 'Refund to original account:')}</span>
+          <div>
+            <span className="font-bold text-slate-700 block">
+              {tr('Estimasi dana kembali:', 'Estimated refund:')}
+            </span>
+            <span className="text-[10px] text-slate-500">
+              {!refund.isPaid
+                ? tr('Belum dibayar (tidak ada dana terpotong)', 'Unpaid (no funds deducted)')
+                : `${refund.refundPercent}% ${tr('dari', 'of')} Rp ${activeBooking.totalAmount.toLocaleString('id-ID')}`}
+            </span>
+          </div>
           <span className="text-base font-extrabold text-emerald-600">
-            Rp {activeBooking.totalAmount.toLocaleString('id-ID')}
+            Rp {refund.refundAmount.toLocaleString('id-ID')}
           </span>
         </div>
 

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAppStore } from '../../store/useAppStore';
 import { trCategory, trHighlight, useLanguage } from '../../lib/i18n';
+import { getBusinessRules } from '../../lib/businessRules';
 import { ArrowLeft, MapPin, Users, Store, ShieldCheck, Share2, Tag, Compass, ChevronLeft, ChevronRight } from 'lucide-react';
 import { AVAILABLE_DESTINATIONS } from '../../data/bookingExtras';
 import { DestinationReviews } from '../DestinationReviews';
@@ -149,7 +150,7 @@ export const DetailTourScreen: React.FC = () => {
           <div className="p-3.5 bg-white border border-slate-200 rounded-2xl text-center space-y-1 shadow-sm">
             <Users className="w-5 h-5 text-emerald-600 mx-auto" />
             <span className="text-[10px] text-slate-400 block uppercase font-bold">{tr('Rasio Pemandu', 'Guide Ratio')}</span>
-            <span className="text-xs sm:text-sm font-extrabold text-[#19324d]">{tr('1 : 10 peserta', '1 : 10 pax')}</span>
+            <span className="text-xs sm:text-sm font-extrabold text-[#19324d]">1 : {getBusinessRules().settings.pax_per_guide} {tr('peserta', 'pax')}</span>
           </div>
         </div>
 

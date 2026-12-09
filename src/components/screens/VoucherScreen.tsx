@@ -184,12 +184,20 @@ export const VoucherScreen: React.FC = () => {
               </div>
               <div className="text-xs font-mono text-slate-400 pt-1 tracking-widest">||||| | |||| ||| |||| | ||</div>
             </div>
-            <button
-              onClick={() => setActiveScreen('home')}
-              className="w-full max-w-sm py-3.5 bg-[#19324d] text-white font-bold text-xs uppercase tracking-wider rounded-full shadow-md mx-auto block"
-            >
-              {tr('Ke Beranda Sekarang', 'Go to Home Now')}
-            </button>
+            <div className="space-y-2 max-w-sm mx-auto">
+              <button
+                onClick={() => setActiveScreen('explore')}
+                className="w-full py-3.5 bg-[#19324d] hover:bg-[#122438] text-white font-bold text-xs uppercase tracking-wider rounded-full shadow-md block"
+              >
+                {tr('Gunakan Voucher & Jelajahi Tur', 'Use Voucher & Explore Tours')}
+              </button>
+              <button
+                onClick={() => setActiveScreen('home')}
+                className="w-full py-3 bg-white border border-slate-300 text-slate-700 font-bold text-xs uppercase tracking-wider rounded-full hover:bg-slate-50 block"
+              >
+                {tr('Ke Beranda Sekarang', 'Go to Home Now')}
+              </button>
+            </div>
           </div>
         ) : (
           <>
@@ -282,22 +290,42 @@ export const VoucherScreen: React.FC = () => {
                               {tr('Berlaku s.d.', 'Valid until')} {v.validUntil}
                             </span>
                           </div>
-                          <div className="p-2 bg-sky-50 rounded-2xl text-center min-w-[58px] border border-sky-100">
-                            <span className="text-sm font-black text-[#19324d] block">{v.points}</span>
-                            <span className="text-[9px] text-slate-500 uppercase font-bold">Pts</span>
+                          <div className={`p-2 rounded-2xl text-center min-w-[58px] border ${v.points === 0 ? 'bg-emerald-50 border-emerald-200' : 'bg-sky-50 border-sky-100'}`}>
+                            {v.points === 0 ? (
+                              <>
+                                <span className="text-xs font-black text-emerald-700 block">{tr('GRATIS', 'FREE')}</span>
+                                <span className="text-[9px] text-emerald-600 uppercase font-bold">Promo</span>
+                              </>
+                            ) : (
+                              <>
+                                <span className="text-sm font-black text-[#19324d] block">{v.points}</span>
+                                <span className="text-[9px] text-slate-500 uppercase font-bold">Pts</span>
+                              </>
+                            )}
                           </div>
                         </div>
                         <p className="text-xs text-slate-500 leading-relaxed">{v.desc}</p>
-                        <div className="flex items-center gap-1 text-[10px] text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg w-fit">
-                          <span>⚠️</span>
-                          <span className="font-semibold">{v.minTrx}</span>
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <div className="flex items-center gap-1 text-[10px] text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg w-fit">
+                            <span>🎁</span>
+                            <span className="font-semibold">{v.minTrx}</span>
+                          </div>
+                          <span className="text-[10px] font-mono font-bold text-[#19324d] bg-slate-100 px-2 py-1 rounded-lg">
+                            {v.code}
+                          </span>
                         </div>
                         <button
                           type="button"
-                          onClick={() => setConfirmModal({ open: true, title: v.title, cost: v.points, code: v.code })}
+                          onClick={() => {
+                            if (v.points <= 0) {
+                              void redeemVoucher(0, v.code);
+                            } else {
+                              setConfirmModal({ open: true, title: v.title, cost: v.points, code: v.code });
+                            }
+                          }}
                           className="w-full py-3 bg-[#19324d] hover:bg-[#122438] text-white font-bold text-xs rounded-full shadow-sm active:scale-98 transition-all"
                         >
-                          Tukarkan Voucher
+                          {v.points <= 0 ? tr('Gunakan Kode Promo', 'Use Promo Code') : tr('Tukarkan Voucher', 'Redeem Voucher')}
                         </button>
                       </div>
                     </div>

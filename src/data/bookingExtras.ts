@@ -1,3 +1,5 @@
+import { calculateTierPrice } from '../lib/businessRules';
+
 export interface DestinationItem {
   id: string;          // slug (dipakai UI)
   dbId?: string;       // uuid di database
@@ -21,28 +23,7 @@ export function calculatePerPaxPrice(basePrice: number, participants: number): {
   discountPercent: number;
   tierName: string;
 } {
-  const p = Math.max(1, participants);
-  let discountPercent = 0;
-  let tierName = 'Tarif Reguler (1-3 Pax)';
-
-  if (p >= 20) {
-    discountPercent = 30; // Hemat 30% untuk rombongan 20+ orang
-    tierName = 'Grup Super Rombongan (20+ Pax, Diskon 30%)';
-  } else if (p >= 10) {
-    discountPercent = 20; // Hemat 20% untuk rombongan 10-19 orang
-    tierName = 'Paket Rombongan Besar (10-19 Pax, Diskon 20%)';
-  } else if (p >= 4) {
-    discountPercent = 10; // Hemat 10% untuk grup 4-9 orang
-    tierName = 'Grup Sedang / Keluarga (4-9 Pax, Diskon 10%)';
-  }
-
-  const unitPrice = Math.round(basePrice * (1 - discountPercent / 100));
-  return {
-    unitPrice,
-    originalUnitPrice: basePrice,
-    discountPercent,
-    tierName
-  };
+  return calculateTierPrice(basePrice, participants);
 }
 
 export interface TransportOption {
