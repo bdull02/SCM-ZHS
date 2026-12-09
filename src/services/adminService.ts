@@ -147,7 +147,7 @@ export interface AdminWithdrawal {
 }
 export const fetchWithdrawals = async (status: string): Promise<AdminWithdrawal[]> => {
   const [remote] = await Promise.all([
-    rpc<AdminWithdrawal[]>('admin_list_withdrawals', { p_status: status || null }),
+    rpc<AdminWithdrawal[]>('admin_list_withdrawals', { p_status: status || null }).catch(() => [] as AdminWithdrawal[]),
     syncFromServerBridge()
   ]);
   const local = fetchDemoWithdrawals(status);

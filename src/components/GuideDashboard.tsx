@@ -3,7 +3,7 @@ import { useAppStore } from '../store/useAppStore';
 import { useLanguage } from '../lib/i18n';
 import { AVAILABLE_DESTINATIONS } from '../data/bookingExtras';
 import { downloadGuideBookPdf } from '../lib/guideBook';
-import { createDemoWithdrawal, getLocalGuideState, registerLocalGuideAccount } from '../services/localDemoBridge';
+import { fetchDemoWithdrawals, getLocalGuideState, registerLocalGuideAccount } from '../services/localDemoBridge';
 import { QrScannerBox } from './QrScannerBox';
 import { 
   UserCheck, ShieldCheck, Calendar, DollarSign, 
@@ -194,25 +194,34 @@ export const GuideDashboard: React.FC = () => {
       setWithdrawError(`Nominal melebihi saldo tersedia (Rp ${guideWithdrawableBalance.toLocaleString('id-ID')}).`);
       return;
     }
-    await withdrawGuideBalance();
-    const entry = createDemoWithdrawal(
-      currentUser?.id ?? 'guide-dummy-01',
-      currentUser?.name ?? 'Pemandu ZHS',
-      amt,
-      withdrawBank.trim(),
-      withdrawAcc.trim(),
-      withdrawHolder.trim()
-    );
-    const localEntry = {
-      id: entry.id,
-      bank: entry.bank_name,
-      account: entry.account_number,
-      holder: entry.account_holder,
-      amount: entry.amount,
-      status: 'Diproses (1x24 Jam)',
+    const res = await withdrawGuideBalance(amt, {
+      bank: withdrawBank.trim(),
+      account: withdrawAcc.trim(),
+      holder: withdrawHolder.trim()
+    });
+    if (!res.ok) {
+      setWithdrawError(res.error || 'Gagal mengajukan penarikan dana.');
+      return;
+    }
+    const bridgeWds = currentUser ? fetchDemoWithdrawals().filter((w) => w.guide_id === currentUser.id) : [];
+    const mapped = bridgeWds.map((w) => ({
+      id: w.id,
+      bank: w.bank_name,
+      account: w.account_number,
+      holder: w.account_holder,
+      amount: w.amount,
+      status: w.status === 'processed' ? 'Sudah Ditransfer' : w.status === 'rejected' ? 'Ditolak (Dana Dikembalikan)' : 'Menunggu Admin',
+      date: new Date(w.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+    }));
+    const nextHist = mapped.length > 0 ? mapped : [{
+      id: `WD-${Date.now().toString().slice(-6)}`,
+      bank: withdrawBank.trim(),
+      account: withdrawAcc.trim(),
+      holder: withdrawHolder.trim(),
+      amount: amt,
+      status: 'Menunggu Admin',
       date: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
-    };
-    const nextHist = [localEntry, ...withdrawHistory];
+    }, ...withdrawHistory];
     setWithdrawHistory(nextHist);
     if (typeof window !== 'undefined' && currentUser) {
       window.localStorage.setItem(`zhs_guide_withdrawals_${currentUser.id}`, JSON.stringify(nextHist));

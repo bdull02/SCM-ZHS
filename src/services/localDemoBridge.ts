@@ -200,10 +200,22 @@ export async function syncFromServerBridge(): Promise<boolean> {
       for (const m of localDb.supportMessages ?? []) msgMap.set(m.id, m);
       for (const m of serverDb.supportMessages ?? []) msgMap.set(m.id, m);
 
+      const wdMap = new Map<string, LocalWithdrawal>();
+      for (const w of localDb.withdrawals ?? []) wdMap.set(w.id, w);
+      for (const w of serverDb.withdrawals ?? []) {
+        const prev = wdMap.get(w.id);
+        if (!prev || (prev.status === 'requested' && w.status !== 'requested')) {
+          wdMap.set(w.id, w);
+        }
+      }
+
       const merged: LocalSharedDb = {
         ...serverDb,
         supportTickets: Array.from(ticketMap.values()),
-        supportMessages: Array.from(msgMap.values())
+        supportMessages: Array.from(msgMap.values()),
+        withdrawals: Array.from(wdMap.values()).sort(
+          (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+        )
       };
       writeDb(merged, false);
       syncLocalGuidesToMock();
@@ -531,13 +543,16 @@ export function releaseLocalEscrowToGuide(
   return db.guides[idx];
 }
 
-export function withdrawLocalGuideBalance(guideId: string): number {
+export function withdrawLocalGuideBalance(guideId: string, amount?: number): number {
   const db = readDb();
   const idx = db.guides.findIndex((g) => g.id === guideId);
   if (idx === -1) return 0;
-  db.guides[idx].withdrawableBalance = 0;
+  const current = db.guides[idx].withdrawableBalance;
+  const deduct = amount !== undefined && Number.isFinite(amount) ? Math.min(current, Math.max(0, amount)) : current;
+  const next = Math.max(0, current - deduct);
+  db.guides[idx].withdrawableBalance = next;
   writeDb(db);
-  return 0;
+  return next;
 }
 
 export interface GuideTestimonial {
@@ -705,10 +720,24 @@ export function processDemoWithdrawal(id: string, approve: boolean, note?: strin
   const db = readDb();
   const item = (db.withdrawals ?? []).find((w) => w.id === id);
   if (item) {
+    const wasRequested = item.status === 'requested';
     item.status = approve ? 'processed' : 'rejected';
     item.processed_at = new Date().toISOString();
     item.admin_note = note ?? null;
+    if (!approve && wasRequested) {
+      const gIdx = db.guides.findIndex((g) => g.id === item.guide_id);
+      if (gIdx !== -1) {
+        db.guides[gIdx].withdrawableBalance += Math.max(0, item.amount);
+      }
+    }
     writeDb(db);
+    pushLocalNotification(item.guide_id, {
+      title: approve ? 'Penarikan Dana Ditransfer' : 'Penarikan Dana Ditolak',
+      body: approve
+        ? `Permintaan penarikan Rp ${item.amount.toLocaleString('id-ID')} (${item.bank_name}) telah ditransfer oleh Admin.`
+        : `Permintaan penarikan Rp ${item.amount.toLocaleString('id-ID')} ditolak${note ? `: ${note}` : '.'} Dana telah dikembalikan ke dompet Anda.`,
+      linkScreen: 'guide-dashboard'
+    });
   }
 }
 

@@ -21,7 +21,7 @@ import {
   isGuideBookedOnDate, hasGuideActiveOrderOnDate, failCompetingPendingBookings,
   getLocalChatMessages, appendLocalChatMessage, getLocalNotifications, pushLocalNotification,
   markAllLocalNotificationsRead, getLocalPoints, addLocalPoints, releaseLocalEscrowToGuide,
-  withdrawLocalGuideBalance
+  withdrawLocalGuideBalance, createDemoWithdrawal
 } from '../services/localDemoBridge';
 import {
   fetchNotifications, markNotificationRead, markAllNotificationsRead, subscribeNotifications,
@@ -373,7 +373,7 @@ interface AppState {
   setGuideAvailability: (available: boolean) => Promise<void>;
   toggleGuideAvailability: () => Promise<void>;
   guideWithdrawableBalance: number;
-  withdrawGuideBalance: () => Promise<void>;
+  withdrawGuideBalance: (amount?: number, bankInfo?: { bank: string; account: string; holder: string }) => Promise<{ ok: boolean; error?: string }>;
   guideValidateQr: (qrCode: string) => Promise<{ success: boolean; message: string }>;
   guideManagedDestinations: string[];
   setGuideManagedDestinations: (destIds: string[]) => Promise<void>;
@@ -1883,20 +1883,51 @@ export const useAppStore = create<AppState>((set, get) => ({
     await get().setGuideAvailability(next);
   },
 
-  withdrawGuideBalance: async () => {
-    const amount = get().guideWithdrawableBalance;
+  withdrawGuideBalance: async (amountOverride, bankInfo) => {
+    const available = get().guideWithdrawableBalance;
+    const amount = amountOverride !== undefined ? amountOverride : available;
     const user = get().currentUser;
-    if (amount <= 0 || !user) return;
-    if (!isUuid(user.id)) {
-      const next = withdrawLocalGuideBalance(user.id);
+    if (amount <= 0 || !user) return { ok: false, error: 'Saldo tidak mencukupi.' };
+    if (amount > available) return { ok: false, error: 'Nominal melebihi saldo tersedia.' };
+
+    const bank = bankInfo?.bank?.trim() || 'BCA';
+    const account = bankInfo?.account?.trim() || '-';
+    const holder = bankInfo?.holder?.trim() || user.name || 'Pemandu ZHS';
+
+    if (!isSupabaseConfigured || !isUuid(user.id)) {
+      const next = withdrawLocalGuideBalance(user.id, amount);
+      createDemoWithdrawal(user.id, user.name, amount, bank, account, holder);
       set({ guideWithdrawableBalance: next });
-      return;
+      return { ok: true };
     }
     try {
       await requestWithdrawalRpc(amount);
+      if (bankInfo) {
+        try {
+          const { data: rows } = await supabase
+            .from('withdrawals')
+            .select('id')
+            .eq('guide_id', user.id)
+            .eq('status', 'requested')
+            .order('created_at', { ascending: false })
+            .limit(1);
+          const latestId = rows?.[0]?.id;
+          if (latestId) {
+            await supabase
+              .from('withdrawals')
+              .update({ bank_name: bank, account_number: account, account_holder: holder })
+              .eq('id', latestId);
+          }
+        } catch {
+          /* abaikan jika RLS membatasi update kolom bank */
+        }
+      }
       set({ guideWithdrawableBalance: await fetchWalletBalance(user.id) });
+      return { ok: true };
     } catch (err: any) {
-      window.alert(err.message ?? 'Penarikan gagal');
+      const msg = err?.message ?? 'Penarikan gagal';
+      window.alert(msg);
+      return { ok: false, error: msg };
     }
   },
 
