@@ -180,6 +180,65 @@ function writeDb(db: LocalSharedDb, syncServer = true): void {
   }
 }
 
+function bookingStatusRank(status?: string): number {
+  switch (status) {
+    case 'pending_payment': return 1;
+    case 'escrow_locked': return 2;
+    case 'confirmed_by_guide': return 3;
+    case 'in_tour': return 4;
+    case 'completed':
+    case 'cancelled':
+    case 'expired':
+    case 'disputed':
+      return 5;
+    default:
+      return 0;
+  }
+}
+
+function mergeBookingEntries(serverList: BookingState[] = [], localList: BookingState[] = []): { merged: BookingState[]; localAhead: boolean } {
+  const map = new Map<string, BookingState>();
+  let localAhead = false;
+  for (const b of serverList) {
+    if (b?.id) map.set(b.id, b);
+  }
+  for (const lb of localList) {
+    if (!lb?.id) continue;
+    const sb = map.get(lb.id);
+    if (!sb) {
+      map.set(lb.id, lb);
+      localAhead = true;
+      continue;
+    }
+    const rServer = bookingStatusRank(sb.status);
+    const rLocal = bookingStatusRank(lb.status);
+    const localHasReview = Boolean(lb.reviewRating && !sb.reviewRating);
+    if (rLocal > rServer || (rLocal === rServer && localHasReview)) {
+      localAhead = true;
+      map.set(lb.id, {
+        ...sb,
+        ...lb,
+        reviewRating: lb.reviewRating ?? sb.reviewRating,
+        reviewComment: lb.reviewComment ?? sb.reviewComment,
+        completedAt: lb.completedAt ?? sb.completedAt,
+        noShowReported: Boolean(sb.noShowReported || lb.noShowReported),
+        noShowReportedAt: lb.noShowReportedAt ?? sb.noShowReportedAt
+      });
+    } else {
+      map.set(lb.id, {
+        ...lb,
+        ...sb,
+        reviewRating: sb.reviewRating ?? lb.reviewRating,
+        reviewComment: sb.reviewComment ?? lb.reviewComment,
+        completedAt: sb.completedAt ?? lb.completedAt,
+        noShowReported: Boolean(sb.noShowReported || lb.noShowReported),
+        noShowReportedAt: sb.noShowReportedAt ?? lb.noShowReportedAt
+      });
+    }
+  }
+  return { merged: Array.from(map.values()), localAhead };
+}
+
 /** Tarik state terbaru dari server (/api/demo-sync) agar dua profil/browser berbeda tetap tersinkron. */
 export async function syncFromServerBridge(): Promise<boolean> {
   if (typeof window === 'undefined') return false;
@@ -214,16 +273,21 @@ export async function syncFromServerBridge(): Promise<boolean> {
       const localExtraWd = (localDb.withdrawals ?? []).some(
         (lw) => !(serverDb.withdrawals ?? []).some((sw) => sw.id === lw.id)
       );
+      const { merged: mergedBookings, localAhead: localBookingsAhead } = mergeBookingEntries(
+        serverDb.bookings ?? [],
+        localDb.bookings ?? []
+      );
 
       const merged: LocalSharedDb = {
         ...serverDb,
+        bookings: mergedBookings,
         supportTickets: Array.from(ticketMap.values()),
         supportMessages: Array.from(msgMap.values()),
         withdrawals: Array.from(wdMap.values()).sort(
           (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
         )
       };
-      writeDb(merged, localExtraWd);
+      writeDb(merged, localExtraWd || localBookingsAhead);
       syncLocalGuidesToMock();
       return true;
     } else {

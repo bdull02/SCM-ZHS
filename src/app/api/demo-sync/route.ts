@@ -38,6 +38,58 @@ export async function GET() {
   return NextResponse.json({ db });
 }
 
+function bookingStatusRank(status?: string): number {
+  switch (status) {
+    case 'pending_payment': return 1;
+    case 'escrow_locked': return 2;
+    case 'confirmed_by_guide': return 3;
+    case 'in_tour': return 4;
+    case 'completed':
+    case 'cancelled':
+    case 'expired':
+    case 'disputed':
+      return 5;
+    default:
+      return 0;
+  }
+}
+
+function mergeBookings(a: any[] = [], b: any[] = []): any[] {
+  const map = new Map<string, any>();
+  const put = (item: any) => {
+    if (!item?.id) return;
+    const prev = map.get(item.id);
+    if (!prev) {
+      map.set(item.id, item);
+      return;
+    }
+    const rPrev = bookingStatusRank(prev.status);
+    const rNext = bookingStatusRank(item.status);
+    const winner =
+      rNext > rPrev
+        ? item
+        : rNext < rPrev
+          ? prev
+          : (item.reviewRating && !prev.reviewRating)
+            ? item
+            : (prev.reviewRating && !item.reviewRating)
+              ? prev
+              : item;
+    map.set(item.id, {
+      ...prev,
+      ...winner,
+      reviewRating: winner.reviewRating ?? prev.reviewRating ?? item.reviewRating,
+      reviewComment: winner.reviewComment ?? prev.reviewComment ?? item.reviewComment,
+      completedAt: winner.completedAt ?? prev.completedAt ?? item.completedAt,
+      noShowReported: Boolean(prev.noShowReported || item.noShowReported),
+      noShowReportedAt: winner.noShowReportedAt ?? prev.noShowReportedAt ?? item.noShowReportedAt
+    });
+  };
+  for (const item of a) put(item);
+  for (const item of b) put(item);
+  return Array.from(map.values());
+}
+
 function mergeById<T extends { id: string }>(a: T[] = [], b: T[] = []): T[] {
   const map = new Map<string, T>();
   for (const item of a) if (item?.id) map.set(item.id, item);
@@ -63,7 +115,7 @@ export async function POST(req: Request) {
       const merged = {
         ...prev,
         ...incoming,
-        bookings: mergeById(prev.bookings ?? [], incoming.bookings ?? []),
+        bookings: mergeBookings(prev.bookings ?? [], incoming.bookings ?? []),
         withdrawals: mergeById(prev.withdrawals ?? [], incoming.withdrawals ?? []),
         supportTickets: Array.from(ticketMap.values()),
         supportMessages: mergeById(prev.supportMessages ?? [], incoming.supportMessages ?? []),
