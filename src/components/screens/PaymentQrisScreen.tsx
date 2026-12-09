@@ -58,7 +58,7 @@ export const PaymentQrisScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-800 pb-24">
+    <div className="min-h-screen bg-[#f8fafc] text-slate-800 pb-[190px] md:pb-32">
       <div className="max-w-2xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
         
         {/* Header bar */}
@@ -184,7 +184,7 @@ export const PaymentQrisScreen: React.FC = () => {
       </div>
 
       {/* STICKY BOTTOM BUTTON */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 px-6 py-3.5 z-40 shadow-lg">
+      <div className="fixed bottom-[calc(56px+env(safe-area-inset-bottom,0px))] md:bottom-0 left-0 right-0 bg-white border-t border-slate-200 px-4 sm:px-6 py-3 z-[60] shadow-lg">
         <div className="max-w-2xl mx-auto space-y-2">
           {paymentInfo?.demo && (
             <p className="text-center text-[11px] text-amber-700 font-semibold">
