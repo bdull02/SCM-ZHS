@@ -2094,10 +2094,14 @@ export const useAppStore = create<AppState>((set, get) => ({
       const localChat = getLocalChatMessages();
       const msgIds = new Set(latestChat.map((m) => m.id));
       const mergedChat = [...latestChat, ...localChat.filter((m) => !msgIds.has(m.id))];
+      const guideBalance = user.role === 'pemandu'
+        ? await fetchWalletBalance(user.id).catch(() => get().guideWithdrawableBalance)
+        : get().guideWithdrawableBalance;
 
       set((state) => ({
         userBookings: mergedBookings,
         activeBooking: mergedBookings.find((b) => b.id === state.activeBooking.id) ?? state.activeBooking,
+        guideWithdrawableBalance: guideBalance,
         directChatMessages: mergedChat
       }));
       return;

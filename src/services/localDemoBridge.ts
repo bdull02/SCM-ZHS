@@ -17,6 +17,7 @@ export interface LocalWithdrawal {
   admin_note: string | null;
 }
 import { parseQrPayload } from '../lib/qrToken';
+import { calculateGuideNetPayout } from '../lib/businessRules';
 
 const STORAGE_KEY = 'zhs_demo_shared_v1';
 
@@ -31,6 +32,7 @@ export interface DestinationGuideStat {
 
 export interface LocalGuideEntry extends Guide {
   withdrawableBalance: number;
+  balanceReconciled?: boolean;
   destinationStats?: Record<string, DestinationGuideStat>;
 }
 
@@ -254,7 +256,28 @@ export function getLocalGuides(): LocalGuideEntry[] {
 }
 
 export function getLocalGuideState(guideId: string): LocalGuideEntry | undefined {
-  return readDb().guides.find((g) => g.id === guideId);
+  const db = readDb();
+  const idx = db.guides.findIndex((g) => g.id === guideId);
+  if (idx === -1) return undefined;
+  const g = db.guides[idx];
+  if (g.withdrawableBalance === 0 && !g.balanceReconciled) {
+    const completed = (db.bookings ?? []).filter((b) => b.guide?.id === guideId && b.status === 'completed');
+    const guideWds = (db.withdrawals ?? []).filter((w) => w.guide_id === guideId && w.status !== 'rejected');
+    if (completed.length > 0 && guideWds.length > 0) {
+      const totalEarned = completed.reduce((sum, b) => sum + calculateGuideNetPayout(b.totalAmount).netAmount, 0);
+      const totalWithdrawn = guideWds.reduce((sum, w) => sum + Math.max(0, w.amount), 0);
+      if (totalEarned > totalWithdrawn) {
+        db.guides[idx] = {
+          ...g,
+          withdrawableBalance: totalEarned - totalWithdrawn,
+          balanceReconciled: true
+        };
+        writeDb(db);
+        return db.guides[idx];
+      }
+    }
+  }
+  return g;
 }
 
 export function registerLocalGuideAccount(guide: Partial<LocalGuideEntry> & { id: string; name: string }): LocalGuideEntry {
@@ -560,6 +583,7 @@ export function withdrawLocalGuideBalance(guideId: string, amount?: number): num
   const deduct = amount !== undefined && Number.isFinite(amount) ? Math.min(current, Math.max(0, amount)) : current;
   const next = Math.max(0, current - deduct);
   db.guides[idx].withdrawableBalance = next;
+  db.guides[idx].balanceReconciled = true;
   writeDb(db);
   return next;
 }
