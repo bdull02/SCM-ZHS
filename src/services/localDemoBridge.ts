@@ -209,6 +209,10 @@ export async function syncFromServerBridge(): Promise<boolean> {
         }
       }
 
+      const localExtraWd = (localDb.withdrawals ?? []).some(
+        (lw) => !(serverDb.withdrawals ?? []).some((sw) => sw.id === lw.id)
+      );
+
       const merged: LocalSharedDb = {
         ...serverDb,
         supportTickets: Array.from(ticketMap.values()),
@@ -217,9 +221,14 @@ export async function syncFromServerBridge(): Promise<boolean> {
           (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
         )
       };
-      writeDb(merged, false);
+      writeDb(merged, localExtraWd);
       syncLocalGuidesToMock();
       return true;
+    } else {
+      const localDb = readDb();
+      if ((localDb.withdrawals?.length ?? 0) > 0 || (localDb.bookings?.length ?? 0) > 0 || (localDb.supportTickets?.length ?? 0) > 0) {
+        writeDb(localDb, true);
+      }
     }
   } catch {
     /* abaikan jika offline */
@@ -714,6 +723,15 @@ export function createDemoWithdrawal(
 export function fetchDemoWithdrawals(status = ''): LocalWithdrawal[] {
   const list = readDb().withdrawals ?? [];
   return status ? list.filter((w) => w.status === status) : list;
+}
+
+export function ensureDemoWithdrawalExists(entry: LocalWithdrawal): void {
+  const db = readDb();
+  const exists = (db.withdrawals ?? []).some((w) => w.id === entry.id);
+  if (!exists) {
+    db.withdrawals = [entry, ...(db.withdrawals ?? [])];
+    writeDb(db, true);
+  }
 }
 
 export function processDemoWithdrawal(id: string, approve: boolean, note?: string): void {

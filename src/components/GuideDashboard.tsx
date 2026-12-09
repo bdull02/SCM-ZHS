@@ -3,7 +3,7 @@ import { useAppStore } from '../store/useAppStore';
 import { useLanguage } from '../lib/i18n';
 import { AVAILABLE_DESTINATIONS } from '../data/bookingExtras';
 import { downloadGuideBookPdf } from '../lib/guideBook';
-import { fetchDemoWithdrawals, getLocalGuideState, registerLocalGuideAccount } from '../services/localDemoBridge';
+import { ensureDemoWithdrawalExists, fetchDemoWithdrawals, getLocalGuideState, registerLocalGuideAccount } from '../services/localDemoBridge';
 import { QrScannerBox } from './QrScannerBox';
 import { 
   UserCheck, ShieldCheck, Calendar, DollarSign, 
@@ -93,6 +93,44 @@ export const GuideDashboard: React.FC = () => {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
+
+  // Sinkronkan riwayat penarikan lama (mis. WD-...) ke localDemoBridge & /api/demo-sync agar langsung tampil di Admin
+  useEffect(() => {
+    if (!currentUser || currentUser.role !== 'pemandu') return;
+    withdrawHistory.forEach((w) => {
+      if (w.id.startsWith('WD-')) {
+        ensureDemoWithdrawalExists({
+          id: w.id,
+          guide_id: currentUser.id,
+          guide_name: currentUser.name,
+          amount: w.amount,
+          bank_name: w.bank,
+          account_holder: w.holder || currentUser.name,
+          account_number: w.account,
+          status: w.status.toLowerCase().includes('ditransfer') ? 'processed' : w.status.toLowerCase().includes('ditolak') ? 'rejected' : 'requested',
+          created_at: new Date().toISOString(),
+          processed_at: null,
+          admin_note: null
+        });
+      }
+    });
+    const bridgeWds = fetchDemoWithdrawals().filter((w) => w.guide_id === currentUser.id);
+    if (bridgeWds.length > 0) {
+      const mapped = bridgeWds.map((w) => ({
+        id: w.id,
+        bank: w.bank_name,
+        account: w.account_number,
+        holder: w.account_holder,
+        amount: w.amount,
+        status: w.status === 'processed' ? 'Sudah Ditransfer' : w.status === 'rejected' ? 'Ditolak (Dana Dikembalikan)' : 'Menunggu Admin',
+        date: new Date(w.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+      }));
+      setWithdrawHistory(mapped);
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(`zhs_guide_withdrawals_${currentUser.id}`, JSON.stringify(mapped));
+      }
+    }
+  }, [currentUser?.id]);
 
   // Guide destination selections state
   const [selectedDests, setSelectedDests] = useState<string[]>(
